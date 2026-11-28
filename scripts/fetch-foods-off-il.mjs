@@ -18,6 +18,8 @@ const FIELDS = [
 // Israeli products are fetched in slices: by Nutri-Score grade (products with
 // nutrition data almost always have one), then the rest by two sort orders.
 const SLICES = [
+  // The first 1,000 in the default order (cache files page-N.json).
+  { id: 'page', q: '' },
   ...['a', 'b', 'c', 'd', 'e'].map((g) => ({ id: `grade-${g}`, q: `&nutrition_grades_tags=${g}` })),
   { id: 'unknown-popular', q: '&nutrition_grades_tags=unknown&sort_by=unique_scans_n' },
   { id: 'unknown-recent', q: '&nutrition_grades_tags=unknown&sort_by=last_modified_t' },
@@ -91,6 +93,7 @@ pages: for (let page = 1; page <= MAX_PAGES; page++) {
     ]);
   }
   console.log(`${slice.id} page ${page}/${data.page_count}: ${rows.length} products`);
+  writeFileSync(join(CACHE, 'progress.txt'), `${slice.id} ${page} ${rows.length}`);
   if (page >= (data.page_count ?? 0)) break;
 }
 const out = {

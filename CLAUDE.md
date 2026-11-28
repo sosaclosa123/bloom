@@ -555,7 +555,15 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
           taste profile, never-suggest + swaps, cook mode + log it, ratings,
           my recipes, craving swap, fridge, batch toggle + meals count, week
           plan, shopping list + pantry (out / bought).
-    - [ ] 7 QA everything (PC + phone, EN/HE, light/dark), release.
+    - [~] 7 QA: PASSED unit tests (198), health-redesign, kitchen.cjs,
+          phone-menus (now opens every Kitchen window too), phone.cjs, real
+          desktop app `xvfb-run -a node qa/kitchen-electron.cjs` (cook + log,
+          EN/HE; needs `node node_modules/electron/install.js` in a fresh
+          container). Test APK build started (workflow_dispatch on the work
+          branch). OFF download restarted in slices (OFF caps a search at
+          1,000 results; progress in /tmp/bloom-off-il/progress.txt); commit
+          src/data/foods-off-il.json when it finishes. BEFORE RELEASE: owner
+          pastes firebase/firestore.rules (library) + says "release".
 - Owner rule: every feature always goes to BOTH the PC and the phone app.
 
 ## Open ideas
