@@ -391,6 +391,13 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   below. Ask the owner how it feels in daily use (Kitchen ideas, cook mode,
   shopping list) and how the keyboard + "Missed N" (round 4) behave on the
   real phone.
+- Kitchen idea card (owner, Nov 28, chose layout A): ‹ Back | Cook it |
+  Other › in one row (narrow card: arrows only), ⓘ in the card corner;
+  ideas already shown are kept (`hist`/`pos` in KitchenTab): Back goes to
+  the previous ones, Other goes forward through them, then new ideas.
+  "🔍 Search" link next to craving/fridge = Recipes window with the search
+  box focused; search = every word must match name, ingredient, kitchen,
+  meat/dairy/parve, meal, craving. QA: kitchen.cjs checks Back/Other/search.
 - Later (not started): grow the built-in Israeli product list (run
   `scripts/fetch-foods-off-il.mjs` again: grade c + unknown/all slices were
   missing), more recipes (owner: "~60 now, more later"), maybe kitchen

@@ -1353,6 +1353,8 @@ const en = {
   ktRanOut: "Ran out",
   ktHomeEmpty: "Tick items as bought and they show here.",
   hlTabKitchen: "Kitchen",
+  ktBack: "Back",
+  ktSearch: "Search",
 };
 
 export type StringKey = keyof typeof en;
@@ -2708,6 +2710,8 @@ const he: Record<StringKey, string> = {
   ktRanOut: "נגמר",
   ktHomeEmpty: "סמנו פריטים שנקנו והם יופיעו כאן.",
   hlTabKitchen: "מטבח",
+  ktBack: "הקודם",
+  ktSearch: "חיפוש",
 };
 
 const dict: Record<Language, Record<StringKey, string>> = { en, he };

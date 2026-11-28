@@ -63,9 +63,27 @@ const ok = (x) => !/hl-subtabs|pill-title|settings-tabs|OFFSCREEN button\. "(Tod
     await p.locator('.kt-why').click();
     await shot('why');
     await esc();
-    await p.locator('.kt-actions .btn-ghost').click();
+    if (!(await p.locator('.kt-back').isDisabled())) problems.push(`${tag}: Back should be off on the first idea`);
+    await p.locator('.kt-other').click();
     const name2 = await p.locator('.kt-name').textContent();
     if (name1 === name2) problems.push(`${tag}: "Other" did not change the idea`);
+    await p.locator('.kt-other').click();
+    const name3 = await p.locator('.kt-name').textContent();
+    await shot('other');
+    await p.locator('.kt-back').click();
+    if ((await p.locator('.kt-name').textContent()) !== name2) problems.push(`${tag}: Back did not return to the previous idea`);
+    await p.locator('.kt-back').click();
+    if ((await p.locator('.kt-name').textContent()) !== name1) problems.push(`${tag}: Back twice did not return to the first idea`);
+    await p.locator('.kt-other').click();
+    await p.locator('.kt-other').click();
+    if ((await p.locator('.kt-name').textContent()) !== name3) problems.push(`${tag}: Other after Back should go forward through the same ideas`);
+    // Search the whole database: two words (ingredient + kosher type).
+    await p.locator('.kt-search-link').click();
+    await p.keyboard.type(lang === 'he' ? 'סלמון פרווה' : 'salmon parve');
+    await shot('search');
+    const found = await p.locator('.kt-recipes .kt-row').count();
+    if (found < 2) problems.push(`${tag}: search "salmon parve" found ${found}`);
+    await esc();
     // Craving schnitzel (fries already today) -> the baked one.
     await p.locator('.kt-links button').first().click();
     await shot('crave');

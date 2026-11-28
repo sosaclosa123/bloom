@@ -657,7 +657,9 @@
 }
 
 /* Kitchen: pop-ups are sheets above the tabs, like the Health tiles. */
-.phone .kt-why-wrap .kt-why-pop {
+.phone .kt-why-wrap .kt-why-pop,
+.phone .kt-actions .kt-why-wrap .kt-why-pop {
+  top: auto;
   width: auto;
   inset-inline: 8px;
   bottom: calc(var(--tabbar-h) + var(--sa-bottom) + 8px);

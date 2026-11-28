@@ -9106,6 +9106,8 @@ button.hl-pill:hover {
   background: var(--surface-hover);
 }
 .kt-idea {
+  position: relative;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -9322,6 +9324,10 @@ button.hl-pill:hover {
 .kt-h:first-child {
   margin-top: 0;
 }
+.kt-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
 .kt-search {
   display: flex;
   align-items: center;
@@ -9332,7 +9338,8 @@ button.hl-pill:hover {
   background: var(--surface);
   color: var(--text-muted);
 }
-.kt-search input,
+.kt-search input:not([type='checkbox']):not([type='radio']):not([type='range']),
+.kt-search input:not([type='checkbox']):not([type='radio']):not([type='range']):hover,
 .kt-search input:focus {
   border: 0;
   background: transparent;
@@ -9800,4 +9807,40 @@ button.hl-pill:hover {
   bottom: calc(100% + 6px);
   inset-inline-start: auto;
   inset-inline-end: -8px;
+}
+/* Kitchen: ‹ Back | Cook it | Other › (owner chose A) */
+[dir='rtl'] .kt-actions .kt-back .icon,
+[dir='rtl'] .kt-actions .kt-other .icon {
+  transform: scaleX(-1);
+}
+.kt-actions .kt-back:disabled {
+  opacity: 0.35;
+}
+.kt-search-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+/* One row: ‹ Back | Cook it | Other ›; ⓘ in the card's corner. Narrow card: arrows only (names stay as labels). */
+.kt-actions {
+  flex-wrap: nowrap;
+}
+.kt-actions .kt-why-wrap {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+}
+.kt-actions .kt-why-wrap .kt-why-pop {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+@container (max-width: 340px) {
+  .kt-actions .kt-back .kt-lbl,
+  .kt-actions .kt-other .kt-lbl {
+    display: none;
+  }
+  .kt-actions .kt-back,
+  .kt-actions .kt-other {
+    padding-inline: 10px;
+  }
 }
