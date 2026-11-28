@@ -507,15 +507,17 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
           products first (works offline), unknown barcode -> "Copy from the
           package" saved as off:<barcode>. **OWNER MUST PASTE THE NEW RULES
           before release (Firebase console -> Firestore -> Rules).**
-    - [~] 4 Bigger offline DB: CODE DONE (`offILProduct`/`searchOffIL`/
-          `offILByBarcode` in food.ts, tested; `loadFoodsOffIL` lazy chunk;
-          products shown before MoH general foods; barcode checks own ->
-          shared -> built-in -> online; scanner works with online off).
-          DATA: `node scripts/fetch-foods-off-il.mjs` (resumable, caches
-          pages in /tmp/bloom-off-il, 12 s apart; ~9,350 Israeli products on
-          OFF, page size capped at 100) -> src/data/foods-off-il.json (ODbL,
-          attribution in "source"). OFF answered 503 "temporarily
-          unavailable" on 26-27 Nov; file is a placeholder until it runs.
+    - [x] 4 Bigger offline DB: `offILProduct`/`searchOffIL`/`offILByBarcode`
+          (food.ts, tested), lazy `loadFoodsOffIL`; products before MoH
+          general foods; barcode: own -> shared -> built-in -> online.
+          DATA: src/data/foods-off-il.json = 1,248 Israeli OFF products
+          (ODbL, "partial": true). OFF caps a search at 1,000 results and
+          answers 503 a lot, so `scripts/fetch-foods-off-il.mjs` goes in
+          slices (default order, Nutri-Score a-e, unknown/all by sort),
+          caches pages in /tmp/bloom-off-il, skips bad rows (kcal vs
+          macros > 30% off, sugars > carbs, sat > fat); `CACHE_ONLY=1`
+          rebuilds from cache. To grow it later: run it again (grade c and
+          the unknown/all slices were still missing).
     - [x] 5 Recipes DB: `src/data/ingredients.ts` (130+ ingredients, each =
           a MoH code; a few spices/red lentils use USDA values with source;
           kosher meat/dairy/parve, group, aisle, piece weight, swaps that
@@ -560,9 +562,8 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
           desktop app `xvfb-run -a node qa/kitchen-electron.cjs` (cook + log,
           EN/HE; needs `node node_modules/electron/install.js` in a fresh
           container). Test APK build started (workflow_dispatch on the work
-          branch). OFF download restarted in slices (OFF caps a search at
-          1,000 results; progress in /tmp/bloom-off-il/progress.txt); commit
-          src/data/foods-off-il.json when it finishes. BEFORE RELEASE: owner
+          branch): run 75 PASSED (exe + apk). Product list built (1,248).
+          BEFORE RELEASE: owner
           pastes firebase/firestore.rules (library) + says "release".
 - Owner rule: every feature always goes to BOTH the PC and the phone app.
 

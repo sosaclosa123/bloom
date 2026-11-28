@@ -27,6 +27,8 @@ const SLICES = [
   { id: 'all-recent', q: '&sort_by=created_t' },
 ];
 const MAX_PAGES = 10;
+// CACHE_ONLY=1: build the file from the pages already downloaded (no network).
+const CACHE_ONLY = process.env.CACHE_ONLY === '1';
 const searchUrl = (q, page) => `https://world.openfoodfacts.org/api/v2/search?countries_tags_en=israel${q}&fields=${FIELDS}&page_size=100&page=${page}`;
 // Pages already downloaded are kept here, so a stopped run carries on where it was.
 const CACHE = join(tmpdir(), 'bloom-off-il');
@@ -46,7 +48,10 @@ pages: for (let page = 1; page <= MAX_PAGES; page++) {
   let data;
   const file = join(CACHE, `${slice.id}-${page}.json`);
   if (existsSync(file)) data = JSON.parse(readFileSync(file, 'utf8'));
-  else {
+  else if (CACHE_ONLY) {
+    partial = true;
+    break pages;
+  } else {
     for (let tries = 0; ; tries++) {
       const r = await fetch(searchUrl(slice.q, page), { headers: { 'User-Agent': 'Bloom-calendar-build/1.0 (food list for the Bloom app)' } }).catch(() => null);
       if (r?.ok) {
@@ -71,6 +76,11 @@ pages: for (let page = 1; page <= MAX_PAGES; page++) {
     let kcal = num(n['energy-kcal_100g']);
     if (!kcal && num(n['energy_100g'])) kcal = Math.round(num(n['energy_100g']) / 4.184);
     if (!kcal || kcal > 950) continue;
+    // Sanity check (user-entered data): calories must roughly match protein/carbs/fat
+    // (Atwater 4/4/9, fiber 0-2); a big mismatch = typo or wrong unit, so skip it.
+    const at = num(n.proteins_100g) * 4 + num(n.carbohydrates_100g) * 4 + num(n.fat_100g) * 9;
+    if (at > 0 && Math.min(Math.abs(at - kcal), Math.abs(at + num(n.fiber_100g) * 2 - kcal)) > Math.max(25, kcal * 0.3)) continue;
+    if (num(n.sugars_100g) > num(n.carbohydrates_100g) + 1 || num(n['saturated-fat_100g']) > num(n.fat_100g) + 1) continue;
     const he = clean(p.product_name_he);
     const en = clean(p.product_name_en);
     const any = clean(p.product_name);
