@@ -386,10 +386,19 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   scrolled into view. Check: `qa/phone-keyboard.cjs` (resize + overlay).
 
 ## In progress
-- Round 4 released (0.2.74). Keyboard + "Missed N" only simulated: ask the
-  owner how they behave on the real phone.
-- **Round 5 = Food upgrade (owner chose, Nov 2026; NOT started, owner wants
-  to explain one more feature first, then build all together).** Every
+- Round 5 released (Food upgrade + Kitchen, Nov 28 2026; owner pasted the
+  library Firestore rules). Details of what it contains: "Round 5" notes
+  below. Ask the owner how it feels in daily use (Kitchen ideas, cook mode,
+  shopping list) and how the keyboard + "Missed N" (round 4) behave on the
+  real phone.
+- Later (not started): grow the built-in Israeli product list (run
+  `scripts/fetch-foods-off-il.mjs` again: grade c + unknown/all slices were
+  missing), more recipes (owner: "~60 now, more later"), maybe kitchen
+  tools (no oven / air fryer) in Taste.
+- Owner rule: every feature always goes to BOTH the PC and the phone app.
+
+### Round 5 (released): what it contains
+- **Round 5 = Food upgrade (owner chose, Nov 2026; released).** Every
   part must be really accurate and logical (owner). PC + phone.
   - ml for drinks AND liquid foods (e.g. Modulen), not only grams.
   - Healthy / not healthy: auto by logic first (Nutri-Score-style from the
@@ -565,7 +574,7 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
           branch): run 75 PASSED (exe + apk). Product list built (1,248).
           BEFORE RELEASE: owner
           pastes firebase/firestore.rules (library) + says "release".
-- Owner rule: every feature always goes to BOTH the PC and the phone app.
+
 
 ## Open ideas
 - (none right now)
