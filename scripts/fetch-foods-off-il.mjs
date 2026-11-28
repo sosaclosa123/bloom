@@ -14,7 +14,18 @@ const FIELDS = [
   'code', 'product_name', 'product_name_he', 'product_name_en', 'brands', 'nutriments', 'serving_quantity', 'serving_size',
   'product_quantity', 'product_quantity_unit', 'nutriscore_grade', 'categories_tags',
 ].join(',');
-const URL = (page) => `https://world.openfoodfacts.org/api/v2/search?countries_tags_en=israel&fields=${FIELDS}&page_size=100&page=${page}`;
+// Open Food Facts answers at most 1,000 results (10 pages) per search, so the
+// Israeli products are fetched in slices: by Nutri-Score grade (products with
+// nutrition data almost always have one), then the rest by two sort orders.
+const SLICES = [
+  ...['a', 'b', 'c', 'd', 'e'].map((g) => ({ id: `grade-${g}`, q: `&nutrition_grades_tags=${g}` })),
+  { id: 'unknown-popular', q: '&nutrition_grades_tags=unknown&sort_by=unique_scans_n' },
+  { id: 'unknown-recent', q: '&nutrition_grades_tags=unknown&sort_by=last_modified_t' },
+  { id: 'all-popular', q: '&sort_by=unique_scans_n' },
+  { id: 'all-recent', q: '&sort_by=created_t' },
+];
+const MAX_PAGES = 10;
+const searchUrl = (q, page) => `https://world.openfoodfacts.org/api/v2/search?countries_tags_en=israel${q}&fields=${FIELDS}&page_size=100&page=${page}`;
 // Pages already downloaded are kept here, so a stopped run carries on where it was.
 const CACHE = join(tmpdir(), 'bloom-off-il');
 mkdirSync(CACHE, { recursive: true });
@@ -28,20 +39,21 @@ const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const rows = [];
 const seen = new Set();
 let partial = false;
-pages: for (let page = 1; ; page++) {
+for (const slice of SLICES)
+pages: for (let page = 1; page <= MAX_PAGES; page++) {
   let data;
-  const file = join(CACHE, `page-${page}.json`);
+  const file = join(CACHE, `${slice.id}-${page}.json`);
   if (existsSync(file)) data = JSON.parse(readFileSync(file, 'utf8'));
   else {
     for (let tries = 0; ; tries++) {
-      const r = await fetch(URL(page), { headers: { 'User-Agent': 'Bloom-calendar-build/1.0 (food list for the Bloom app)' } }).catch(() => null);
+      const r = await fetch(searchUrl(slice.q, page), { headers: { 'User-Agent': 'Bloom-calendar-build/1.0 (food list for the Bloom app)' } }).catch(() => null);
       if (r?.ok) {
         data = await r.json().catch(() => null);
         if (data) break;
       }
-      if (tries > 30) {
-        // Still refused after ~1.5 h: keep what we have (run again later to finish).
-        console.log(`page ${page}: HTTP ${r?.status}, saving the pages so far`);
+      if (tries > 8) {
+        // Still refused after ~25 min: skip the rest of this slice (run again later to finish).
+        console.log(`${slice.id} page ${page}: HTTP ${r?.status}, skipping the rest of this slice`);
         partial = true;
         break pages;
       }
@@ -78,7 +90,7 @@ pages: for (let page = 1; ; page++) {
       liquid, /^[a-e]$/.test(p.nutriscore_grade ?? '') ? p.nutriscore_grade : '',
     ]);
   }
-  console.log(`page ${page}/${data.page_count}: ${rows.length} products`);
+  console.log(`${slice.id} page ${page}/${data.page_count}: ${rows.length} products`);
   if (page >= (data.page_count ?? 0)) break;
 }
 const out = {

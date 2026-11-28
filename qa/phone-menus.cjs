@@ -43,15 +43,17 @@ async function check(p, label, problems) {
     const p = await ctx.newPage();
     p.on('pageerror', (e) => problems.add(`${size} ${lang}: page error ${e.message}`));
     await p.goto('http://localhost:4173/?phone');
+    let htab = null;
     const reset = async (tab, view = 'month') => {
-      await p.evaluate(([d, lang, tab, view]) => {
+      await p.evaluate(([d, lang, tab, view, htab]) => {
         localStorage.clear();
         const x = JSON.parse(JSON.stringify(d));
         x.settings = { ...x.settings, language: lang, theme: 'light', healthEnabled: true, healthIbd: true, healthGoals: true, healthChallenges: true };
         localStorage.setItem('bloom-data-v1', JSON.stringify(x));
         localStorage.setItem('bloom-tab', tab);
         localStorage.setItem('bloom-view', view);
-      }, [SAMPLE, lang, tab, view]);
+        if (htab) localStorage.setItem('bloom-health-tab', htab);
+      }, [SAMPLE, lang, tab, view, htab]);
       await p.reload();
       await p.waitForTimeout(500);
     };
@@ -131,6 +133,23 @@ async function check(p, label, problems) {
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (over > 1) problems.add(L(`health tab ${i}: page wider than screen by ${over}px`));
     }
+    // Kitchen: the why pop-up and every tool window (Recipes, Plan, Shopping, Taste), craving, fridge, a recipe, cook mode.
+    htab = 'kitchen';
+    await reset('health');
+    await p.waitForSelector('.kt-idea', { timeout: 8000 }).catch(() => problems.add(L('kitchen did not load')));
+    await tryOpen('kitchen why', p.locator('.kt-why'));
+    for (const [i, name] of [[0, 'craving'], [1, 'fridge']]) {
+      await reset('health');
+      await tryOpen(`kitchen ${name}`, p.locator('.kt-links button').nth(i));
+    }
+    for (let i = 0; i < 4; i++) {
+      await reset('health');
+      await tryOpen(`kitchen tool ${i}`, p.locator('.kt-tools button').nth(i));
+    }
+    await reset('health');
+    await tryOpen('kitchen recipe', p.locator('.kt-actions .btn-primary'));
+    await tryOpen('kitchen cook mode', p.locator('.kt-view-foot .btn-primary'));
+    htab = null;
     await ctx.close();
   }
   await b.close();
