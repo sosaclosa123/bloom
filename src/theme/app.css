@@ -10253,3 +10253,38 @@ button.cl-main:hover,
 .hl-food-add.calm .hl-food-search {
   position: static;
 }
+
+/* calm Body / Tests (owner, Nov 29) */
+.cl-head-note {
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+.cl-field .cl-main {
+  cursor: default;
+}
+.cl-field .hl-num {
+  flex: none;
+}
+.cl-field .hl-num input {
+  width: 84px;
+  text-align: center;
+}
+.cl-field .cl-name {
+  flex-wrap: wrap;
+}
+.cl-link {
+  color: var(--accent-text, var(--accent));
+  font-weight: 600;
+}
+.cl-add .cl-ic {
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+}
+.hl-body-card .cl-list,
+.hl-tests .cl-list {
+  border-top: 1px solid var(--border);
+}
+.cl-field .hl-num-unit {
+  min-width: 44px;
+}

@@ -1365,6 +1365,8 @@ const en = {
   hlFoodsKcal: "{n} foods \u00b7 {k} kcal",
   hlAgainNone: "Foods you eat show up here for one-tap adding.",
   hlSugarTsp: "\u2248 {n} tsp",
+  hlWeightChart: "Weight chart",
+  hlTestHistory: "Results over time",
 };
 
 export type StringKey = keyof typeof en;
@@ -2732,6 +2734,8 @@ const he: Record<StringKey, string> = {
   hlFoodsKcal: "{n} פריטים · {k} קלוריות",
   hlAgainNone: "מאכלים שאכלתם יופיעו כאן להוספה בלחיצה.",
   hlSugarTsp: "≈ {n} כפיות",
+  hlWeightChart: "גרף משקל",
+  hlTestHistory: "תוצאות לאורך זמן",
 };
 
 const dict: Record<Language, Record<StringKey, string>> = { en, he };

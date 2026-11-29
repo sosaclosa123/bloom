@@ -14,7 +14,7 @@ const RUNS = [
   ['phone', 'he', 'light', 'large', 320, 680],
 ].filter((r) => !process.env.ONLY || r[0] === process.env.ONLY);
 // Side-scrolling rows (tabs) are allowed to go off screen.
-const ok = (x) => !/hl-subtabs|OFFSCREEN button\. "(Today|Body|Medicines|Goals|IBD|Trends|היום|גוף|תרופות|מטרות|IBD)|pill-title|settings-tabs/.test(x);
+const ok = (x) => !/hl-subtabs|OFFSCREEN button\. "(Today|Food|Kitchen|Body|Medicines|Goals|IBD|Trends|היום|אוכל|מטבח|גוף|תרופות|מטרות|IBD)|pill-title|settings-tabs/.test(x);
 (async () => {
   const b = await chromium.launch();
   const problems = [];
@@ -156,7 +156,23 @@ const ok = (x) => !/hl-subtabs|OFFSCREEN button\. "(Today|Body|Medicines|Goals|I
     if (after !== before + 1) problems.push(`${tag}: "Eat" should add one line (${before} -> ${after})`);
     await shot('food-after');
     await tab(3);
+    await shot('meds');
+    await tab(4);
     await shot('body');
+    // Calm Body: typing in a row saves it; the weight chart + test history open from rows.
+    await p.locator('.hl-body-card .cl-field input').nth(2).fill('5000');
+    await p.waitForTimeout(400);
+    const steps = await p.evaluate(() => JSON.parse(localStorage.getItem('bloom-data-v1')).health.filter((x) => x.kind === 'body').map((x) => x.steps));
+    if (!steps.includes(5000)) problems.push(`${tag}: steps typed in the Body row were not saved (${steps})`);
+    await p.locator('.hl-body-card button.cl-main').first().click();
+    await shot('weightchart');
+    await esc();
+    await p.locator('.hl-tests button.cl-main').first().click();
+    await shot('testedit');
+    await esc();
+    await p.locator('.hl-tests button.cl-main', { hasText: lang === 'he' ? 'לאורך זמן' : 'over time' }).click();
+    await shot('testhist');
+    await esc();
     await ctx.close();
   }
   await b.close();

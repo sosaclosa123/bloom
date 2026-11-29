@@ -292,58 +292,80 @@ export function BodyCard({ date }: { date: ISODate }) {
   const first = weights.find((b) => b.date >= monthAgo);
   const diff = last && first && first !== last ? Math.round((last.weightKg! - first.weightKg!) * 10) / 10 : null;
 
+  const field = (icon: string, name: string, box: React.ReactNode, sub?: React.ReactNode) => (
+    <li className="cl-row cl-field">
+      <label className="cl-main">
+        <span className="cl-ic" aria-hidden="true">
+          <StickerArt kind={icon} size={20} />
+        </span>
+        <span className="cl-name">
+          {name}
+          {sub && <span className="cl-sub">{sub}</span>}
+        </span>
+        {box}
+      </label>
+    </li>
+  );
+  // Calm Body (owner, Nov 29): one list; you type straight into each row; the weight chart opens from a row.
   return (
-    <section className="w-card hl-body-card">
-      <CardHead
-        sticker="gym"
-        title={t('hlBody')}
-        sub={settings.healthWeighDay != null ? t('hlWeighEvery', { d: weekdayName(settings.healthWeighDay, locale) }) : undefined}
-      />
-      <div className="hl-body-grid">
-        <label className="hl-mini-field">
-          <span className="field-label">{prefilled ? <Tip text={t('hlPrefilled')}>{t('hlWeight')}</Tip> : t('hlWeight')}</span>
-          <NumBox value={prefillWeight} onChange={(weightKg) => set({ weightKg })} min={10} max={400} step={0.1} unit={t('hlUnitKg')} label={t('hlWeight')} />
-        </label>
-        <label className="hl-mini-field">
-          <span className="field-label">{t('hlExercise')}</span>
-          <NumBox value={prefillExercise} onChange={(exerciseMin) => set({ exerciseMin })} min={0} max={1000} unit={t('hlUnitMin')} label={t('hlExercise')} />
-        </label>
-        <label className="hl-mini-field">
-          <span className="field-label">{t('hlSteps')}</span>
-          <NumBox value={cur.steps} onChange={(steps) => set({ steps })} min={0} max={200000} step={100} label={t('hlSteps')} />
-        </label>
-      </div>
-      {diff != null && first && (
-        <p className="w-card-sub">
-          {t('hlWeightSince', { d: `\u2066${diff > 0 ? '+' : ''}${diff.toLocaleString(locale)}\u2069 ${t('hlUnitKg')}`, date: fmtDay(first.date, locale) })}
-        </p>
-      )}
-      {weights.length > 0 && (
-        <button type="button" className="hl-toggle-btn" aria-expanded={chart} onClick={() => setChart(!chart)}>
-          <Icon name={chart ? 'chevronLeft' : 'chevronRight'} size={14} className="hl-chev" /> {chart ? t('hlHideWeightChart') : t('hlShowWeightChart')}
-        </button>
-      )}
+    <section className="cl-card hl-body-card">
+      <h3 className="cl-head">
+        {t('hlBody')}
+        {settings.healthWeighDay != null && <span className="cl-head-note">{t('hlWeighEvery', { d: weekdayName(settings.healthWeighDay, locale) })}</span>}
+      </h3>
+      <ul className="cl-list">
+        {field(
+          'gym',
+          t('hlWeight'),
+          <NumBox value={prefillWeight} onChange={(weightKg) => set({ weightKg })} min={10} max={400} step={0.1} unit={t('hlUnitKg')} label={t('hlWeight')} />,
+          diff != null && first ? (
+            <bdi>{t('hlWeightSince', { d: `\u2066${diff > 0 ? '+' : ''}${diff.toLocaleString(locale)}\u2069 ${t('hlUnitKg')}`, date: fmtDay(first.date, locale) })}</bdi>
+          ) : prefilled ? (
+            <Tip text={t('hlPrefilled')}>
+              <span>ⓘ</span>
+            </Tip>
+          ) : undefined,
+        )}
+        {field('run', t('hlExercise'), <NumBox value={prefillExercise} onChange={(exerciseMin) => set({ exerciseMin })} min={0} max={1000} unit={t('hlUnitMin')} label={t('hlExercise')} />)}
+        {field('yoga', t('hlSteps'), <NumBox value={cur.steps} onChange={(steps) => set({ steps })} min={0} max={200000} step={100} unit={t('hlStepsShort')} label={t('hlSteps')} />)}
+        {weights.length > 0 && (
+          <li className="cl-row">
+            <button type="button" className="cl-main" onClick={() => setChart(true)}>
+              <span className="cl-ic" aria-hidden="true">
+                <StickerArt kind="idea" size={20} />
+              </span>
+              <span className="cl-name">{t('hlWeightChart')}</span>
+              <span className="cl-val" dir="auto">
+                {last ? `${last.weightKg!.toLocaleString(locale)} ${t('hlUnitKg')}` : ''}
+              </span>
+              <Icon name="chevronRight" size={15} className="cl-chev flip-rtl" />
+            </button>
+          </li>
+        )}
+      </ul>
       {chart && weights.length > 0 && (
-        <div className="hl-chart-box">
-          <Segmented
-            value={range}
-            onChange={setRange}
-            label={t('hlWeight')}
-            options={[
-              { value: 90, label: t('hl3Months') },
-              { value: 365, label: t('hlYear') },
-              { value: 0, label: t('hlAll') },
-            ]}
-          />
-          <LineChart
-            label={t('hlWeight')}
-            points={weights.filter((w) => !range || w.date >= toISODate(addDays(parseISODate(date), -range))).map((w) => ({ date: w.date, value: w.weightKg! }))}
-            fmt={(v) => `${(Math.round(v * 10) / 10).toLocaleString(locale)} ${t('hlUnitKg')}`}
-          />
-          <p className="hl-legend-line">
-            <i className="dot" /> {t('hlWeight')} <i className="dash" /> {t('hlTrendLine')}
-          </p>
-        </div>
+        <Modal title={t('hlWeightChart')} onClose={() => setChart(false)} width={620} className="cl-win">
+          <div className="hl-chart-box">
+            <Segmented
+              value={range}
+              onChange={setRange}
+              label={t('hlWeight')}
+              options={[
+                { value: 90, label: t('hl3Months') },
+                { value: 365, label: t('hlYear') },
+                { value: 0, label: t('hlAll') },
+              ]}
+            />
+            <LineChart
+              label={t('hlWeight')}
+              points={weights.filter((w) => !range || w.date >= toISODate(addDays(parseISODate(date), -range))).map((w) => ({ date: w.date, value: w.weightKg! }))}
+              fmt={(v) => `${(Math.round(v * 10) / 10).toLocaleString(locale)} ${t('hlUnitKg')}`}
+            />
+            <p className="hl-legend-line">
+              <i className="dot" /> {t('hlWeight')} <i className="dash" /> {t('hlTrendLine')}
+            </p>
+          </div>
+        </Modal>
       )}
     </section>
   );
@@ -383,63 +405,83 @@ export function TestsCard() {
   const unit = tests.find((x) => x.name === chosen)?.unit ?? '';
   const add = () => setEditing({ test: { ...newMeta(), kind: 'test', date: toISODate(new Date()), name: '', value: null, unit: '', ibd: false, note: '' }, isNew: true });
   return (
-    <section className="w-card hl-tests">
-      <CardHead sticker="hospital" title={t('hlTests')}>
-        <Button size="sm" icon="plus" onClick={add}>
-          {t('hlAddTest')}
-        </Button>
-      </CardHead>
-      {tests.length === 0 ? (
-        <p className="empty-note">{t('hlNoTests')}</p>
-      ) : (
-        <ul className="hl-list">
-          {shown.map((x) => (
-            <li key={x.id}>
-              <button type="button" className={`hl-item ${x.ibd ? 'ibd' : ''}`} onClick={() => setEditing({ test: x, isNew: false })}>
-                <span className="hl-item-title" dir="auto">
-                  {x.name || '—'}
-                </span>
+    <section className="cl-card hl-tests">
+      <h3 className="cl-head">
+        {t('hlTests')}
+        {tests.length > 0 && <span className="cl-count">{tests.length}</span>}
+      </h3>
+      <ul className="cl-list">
+        {shown.map((x) => (
+          <li key={x.id} className="cl-row">
+            <button type="button" className={`cl-main ${x.ibd ? 'ibd' : ''}`} onClick={() => setEditing({ test: x, isNew: false })}>
+              <span className="cl-ic" aria-hidden="true">
+                <StickerArt kind="hospital" size={20} />
+              </span>
+              <span className="cl-name">
+                <bdi>{x.name || '—'}</bdi>
                 {x.ibd && <span className="hl-tag ibd">{t('hlIbdTag')}</span>}
-                <span className="hl-item-value" dir="ltr">
+              </span>
+              <span className="cl-val">
+                <span dir="ltr">
                   {x.value != null ? x.value.toLocaleString(locale) : ''} {x.unit}
                 </span>
-                <span className="hl-item-date">{fmtDay(x.date, locale, true)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {tests.length > 5 && (
-        <button type="button" className="link-btn" onClick={() => setShowAll(!showAll)}>
-          {showAll ? t('hlShowLess') : t('hlShowAll', { n: tests.length })}
-        </button>
-      )}
-      {names.length > 0 && (
-        <button type="button" className="hl-toggle-btn" aria-expanded={hist} onClick={() => setHist(!hist)}>
-          <Icon name={hist ? 'chevronLeft' : 'chevronRight'} size={14} className="hl-chev" /> {hist ? t('hlHideHistory') : t('hlShowHistory')}
-        </button>
-      )}
+                {' · '}
+                {fmtDay(x.date, locale, true)}
+              </span>
+              <Icon name="chevronRight" size={15} className="cl-chev flip-rtl" />
+            </button>
+          </li>
+        ))}
+        {tests.length > 5 && (
+          <li className="cl-row cl-more">
+            <button type="button" className="cl-main" onClick={() => setShowAll(!showAll)}>
+              <span className="cl-name cl-link">{showAll ? t('hlShowLess') : t('hlShowAll', { n: tests.length })}</span>
+            </button>
+          </li>
+        )}
+        {names.length > 0 && (
+          <li className="cl-row">
+            <button type="button" className="cl-main" onClick={() => setHist(true)}>
+              <span className="cl-ic" aria-hidden="true">
+                <StickerArt kind="idea" size={20} />
+              </span>
+              <span className="cl-name">{t('hlTestHistory')}</span>
+              <Icon name="chevronRight" size={15} className="cl-chev flip-rtl" />
+            </button>
+          </li>
+        )}
+        <li className="cl-row">
+          <button type="button" className="cl-main cl-add" onClick={add}>
+            <span className="cl-ic" aria-hidden="true">
+              <Icon name="plus" size={15} />
+            </span>
+            <span className="cl-name cl-link">{t('hlAddTest')}</span>
+          </button>
+        </li>
+      </ul>
       {hist && chosen && (
-        <div className="hl-chart-box">
-          <div className="hl-pills hl-metric-pills" role="radiogroup" aria-label={t('hlTests')}>
-            {names.map((n) => (
-              <button type="button" key={n} role="radio" aria-checked={n === chosen} className={n === chosen ? 'active' : ''} onClick={() => setPick(n)} dir="auto">
-                {n}
-              </button>
-            ))}
+        <Modal title={t('hlTests')} onClose={() => setHist(false)} width={620} className="cl-win">
+          <div className="hl-chart-box">
+            <div className="hl-pills hl-metric-pills" role="radiogroup" aria-label={t('hlTests')}>
+              {names.map((n) => (
+                <button type="button" key={n} role="radio" aria-checked={n === chosen} className={n === chosen ? 'active' : ''} onClick={() => setPick(n)} dir="auto">
+                  {n}
+                </button>
+              ))}
+            </div>
+            <LineChart label={chosen} points={series} trend={series.length >= 3} fmt={(v) => `${v.toLocaleString(locale)} ${unit}`} />
+            <ul className="hl-hist-list">
+              {[...series].reverse().map((p) => (
+                <li key={p.date}>
+                  <span className="hl-item-date">{fmtDay(p.date, locale, true)}</span>
+                  <span className="hl-item-value" dir="ltr">
+                    {p.value.toLocaleString(locale)} {unit}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <LineChart label={chosen} points={series} trend={series.length >= 3} fmt={(v) => `${v.toLocaleString(locale)} ${unit}`} />
-          <ul className="hl-hist-list">
-            {[...series].reverse().map((p) => (
-              <li key={p.date}>
-                <span className="hl-item-date">{fmtDay(p.date, locale, true)}</span>
-                <span className="hl-item-value" dir="ltr">
-                  {p.value.toLocaleString(locale)} {unit}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        </Modal>
       )}
       {editing && <TestEditor init={editing.test} isNew={editing.isNew} onClose={() => setEditing(null)} />}
     </section>

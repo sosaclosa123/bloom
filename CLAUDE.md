@@ -419,11 +419,14 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         Escape closes only the top window: windows opened from windows /
         cards are never clipped. All QA passed after it.
   - Medicines: owner said the current page is better -> UNCHANGED.
-  - [ ] NEXT Body (owner: demo is better, keep EVERY current feature):
-        today rows (weight / exercise / steps -> BodyEdit), trends chart
-        (TrendsCard as is), tests list rows (keep test chart + editor), side
-        About you (ProfileCard) + month summary; then QA + screenshots +
-        release.
+  - [x] Body (owner: keep EVERY feature): `BodyCard` = calm list, type
+        straight into Weight / Exercise / Steps rows (prefill + "since"
+        change + weigh-in day kept), "Weight chart ›" row -> window (ranges,
+        trend line). `TestsCard` = rows (name · value · date ›), show all,
+        "Results over time ›" -> window (chart + list), "+ Add a result"
+        row. Trends + About you + month summary unchanged. QA: steps typed
+        are saved, chart / test windows open (health-redesign).
+  - NEXT: owner look at screenshots -> release.
 - Later (not started): grow the built-in Israeli product list (run
   `scripts/fetch-foods-off-il.mjs` again: grade c + unknown/all slices were
   missing), more recipes (owner: "~60 now, more later"), maybe kitchen
