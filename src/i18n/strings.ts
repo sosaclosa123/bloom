@@ -1363,6 +1363,8 @@ const en = {
   hlMlUnit: "ml",
   hlAsNeeded: "As needed",
   hlFoodsKcal: "{n} foods \u00b7 {k} kcal",
+  hlAgainNone: "Foods you eat show up here for one-tap adding.",
+  hlSugarTsp: "\u2248 {n} tsp",
 };
 
 export type StringKey = keyof typeof en;
@@ -2728,6 +2730,8 @@ const he: Record<StringKey, string> = {
   hlMlUnit: "מ״ל",
   hlAsNeeded: "לפי הצורך",
   hlFoodsKcal: "{n} פריטים · {k} קלוריות",
+  hlAgainNone: "מאכלים שאכלתם יופיעו כאן להוספה בלחיצה.",
+  hlSugarTsp: "≈ {n} כפיות",
 };
 
 const dict: Record<Language, Record<StringKey, string>> = { en, he };

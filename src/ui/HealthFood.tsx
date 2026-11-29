@@ -9,14 +9,15 @@ import { amountUnits, offILByBarcode, searchOffIL, type FoodsOffIL, weekReport, 
 import { markOf } from '../shared/nutrition';
 import { publishProduct, useLibrary, voteFood } from './foodLibrary';
 import { addDays, parseISODate, toISODate } from '../shared/dates';
-import { calorieBalance, dayBalance, energyGoal, energySummary, FOOD_TAGS, foodTotals, macroGoals, forDate, healthOf, LOW_DAY_SHARE, latestWeight } from '../shared/health';
+import { calorieBalance, dayBalance, energyGoal, energySummary, FOOD_TAGS, foodTotals, macroGoals, healthOf, LOW_DAY_SHARE, latestWeight } from '../shared/health';
 import { foodSeries, type FoodMetric } from '../shared/healthExtras';
 import type { CalorieGoal, CaloriePace, FoodLabel, HealthFood, HealthFoodPack, HealthFoodPref, HealthMyProduct, HealthRecipe, ISODate, RecipeItem } from '../shared/types';
 import { Button, Field, Icon, IconButton, Modal, Segmented } from './common';
-import { CardHead, LineChart, NumBox, Pills, Popover, requestHealthRedo, Tip, useHealth, useWaterFmt } from './healthUi';
+import { CardHead, LineChart, NumBox, Pills, Popover, requestHealthRedo, Tip, useHealth } from './healthUi';
 import { EnergyNotes } from './HealthProfile';
 import { DaySummary } from './HealthDay';
 import { useBloom } from './store';
+import { StickerArt } from './Stickers';
 
 const mealFor = (h: number): HealthFood['meal'] => (h < 11 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner');
 const OFF = 'https://world.openfoodfacts.org';
@@ -68,43 +69,95 @@ const nowTime = () => {
 export type Kind = 'meal' | 'snack' | 'drink';
 const kindOf = (f: HealthFood): Kind => (f.meal === 'drink' ? 'drink' : f.snack || f.meal === 'snack' ? 'snack' : 'meal');
 
-export function FoodTab({ date, isToday, goalMl }: { date: ISODate; isToday: boolean; goalMl: number }) {
+export function FoodTab({ date, isToday }: { date: ISODate; isToday: boolean; goalMl?: number }) {
   const { t } = useBloom();
   const { all } = useHealth();
   const [editing, setEditing] = useState<HealthFood | null>(null);
+  // Calm Food (owner, Nov 29): one search bar; "Again" and "My meals" open under it from small icons.
+  const [extra, setExtra] = useState<'again' | 'meals' | null>(null);
+  const [win, setWin] = useState<'history' | 'balance' | 'meals' | null>(null);
   const items = healthOf(all, 'food')
     .filter((f) => f.date === date)
     .sort((a, b) => a.time.localeCompare(b.time) || a.createdAt - b.createdAt);
   const by = (k: Kind) => items.filter((f) => kindOf(f) === k);
+  const meals = healthOf(all, 'recipe').length;
+  const tool = (id: 'again' | 'meals', icon: ReactNode, label: string) => (
+    <button type="button" className={`hl-tool ${extra === id ? 'on' : ''}`} aria-pressed={extra === id} aria-label={label} title={label} onClick={() => setExtra(extra === id ? null : id)}>
+      {icon}
+    </button>
+  );
   return (
-    <div className="wallet-body wl-two hl-two">
+    <>
+    <div className="wallet-body wl-two hl-two hl-food-calm">
       <div className="wl-main">
-        {/* One box to add any food; the pill (meal, snack, drink, healthy...) is picked in it. */}
-        <section className="w-card hl-food">
-          <CardHead sticker="restaurant" title={t('hlAddFoodTitle')} />
-          <FoodAdd date={date} isToday={isToday} />
-          <RecentChips date={date} isToday={isToday} />
-          <MyMealsChips date={date} isToday={isToday} />
+        {/* One box to add any food; the pill (meal, snack, drink, healthy...) shows once you type. */}
+        <section className="hl-food hl-food-addbox">
+          <FoodAdd
+            date={date}
+            isToday={isToday}
+            calm
+            tools={
+              <>
+                {tool('again', <span className="hl-tool-star" aria-hidden="true">★</span>, t('hlAgain'))}
+                {tool('meals', <StickerArt kind="restaurant" size={20} />, t('hlMyMeals'))}
+              </>
+            }
+          />
+          {extra === 'again' && <RecentChips date={date} isToday={isToday} />}
+          {extra === 'again' && !recentCount(all) && <p className="muted small">{t('hlAgainNone')}</p>}
+          {extra === 'meals' && <MyMealsChips date={date} isToday={isToday} />}
         </section>
         {/* All food of the day in one list, a pill on every line. */}
-        <section className="w-card hl-food">
-          <CardHead sticker="cooking" title={isToday ? t('hlTodayFood') : t('hlDayFood')}>
-            <RepeatMeal date={date} />
-          </CardHead>
+        <section className="cl-card hl-food hl-day-list">
+          <h3 className="cl-head">
+            {isToday ? t('hlTodayFood') : t('hlDayFood')}
+            {items.length > 0 && <span className="cl-count">{items.length}</span>}
+          </h3>
           {items.length === 0 ? <EmptyFood /> : <FoodList list={items} onEdit={setEditing} />}
+          <div className="cl-foot">
+            <RepeatMeal date={date} />
+          </div>
         </section>
       </div>
       <div className="wl-side">
         <TotalsCard meals={by('meal')} snacks={by('snack')} drinks={by('drink')} date={date} />
-        <WaterTodayCard date={date} goalMl={goalMl} />
-        <MyMealsCard date={date} isToday={isToday} />
-        <FoodHistoryCard date={date} />
-        <CalorieBalanceCard date={date} />
+        <section className="cl-card">
+          <ul className="cl-list">
+            {(
+              [
+                ['history', 'idea', t('hlFoodHistory'), ''],
+                ['balance', 'gym', t('hlBalTitle'), ''],
+                ['meals', 'restaurant', t('hlMyMeals'), meals ? String(meals) : ''],
+              ] as const
+            ).map(([id, st, name, v]) => (
+              <li key={id} className="cl-row">
+                <button type="button" className="cl-main" onClick={() => setWin(id)}>
+                  <span className="cl-ic" aria-hidden="true">
+                    <StickerArt kind={st} size={20} />
+                  </span>
+                  <span className="cl-name">{name}</span>
+                  <span className="cl-val">{v}</span>
+                  <Icon name="chevronRight" size={15} className="cl-chev flip-rtl" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-      {editing && <FoodEditor init={editing} onClose={() => setEditing(null)} />}
     </div>
+      {win && (
+        <Modal title={win === 'history' ? t('hlFoodHistory') : win === 'balance' ? t('hlBalTitle') : t('hlMyMeals')} onClose={() => setWin(null)} width={620} className="cl-win">
+          {win === 'history' && <FoodHistoryCard date={date} />}
+          {win === 'balance' && <CalorieBalanceCard date={date} />}
+          {win === 'meals' && <MyMealsCard date={date} isToday={isToday} />}
+        </Modal>
+      )}
+      {editing && <FoodEditor init={editing} onClose={() => setEditing(null)} />}
+    </>
   );
 }
+
+const recentCount = (all: ReturnType<typeof useHealth>['all']) => recentFoods(healthOf(all, 'food'), healthOf(all, 'foodpref'), toISODate(new Date()), 6).length;
 
 // ---------------------------------------------------------------- history line (same LineChart as Trends)
 
@@ -742,7 +795,7 @@ function TotalsCard({ meals, snacks, drinks, date }: { meals: HealthFood[]; snac
   const rows: { key: 'protein' | 'carbs' | 'fat' | 'fiber' | 'sugars'; limit?: boolean }[] = [{ key: 'protein' }, { key: 'carbs' }, { key: 'fat', limit: true }, { key: 'fiber' }, { key: 'sugars', limit: true }];
   const pct = (v: number, goal: number) => `${Math.min(100, goal ? (v / goal) * 100 : 0)}%`;
   return (
-    <section className="w-card hl-totals">
+    <section className="cl-card hl-totals">
       <CardHead title={t('hlFoodTotal')} tip={settings.healthFoodOnline ? t('hlFoodSourceOnline') : t('hlFoodSourceOffline')} />
       <div className="hl-tot-row hl-tot-kcal">
         <b className="hl-num-font">{tot.plusMinus ? '≈ ' : ''}{t('hlKcal', { n: tot.kcal.toLocaleString(locale) })}</b>
@@ -770,6 +823,8 @@ function TotalsCard({ meals, snacks, drinks, date }: { meals: HealthFood[]; snac
               <span>{t(`hlTot_${key}` as StringKey)}</span>
               <span className="muted small">
                 {goal != null ? t(limit ? 'hlOfMax' : 'hlOfTarget', { v: num(v), g: num(goal) }) : t('hlGrams', { n: num(v) })}
+                {/* Sugars also as teaspoons (owner): 1 level teaspoon of sugar ≈ 4 g (WHO / AHA use 4 g). */}
+                {key === 'sugars' && v >= 2 && <> · {t('hlSugarTsp', { n: (Math.round((v / 4) * 2) / 2).toLocaleString(locale) })}</>}
               </span>
             </div>
             {goal != null && (
@@ -876,26 +931,6 @@ function WeekReportModal({ date, onClose }: { date: ISODate; onClose: () => void
   );
 }
 
-/** Water for the day (logged on the Today tab), shown under the calories. */
-function WaterTodayCard({ date, goalMl }: { date: ISODate; goalMl: number }) {
-  const { t } = useBloom();
-  const { all } = useHealth();
-  const fmt = useWaterFmt();
-  const ml = forDate(all, 'checkin', date)?.waterMl ?? 0;
-  return (
-    <section className="w-card hl-water-mini">
-      <span className="hl-tile-label">
-        <Icon name="drop" size={13} /> {t('hlWater')}
-      </span>
-      <span className="hl-water-mini-amount">
-        {fmt(ml)} <small>{t('hlOfGoal', { v: fmt(goalMl) })}</small>
-      </span>
-      <div className="hl-water-bar" aria-hidden="true">
-        <span style={{ width: `${Math.min(100, (ml / goalMl) * 100)}%` }} />
-      </div>
-    </section>
-  );
-}
 
 // ---------------------------------------------------------------- edit a logged item
 
@@ -1071,7 +1106,7 @@ const offCache = new Map<string, FoodProduct[]>();
  * with the chosen pill; with `onItem` it hands it over instead (building a
  * meal in "My meals").
  */
-export function FoodAdd({ date, isToday, onAdded, onItem }: { date: ISODate; isToday: boolean; onAdded?: () => void; onItem?: (i: RecipeItem) => void }) {
+export function FoodAdd({ date, isToday, onAdded, onItem, calm, tools }: { date: ISODate; isToday: boolean; onAdded?: () => void; onItem?: (i: RecipeItem) => void; calm?: boolean; tools?: ReactNode }) {
   const { t, locale, save, settings } = useBloom();
   const lang = settings.language;
   const [label, setLabel] = useState<FoodLabel>('meal');
@@ -1242,13 +1277,13 @@ export function FoodAdd({ date, isToday, onAdded, onItem }: { date: ISODate; isT
   return (
     <>
     <form
-      className="hl-food-add"
+      className={`hl-food-add ${calm ? 'calm' : ''} ${calm && !text.trim() && !pick ? 'idle' : ''}`}
       onSubmit={(e) => {
         e.preventDefault();
         add();
       }}
     >
-      {!onItem && <LabelPills value={label} onChange={setLabel} />}
+      {!onItem && (!calm || text.trim() || pick) && <LabelPills value={label} onChange={setLabel} />}
       <div className="hl-food-row">
         <div className="hl-food-search">
           <input
@@ -1297,9 +1332,18 @@ export function FoodAdd({ date, isToday, onAdded, onItem }: { date: ISODate; isT
             </div>
           )}
         </div>
-        <Button icon="search" variant="ghost" onClick={() => setScan(true)} title={t('hlScan')}>
-          {t('hlScan')}
-        </Button>
+        {calm ? (
+          <span className="hl-tools">
+            <button type="button" className="hl-tool" aria-label={t('hlScan')} title={t('hlScan')} onClick={() => setScan(true)}>
+              <Icon name="barcode" size={18} />
+            </button>
+            {tools}
+          </span>
+        ) : (
+          <Button icon="search" variant="ghost" onClick={() => setScan(true)} title={t('hlScan')}>
+            {t('hlScan')}
+          </Button>
+        )}
       </div>
       {pick && (
         <label className="hl-showas">
@@ -1360,7 +1404,7 @@ export function FoodAdd({ date, isToday, onAdded, onItem }: { date: ISODate; isT
       )}
       {pick && boxOpen && <MyBox key={pick.id} product={pick} mine={mine} onSaved={() => setBoxOpen(false)} />}
       {text.trim() && <TagPicker tags={tags} open={tagsOpen} onOpen={setTagsOpen} onChange={setTags} />}
-      <div className="hl-food-actions">
+      <div className={`hl-food-actions ${calm && !text.trim() && !pick ? 'only-oil' : ''}`}>
         {!onItem && (
           <span className="hl-oil-wrap">
             <button type="button" className="link-btn" data-pop-anchor aria-expanded={oilOpen} onClick={() => setOilOpen(!oilOpen)}>
@@ -1375,9 +1419,9 @@ export function FoodAdd({ date, isToday, onAdded, onItem }: { date: ISODate; isT
             {t('cancel')}
           </Button>
         )}
-        <Button variant="primary" icon="plus" disabled={!ok} onClick={add}>
+        {(!calm || text.trim() || pick) && <Button variant="primary" icon="plus" disabled={!ok} onClick={add}>
           {onItem ? t('hlAddToMeal') : kind === 'drink' ? t('hlAddDrink') : kind === 'snack' ? t('hlAddSnack') : t('hlAddFood')}
-        </Button>
+        </Button>}
       </div>
       <button type="submit" hidden />
     </form>

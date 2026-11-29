@@ -114,11 +114,26 @@ const ok = (x) => !/hl-subtabs|OFFSCREEN button\. "(Today|Body|Medicines|Goals|I
     await esc();
     await tab(1);
     await shot('food');
-    // Calorie balance card (Food tab, side column).
-    await p.locator('.hl-balance').scrollIntoViewIfNeeded();
-    await shot('balance');
-    await p.locator('.hl-balance').screenshot({ path: `shots/hr-balance-card-${tag}.png` });
-    await p.locator('.hl-meals-card .link-btn').click();
+    // Calm Food: tools in the search bar, pills only once typing, rows open History / Balance / My meals.
+    if (await p.locator('.hl-food-addbox .hl-pill-picks').count()) problems.push(`${tag}: food pills should hide until typing`);
+    await p.locator('.hl-food-addbox input').first().fill(lang === 'he' ? 'ביצה' : 'egg');
+    await p.waitForTimeout(500);
+    if (!(await p.locator('.hl-food-addbox .hl-pill-picks').count())) problems.push(`${tag}: food pills missing while typing`);
+    await shot('food-typing');
+    await p.locator('.hl-food-addbox input').first().fill('');
+    await p.locator('.hl-food-addbox .hl-tool').nth(1).click();
+    await shot('food-again');
+    await p.locator('.hl-food-addbox .hl-tool').nth(1).click();
+    for (const i of [0, 1]) {
+      await p.locator('.hl-food-calm .wl-side .cl-row button').nth(i).click();
+      await shot(`food-win${i}`);
+      if (i === 1) {
+        await p.locator('.hl-balance').screenshot({ path: `shots/hr-balance-card-${tag}.png` }).catch(() => {});
+      }
+      await esc();
+    }
+    await p.locator('.hl-food-calm .wl-side .cl-row button').nth(2).click();
+    await p.locator('.cl-win .hl-meals-card .link-btn').click();
     await p.waitForTimeout(300);
     await p.locator('.hl-recipe input').first().fill(lang === 'he' ? 'טוסט וביצה' : 'Toast & egg');
     await p.locator('.hl-recipe .hl-food-search input').fill(lang === 'he' ? 'ביצה' : 'egg');
@@ -131,10 +146,13 @@ const ok = (x) => !/hl-subtabs|OFFSCREEN button\. "(Today|Body|Medicines|Goals|I
     await p.waitForTimeout(300);
     const meals = await p.locator('.hl-meals-list li').count();
     if (meals !== 2) problems.push(`${tag}: expected 2 saved meals after creating one, found ${meals}`);
-    const before = await p.locator('.hl-food .hl-ft-row:not(.hl-ft-head)').count();
-    await p.locator('.hl-meals-list li .btn-primary').first().click();
+    await esc();
+    const before = await p.locator('.hl-day-list .hl-ft-row:not(.hl-ft-head)').count();
+    await p.locator('.hl-food-calm .wl-side .cl-row button').nth(2).click();
+    await p.locator('.cl-win .hl-meals-list li .btn-primary').first().click();
     await p.waitForTimeout(300);
-    const after = await p.locator('.hl-food .hl-ft-row:not(.hl-ft-head)').count();
+    await esc();
+    const after = await p.locator('.hl-day-list .hl-ft-row:not(.hl-ft-head)').count();
     if (after !== before + 1) problems.push(`${tag}: "Eat" should add one line (${before} -> ${after})`);
     await shot('food-after');
     await tab(3);

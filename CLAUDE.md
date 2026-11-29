@@ -408,8 +408,22 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         that day's tests/visits as rows). Old CheckinCard / TodayTiles /
         TodayFoodCard / TodayBodyCard removed. CSS `.cl-*` in app.css.
         QA: health-redesign (water +/−/sizes, rows, tick) + phone-menus pass.
-  - [ ] NEXT: same calm style for Food, Medicines, Body tabs (+ side
-        cards as small lists); show the owner screenshots; then release.
+  - [x] Food (owner approved demo; + sugars as teaspoons, 1 tsp = 4 g):
+        `FoodTab` = search bar with tool icons inside (barcode, ★ Again,
+        My meals -> chips under the bar), pills + Add button only once you
+        type (`FoodAdd calm`), day list card ("Today's food · N", Repeat at
+        the bottom); side = Totals (`cl-card`) + rows History / Calorie
+        balance / My meals that open windows (`cl-win`). Water card removed
+        from Food (it's on Today).
+  - [x] `Modal` now renders into `.app` (portal; keeps `.phone` styles) and
+        Escape closes only the top window: windows opened from windows /
+        cards are never clipped. All QA passed after it.
+  - Medicines: owner said the current page is better -> UNCHANGED.
+  - [ ] NEXT Body (owner: demo is better, keep EVERY current feature):
+        today rows (weight / exercise / steps -> BodyEdit), trends chart
+        (TrendsCard as is), tests list rows (keep test chart + editor), side
+        About you (ProfileCard) + month summary; then QA + screenshots +
+        release.
 - Later (not started): grow the built-in Israeli product list (run
   `scripts/fetch-foods-off-il.mjs` again: grade c + unknown/all slices were
   missing), more recipes (owner: "~60 now, more later"), maybe kitchen

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
+import { createPortal } from 'react-dom';
 import { useBloom } from './store';
 
 // ------------------------------------------------------------------ icons
@@ -8,6 +9,12 @@ const paths: Record<string, ReactNode> = {
   chevronRight: <path d="M9 18l6-6-6-6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
+  barcode: (
+    <>
+      <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2" />
+      <path d="M8 8v8M11 8v8M14 8v8M16.5 8v8" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />
@@ -387,12 +394,23 @@ export function Modal({
   className?: string;
 }) {
   const { t } = useBloom();
+  const id = useRef(0);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    id.current = ++modalSeq;
+    openModals.push(id.current);
+    return () => {
+      openModals = openModals.filter((x) => x !== id.current);
+    };
+  }, []);
+  useEffect(() => {
+    // Escape closes only the top window (a window opened from another window).
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && openModals[openModals.length - 1] === id.current && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // Drawn at the app's root, so a window opened from a card / another window is never clipped by it.
+  const host = typeof document !== 'undefined' ? document.querySelector('.app') ?? document.body : null;
+  const ui = (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${className ?? ''}`} style={{ width }} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="modal-head">
@@ -404,7 +422,10 @@ export function Modal({
       </div>
     </div>
   );
+  return host ? createPortal(ui, host) : ui;
 }
+let modalSeq = 0;
+let openModals: number[] = [];
 
 // ------------------------------------------------------------------ toasts
 
