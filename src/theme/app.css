@@ -4309,7 +4309,6 @@ input[type='time'] {
   overflow: hidden;
   pointer-events: none;
   opacity: 0.6;
-  filter: blur(0.3px);
 }
 [data-theme='dark'] .season-bg {
   opacity: 0.45;
@@ -10287,4 +10286,15 @@ button.cl-main:hover,
 }
 .cl-field .hl-num-unit {
   min-width: 44px;
+}
+
+/* Season depth (owner, Nov 29): far particles more blurred + a bit faded, near ones crisper; never zero blur. */
+.particle.far,
+.bg-particle.far {
+  filter: blur(1px);
+  opacity: 0.75;
+}
+.particle.near,
+.bg-particle.near {
+  filter: blur(0.35px);
 }

@@ -126,8 +126,11 @@ export function SeasonLayer({ month, count = 26 }: { month: number; count?: numb
     return Array.from({ length: count }, (_, i) => ({
       i,
       left: r() * 100,
-      size: (9 + r() * 9) * 1.035,
-      dur: (18 + r() * 16) * 0.9 * 0.98 * 0.72,
+      // Two depths (owner, Nov 29): far ones smaller, more blurred, 15% faster than before;
+      // near ones bigger, less blurred, 20% faster. Never zero blur.
+      near: i % 2 === 0,
+      size: (9 + r() * 9) * 1.035 * (i % 2 === 0 ? 1.1 : 0.85),
+      dur: ((18 + r() * 16) * 0.9 * 0.98) / (i % 2 === 0 ? 1.2 : 1.15),
       delay: -r() * 30,
       sway: 8 + r() * 22,
       shape: SHAPES[season][i % SHAPES[season].length],
@@ -138,7 +141,7 @@ export function SeasonLayer({ month, count = 26 }: { month: number; count?: numb
       {items.map((p) => (
         <span
           key={p.i}
-          className="particle"
+          className={`particle ${p.near ? 'near' : 'far'}`}
           style={{
             left: `${p.left}%`,
             width: p.size,
@@ -167,8 +170,9 @@ export function SeasonBackdrop({ month, count = 44 }: { month: number; count?: n
     return Array.from({ length: count }, (_, i) => ({
       i,
       left: r() * 100,
-      size: (10 + r() * 10) * 1.035,
-      dur: (26 + r() * 22) * 0.98 * 0.72,
+      near: i % 2 === 0,
+      size: (10 + r() * 10) * 1.035 * (i % 2 === 0 ? 1.1 : 0.85),
+      dur: ((26 + r() * 22) * 0.98) / (i % 2 === 0 ? 1.2 : 1.15),
       delay: -r() * 48,
       sway: 14 + r() * 30,
       spin: r() < 0.5 ? -1 : 1,
@@ -180,7 +184,7 @@ export function SeasonBackdrop({ month, count = 44 }: { month: number; count?: n
       {items.map((p) => (
         <span
           key={p.i}
-          className="bg-particle"
+          className={`bg-particle ${p.near ? 'near' : 'far'}`}
           style={{
             left: `${p.left}%`,
             width: p.size,

@@ -671,3 +671,11 @@
 .phone .kt-cook .kt-cook-text {
   font-size: calc(19px * var(--fs-scale, 1));
 }
+
+/* Depth blur on the phone too (small per-particle layers, cheap); never zero blur (owner). */
+.phone .bg-particle.far {
+  filter: blur(1px);
+}
+.phone .bg-particle.near {
+  filter: blur(0.35px);
+}
