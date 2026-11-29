@@ -203,12 +203,11 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   Food | Medicines (+ Visits) | Body (Body, Trends, Tests, About you, month
   summary) | IBD (only with IBD) | Goals (only if goals/challenges on). Last
   tab remembered per computer (old "trends" opens Body).
-- **Today = layout A** (owner): `TodayTiles` (kcal / protein / water / meds
-  vs goals), check-in, medicines today, `TodayFoodCard` (one list of the day,
-  "+ Add food" window = Add box + My meals chips), `TodayBodyCard` (steps,
-  exercise, weight + that day's tests/visits); side: monthly summary, IBD
-  card. **No Quick add row, no Today's log, no Food today card** (removed
-  at the owner's request: they overlapped).
+- **Today = calm list** (owner, Nov 29; replaced layout A): rings (kcal /
+  protein / water / meds) + one list (water one-button with sizes, mood,
+  sleep, energy·stress, each dose with a tick, food, body, the day's tests
+  and visits); side: monthly summary, IBD card. See "Health calm redesign"
+  in In progress. No Quick add row, no separate food/body cards.
 - Trends = line chart, a dot per logged day joined by a line, dashed trend
   line, goal line; Week / Month / Year / From the start.
 - Body is pre-filled from the health questions / last weight; the
@@ -426,7 +425,7 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         "Results over time ›" -> window (chart + list), "+ Add a result"
         row. Trends + About you + month summary unchanged. QA: steps typed
         are saved, chart / test windows open (health-redesign).
-  - NEXT: owner look at screenshots -> release.
+  - Released (owner said release, Nov 29). Ask how it feels in daily use.
 - Later (not started): grow the built-in Israeli product list (run
   `scripts/fetch-foods-off-il.mjs` again: grade c + unknown/all slices were
   missing), more recipes (owner: "~60 now, more later"), maybe kitchen
