@@ -131,7 +131,8 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   follow today's season. Owner (Nov 29): realistic but gentle leaves
   (maple / oak / birch, soft gradients + fine veins), thin minimal
   snowflakes (no fat cartoon flakes), only a tiny 0.3px blur (no strong
-  blur), a few more particles but gentle (bar 19, backdrop 32, phone 15). Animations
+  blur). Only leaves + snowflakes, never dots (summer = green leaves). Faster
+  (x0.72 durations) and more (bar 26, backdrop 44, phone 22) (owner, Nov 29). Animations
   pause when the app is hidden in the tray.
 - **Wallet**: Mine = private only; Shared page = shared items only.
   Monthly limit vs. purchases + repeating payments. **Yearly payments count

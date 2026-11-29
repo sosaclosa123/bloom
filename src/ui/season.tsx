@@ -92,15 +92,15 @@ const SHAPES: Record<Season, string[]> = {
   winter: [
     `<g stroke="#a9c1de" stroke-width=".7" stroke-linecap="round" fill="none">${[0, 60, 120].map((a) => `<g transform="rotate(${a} 12 12)"><path d="M12 3v18M12 6.2l-1.4-1.3M12 6.2l1.4-1.3M12 17.8l-1.4 1.3M12 17.8l1.4 1.3"/></g>`).join('')}</g>`,
     `<g stroke="#b4cae4" stroke-width=".6" stroke-linecap="round">${[0, 60, 120].map((a) => `<path transform="rotate(${a} 12 12)" d="M12 5v14"/>`).join('')}</g>`,
-    '<circle cx="12" cy="12" r="2.2" fill="#dbe7f5" stroke="#b4cae4" stroke-width=".4"/>',
   ],
   spring: [
     '<path d="M12 3c5 3 6 9 0 18C6 12 7 6 12 3z" fill="#efbccb"/>',
     '<path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z" fill="#b3cfa6"/><path d="M4 20L16 8" stroke="#8fae86" stroke-width="1.2"/>',
   ],
+  // Only leaves and snowflakes, no dots (owner, Nov 29): summer = fresh green leaves.
   summer: [
-    '<circle cx="12" cy="12" r="4" fill="#f6c97f"/><g stroke="#f6c97f" stroke-width="1.4" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g>',
-    '<circle cx="12" cy="12" r="5" fill="#f9d7a6"/>',
+    `<defs><linearGradient id="lfS" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8fae6a"/><stop offset="1" stop-color="#c3d79a"/></linearGradient></defs><path d="M3.5 20.5C3 12 8.5 4.5 20.5 3.5 20 12 13.5 19.8 3.5 20.5z" fill="url(#lfS)"/><g fill="none" stroke="#5f7a44" stroke-opacity=".32" stroke-width=".45" stroke-linecap="round"><path d="M3.5 20.5L18.5 5.5M8 16l-.4-4M8 16l4 .3M11.5 12.5l-.2-4M11.5 12.5l4 .1"/></g>`,
+    `<defs><linearGradient id="lfT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8cf8a"/><stop offset="1" stop-color="#86a663"/></linearGradient></defs><path d="M12 2.5c4.5 3.5 5.5 9.5 0 17-5.5-7.5-4.5-13.5 0-17z" fill="url(#lfT)"/><path d="M12 21.5V5" stroke="#5f7a44" stroke-opacity=".35" stroke-width=".45" stroke-linecap="round"/>`,
   ],
   // Realistic but gentle leaves (owner, Nov 29): maple, oak, birch; soft colour shading + fine veins.
   autumn: [
@@ -119,7 +119,7 @@ function rand(seed: number) {
   };
 }
 
-export function SeasonLayer({ month, count = 19 }: { month: number; count?: number }) {
+export function SeasonLayer({ month, count = 26 }: { month: number; count?: number }) {
   const season = seasonOf(month);
   const items = useMemo(() => {
     const r = rand(month * 97 + 13);
@@ -127,7 +127,7 @@ export function SeasonLayer({ month, count = 19 }: { month: number; count?: numb
       i,
       left: r() * 100,
       size: (9 + r() * 9) * 1.035,
-      dur: (18 + r() * 16) * 0.9 * 0.98,
+      dur: (18 + r() * 16) * 0.9 * 0.98 * 0.72,
       delay: -r() * 30,
       sway: 8 + r() * 22,
       shape: SHAPES[season][i % SHAPES[season].length],
@@ -160,7 +160,7 @@ export function SeasonLayer({ month, count = 19 }: { month: number; count?: numb
  * particles drifting down the whole height (summer motes float up). Pages and
  * the calendar sit on top, so it only peeks out around them.
  */
-export function SeasonBackdrop({ month, count = 32 }: { month: number; count?: number }) {
+export function SeasonBackdrop({ month, count = 44 }: { month: number; count?: number }) {
   const season = seasonOf(month);
   const items = useMemo(() => {
     const r = rand(month * 131 + 7);
@@ -168,7 +168,7 @@ export function SeasonBackdrop({ month, count = 32 }: { month: number; count?: n
       i,
       left: r() * 100,
       size: (10 + r() * 10) * 1.035,
-      dur: (26 + r() * 22) * 0.98,
+      dur: (26 + r() * 22) * 0.98 * 0.72,
       delay: -r() * 48,
       sway: 14 + r() * 30,
       spin: r() < 0.5 ? -1 : 1,
