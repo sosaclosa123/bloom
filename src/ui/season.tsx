@@ -88,9 +88,11 @@ export function dayColor(d: Date, _dark?: boolean) {
 // ---------------------------------------------------------------- particles
 
 const SHAPES: Record<Season, string[]> = {
+  // Thin, minimal flakes (owner, Nov 29: no fat cartoon flakes).
   winter: [
-    '<g stroke="#9db8dc" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/></g>',
-    '<circle cx="12" cy="12" r="3.2" fill="#c6d6ee"/>',
+    `<g stroke="#a9c1de" stroke-width=".7" stroke-linecap="round" fill="none">${[0, 60, 120].map((a) => `<g transform="rotate(${a} 12 12)"><path d="M12 3v18M12 6.2l-1.4-1.3M12 6.2l1.4-1.3M12 17.8l-1.4 1.3M12 17.8l1.4 1.3"/></g>`).join('')}</g>`,
+    `<g stroke="#b4cae4" stroke-width=".6" stroke-linecap="round">${[0, 60, 120].map((a) => `<path transform="rotate(${a} 12 12)" d="M12 5v14"/>`).join('')}</g>`,
+    '<circle cx="12" cy="12" r="2.2" fill="#dbe7f5" stroke="#b4cae4" stroke-width=".4"/>',
   ],
   spring: [
     '<path d="M12 3c5 3 6 9 0 18C6 12 7 6 12 3z" fill="#efbccb"/>',
@@ -100,9 +102,11 @@ const SHAPES: Record<Season, string[]> = {
     '<circle cx="12" cy="12" r="4" fill="#f6c97f"/><g stroke="#f6c97f" stroke-width="1.4" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g>',
     '<circle cx="12" cy="12" r="5" fill="#f9d7a6"/>',
   ],
+  // Realistic but gentle leaves (owner, Nov 29): maple, oak, birch; soft colour shading + fine veins.
   autumn: [
-    '<path d="M12 2l2 5 5-1-2 5 4 3-5 1 1 5-5-3-5 3 1-5-5-1 4-3-2-5 5 1z" fill="#d9a074"/>',
-    '<path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z" fill="#c98f62"/><path d="M4 20L16 8" stroke="#a87554" stroke-width="1.2"/>',
+    `<defs><linearGradient id="lfA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6b072"/><stop offset=".55" stop-color="#d48a5e"/><stop offset="1" stop-color="#b66e52"/></linearGradient></defs><path d="M12 1.6l1.5 3.6 2.6-1.3-.6 3.9 3.6-.9-1.2 2.6 3.3 1.3-3.2 2.3.9 1.8-4-.6.4 3.7-3.3-2.1L12 20l-.9-3.6-3.3 2.1.4-3.7-4 .6.9-1.8-3.2-2.3 3.3-1.3-1.2-2.6 3.6.9-.6-3.9 2.6 1.3z" fill="url(#lfA)"/><g fill="none" stroke="#8a4a30" stroke-opacity=".35" stroke-width=".45" stroke-linecap="round"><path d="M12 20V5.4M12 12.4l-5.6-3.2M12 12.4l5.6-3.2M12 15l-4.4 1.6M12 15l4.4 1.6"/></g><path d="M12 19.6v3" stroke="#8a5a3e" stroke-width=".7" stroke-linecap="round"/>`,
+    `<defs><linearGradient id="lfB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcbf7c"/><stop offset="1" stop-color="#b98652"/></linearGradient></defs><path d="M12 2c1.4 1 1.1 2.4 2.4 2.8 1.6.5 2.2-.6 3 .5.8 1.2-.8 2 .1 3.1 1 1.2 2.4.6 2.4 2 0 1.5-1.6 1.3-1.8 2.6-.2 1.4 1.2 2.1.2 3.1-1 1-2-.4-3 .6-.9.9-.2 2.4-1.6 2.8-.8.3-1.3-.4-1.7-.4s-.9.7-1.7.4c-1.4-.4-.7-1.9-1.6-2.8-1-1-2 .4-3-.6-1-1 .4-1.7.2-3.1-.2-1.3-1.8-1.1-1.8-2.6 0-1.4 1.4-.8 2.4-2 .9-1.1-.7-1.9.1-3.1.8-1.1 1.4 0 3-.5C10.9 4.4 10.6 3 12 2z" fill="url(#lfB)"/><g fill="none" stroke="#7a5a30" stroke-opacity=".32" stroke-width=".45" stroke-linecap="round"><path d="M12 21.5V3.5M12 8l-3.2-1.6M12 8l3.2-1.6M12 12l-4.5-1.4M12 12l4.5-1.4M12 16l-3.6-.6M12 16l3.6-.6"/></g>`,
+    `<defs><linearGradient id="lfC" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d0a05a"/><stop offset=".6" stop-color="#e3c477"/><stop offset="1" stop-color="#ecd99a"/></linearGradient></defs><path d="M3.5 20.5C3 12 8.5 4.5 20.5 3.5 20 12 13.5 19.8 3.5 20.5z" fill="url(#lfC)"/><g fill="none" stroke="#8a6a32" stroke-opacity=".32" stroke-width=".45" stroke-linecap="round"><path d="M3.5 20.5L18.5 5.5M8 16l-.4-4M8 16l4 .3M11.5 12.5l-.2-4M11.5 12.5l4 .1M15 9l0-3M15 9l3 0"/></g>`,
   ],
 };
 
@@ -115,7 +119,7 @@ function rand(seed: number) {
   };
 }
 
-export function SeasonLayer({ month, count = 15 }: { month: number; count?: number }) {
+export function SeasonLayer({ month, count = 19 }: { month: number; count?: number }) {
   const season = seasonOf(month);
   const items = useMemo(() => {
     const r = rand(month * 97 + 13);
@@ -152,11 +156,11 @@ export function SeasonLayer({ month, count = 15 }: { month: number; count?: numb
 }
 
 /**
- * Weather vibe as the furthest-back layer of the main area: blurred, dim
+ * Weather vibe as the furthest-back layer of the main area: soft (a tiny blur), dim
  * particles drifting down the whole height (summer motes float up). Pages and
  * the calendar sit on top, so it only peeks out around them.
  */
-export function SeasonBackdrop({ month, count = 26 }: { month: number; count?: number }) {
+export function SeasonBackdrop({ month, count = 32 }: { month: number; count?: number }) {
   const season = seasonOf(month);
   const items = useMemo(() => {
     const r = rand(month * 131 + 7);
