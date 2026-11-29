@@ -15,7 +15,13 @@ const fs = require('fs'), os = require('os'), path = require('path');
     };
     fs.writeFileSync(path.join(ud, 'bloom-data.json'), JSON.stringify(data));
     const app = await _electron.launch({ executablePath: path.join(__dirname, '../node_modules/electron/dist/electron'), args: [path.join(__dirname, '..'), '--no-sandbox'], env: { ...process.env, BLOOM_USER_DATA: ud } });
-    const w = await app.firstWindow();
+    // The main window (the reminder pop-up window may open first).
+    await app.firstWindow();
+    let w = null;
+    for (let i = 0; i < 50 && !w; i++) {
+      w = app.windows().find((x) => x.url().endsWith('index.html')) ?? null;
+      if (!w) await new Promise((r) => setTimeout(r, 200));
+    }
     w.on('pageerror', (e) => problems.push(`${lang}: page error ${e.message}`));
     await w.waitForTimeout(2500);
     await w.evaluate(() => {
@@ -25,7 +31,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     await w.reload();
     await w.waitForSelector('.kt-idea', { timeout: 10000 }).catch(() => problems.push(`${lang}: kitchen did not load`));
     await w.waitForTimeout(500);
-    await w.screenshot({ path: path.join(__dirname, 'shots', `kt-electron-${lang}.png`) });
+    await w.screenshot({ path: path.join(__dirname, 'shots', `kt-electron-${lang}.png`), timeout: 8000 }).catch(() => console.log(lang, '(screenshot skipped: no frame from the virtual screen)'));
     await w.locator('.kt-actions .btn-primary').click();
     await w.locator('.kt-view-foot .btn-primary').click();
     const steps = await w.locator('.kt-cook-dots i').count();
