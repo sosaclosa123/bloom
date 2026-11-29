@@ -76,14 +76,41 @@ const ok = (x) => !/hl-subtabs|OFFSCREEN button\. "(Today|Body|Medicines|Goals|I
       await p.waitForTimeout(300);
     };
     await shot('today');
-    await p.locator('.hl-today-food .hl-pill').first().click();
-    await shot('pillpop');
-    await esc();
-    await p.locator('.hl-today-food .link-btn').click();
+    // Calm list: water one-button (+ step, ▾ amounts, remembered), mood/sleep/energy pop-ups, dose tick, food + body windows.
+    const ml = async () => p.evaluate(() => JSON.parse(localStorage.getItem('bloom-data-v1')).health.find((x) => x.kind === 'checkin')?.waterMl ?? 0);
+    const w0 = await ml();
+    await p.locator('.cl-split-add').click();
+    await p.waitForTimeout(200);
+    const w1 = await ml();
+    await p.locator('.cl-split-more').click();
+    await shot('water-pop');
+    await p.locator('.cl-water-pop .hl-pills button').first().click(); // 50 ml
+    await p.waitForTimeout(200);
+    await p.locator('.cl-split-add').click();
+    await p.waitForTimeout(200);
+    const w2 = await ml();
+    if (w2 - w1 !== 50) problems.push(`${tag}: water +50 added ${w2 - w1} (first add ${w1 - w0})`);
+    await p.locator('.cl-water-minus').click();
+    await p.waitForTimeout(200);
+    if ((await ml()) !== w1) problems.push(`${tag}: water − did not remove 50`);
+    const rows = p.locator('.cl-list > .cl-row button.cl-main');
+    for (const i of [1, 2, 3]) {
+      await rows.nth(i).click();
+      await shot(`row${i}`);
+      await esc();
+    }
+    const ticks = await p.locator('.cl-tick.on').count();
+    await p.locator('.cl-tick').first().click();
+    await p.waitForTimeout(200);
+    if ((await p.locator('.cl-tick.on').count()) !== ticks + 1) problems.push(`${tag}: dose tick did not mark taken`);
+    await p.locator('.cl-row', { hasText: lang === 'he' ? 'אוכל' : 'Food' }).locator('button.cl-main').first().click();
     await shot('addfood');
-    await esc();
-    await p.locator('.hl-today-food .hl-ft-click').nth(1).click();
+    await p.locator('.cl-food-win .hl-ft-click').nth(1).click();
     await shot('mealedit');
+    await esc();
+    await esc();
+    await p.locator('.cl-row', { hasText: lang === 'he' ? 'גוף' : 'Body' }).locator('button.cl-main').first().click();
+    await shot('bodyedit');
     await esc();
     await tab(1);
     await shot('food');

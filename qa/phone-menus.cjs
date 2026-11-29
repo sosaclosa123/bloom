@@ -113,11 +113,13 @@ async function check(p, label, problems) {
     // Health: every Today tile pop-up, every Quick add editor, every tab.
     await reset('health');
     // close the health questions if they open by themselves
-    const tiles = await p.locator('.hl-tile:not(.water)').count();
+    const tiles = await p.locator('.cl-list > .cl-row button.cl-main').count();
     for (let i = 0; i < tiles; i++) {
       await reset('health');
-      await tryOpen(`health tile ${i}`, p.locator('.hl-tile:not(.water)').nth(i));
+      await tryOpen(`health row ${i}`, p.locator('.cl-list > .cl-row button.cl-main').nth(i));
     }
+    await reset('health');
+    await tryOpen('health water amounts', p.locator('.cl-split-more'));
     await reset('health');
     const quick = await p.locator('.hl-quick-btn').count();
     for (let i = 0; i < quick; i++) {

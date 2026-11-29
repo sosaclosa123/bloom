@@ -9844,3 +9844,293 @@ button.hl-pill:hover {
     padding-inline: 10px;
   }
 }
+
+/* ---------------------------------------------------------------- Health calm list (owner chose "A + current layout", Nov 2026) */
+.hl {
+  --cl-kcal: #8a72dc;
+  --cl-protein: #8fae86;
+  --cl-water: var(--hl-water);
+  --cl-meds: #e3a587;
+}
+.cl-rings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px 8px 12px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+.cl-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  min-width: 0;
+}
+.cl-ring svg {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+}
+.cl-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+.cl-ring-bg {
+  stroke: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.cl-ring-fg {
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 30px 30px;
+  transition: stroke-dashoffset 600ms var(--ease, ease);
+}
+.cl-ring-fg.over {
+  stroke: #e08a2b !important;
+}
+.cl-ring b {
+  font-family: 'Outfit', var(--font-sans);
+  font-size: calc(16px * var(--fs-scale, 1));
+  font-weight: 650;
+  white-space: nowrap;
+}
+.cl-ring small {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.cl-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+.cl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cl-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  min-height: 52px;
+}
+.cl-row:last-child {
+  border-bottom: 0;
+}
+.cl-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--text);
+  text-align: start;
+  border-radius: inherit;
+}
+button.cl-main {
+  cursor: pointer;
+}
+button.cl-main:hover,
+.cl-row.open button.cl-main {
+  background: var(--surface-hover);
+}
+.cl-list > .cl-row:first-child,
+.cl-list > .cl-row:first-child .cl-main {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
+.cl-list > .cl-row:last-child,
+.cl-list > .cl-row:last-child .cl-main {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+.cl-ic {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+.cl-water .cl-ic {
+  color: var(--hl-water);
+  background: color-mix(in srgb, var(--hl-water) 14%, var(--surface));
+}
+.cl-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.cl-sub {
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.cl-val {
+  flex: none;
+  max-width: 55%;
+  text-align: end;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.cl-empty {
+  color: var(--text-faint);
+}
+.cl-chev {
+  flex: none;
+  color: var(--text-faint);
+  margin-inline-start: -4px;
+}
+/* water: − | + 150 ml ▾ | 650 ml */
+.cl-water-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cl-water-minus {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: color-mix(in srgb, var(--hl-water) 14%, var(--surface));
+  color: var(--hl-water);
+  font: 600 calc(16px * var(--fs-scale, 1)) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.cl-water-minus:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cl-split {
+  display: inline-flex;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--hl-water);
+}
+.cl-split button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cl-split-add {
+  padding: 6px 12px;
+}
+.cl-split-more {
+  display: inline-grid;
+  place-items: center;
+  padding: 0 8px;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.35) !important;
+}
+.cl-split button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.cl-down {
+  transform: rotate(90deg);
+}
+.cl-water-total {
+  min-width: 52px;
+  text-align: end;
+  font-family: 'Outfit', var(--font-sans);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.cl-water.reached .cl-water-total {
+  color: var(--hl-green);
+}
+.cl-water .cl-main {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.cl-water .cl-val {
+  max-width: none;
+  margin-inline-start: auto;
+}
+.cl-water-pop {
+  min-width: 260px;
+}
+.cl-other {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cl-other .hl-num input {
+  width: 90px;
+}
+/* medicine dose rows */
+.cl-dose {
+  padding-inline-end: 14px;
+}
+.cl-dose.done .cl-name bdi {
+  color: var(--text-muted);
+}
+.cl-tick {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.6px solid var(--border-strong);
+  background: var(--surface);
+  color: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+.cl-tick:hover {
+  border-color: var(--hl-green);
+  color: var(--hl-green);
+}
+.cl-tick.on {
+  background: var(--hl-green);
+  border-color: var(--hl-green);
+  color: #fff;
+  animation: hl-pop 300ms var(--spring, ease);
+}
+.cl-tick.plus {
+  color: var(--text-muted);
+}
+/* the row's pop-up sits under the row, at its end */
+.cl-row > .hl-pop {
+  top: calc(100% - 4px);
+}
+.cl-food-win .modal-body > .btn {
+  align-self: flex-start;
+  margin-bottom: 8px;
+}
+@media (max-width: 520px) {
+  .cl-rings {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    padding: 10px 2px;
+  }
+  .cl-ring svg {
+    width: 44px;
+    height: 44px;
+  }
+  .cl-ring b {
+    font-size: calc(14px * var(--fs-scale, 1));
+  }
+}

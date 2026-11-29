@@ -398,6 +398,18 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   "🔍 Search" link next to craving/fridge = Recipes window with the search
   box focused; search = every word must match name, ingredient, kitchen,
   meat/dairy/parve, meal, craving. QA: kitchen.cjs checks Back/Other/search.
+- **Health calm redesign (owner, Nov 29; chose "A + current layout"):**
+  - [x] Today: `HealthToday.tsx` = `TodayRings` (4 rings kcal / protein /
+        water / meds) + `TodayList` (one list: Water row with − | "+ 150 ml"
+        split button | total, ▾ = 50/100/150/250 + other, remembered per
+        device in localStorage `bloom-water-step`; Mood / Sleep / Energy·
+        Stress rows open the old pop-ups; one row per dose with a tick;
+        Food row -> `DayFoodWindow` (table + Add); Body row -> BodyEdit;
+        that day's tests/visits as rows). Old CheckinCard / TodayTiles /
+        TodayFoodCard / TodayBodyCard removed. CSS `.cl-*` in app.css.
+        QA: health-redesign (water +/−/sizes, rows, tick) + phone-menus pass.
+  - [ ] NEXT: same calm style for Food, Medicines, Body tabs (+ side
+        cards as small lists); show the owner screenshots; then release.
 - Later (not started): grow the built-in Israeli product list (run
   `scripts/fetch-foods-off-il.mjs` again: grade c + unknown/all slices were
   missing), more recipes (owner: "~60 now, more later"), maybe kitchen

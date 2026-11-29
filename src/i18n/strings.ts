@@ -1355,6 +1355,14 @@ const en = {
   hlTabKitchen: "Kitchen",
   ktBack: "Back",
   ktSearch: "Search",
+  hlStepsShort: "steps",
+  hlWaterLess: "Remove {n} ml",
+  hlWaterAmount: "Amount to add",
+  hlWaterOther: "Other amount",
+  hlWaterUse: "Use",
+  hlMlUnit: "ml",
+  hlAsNeeded: "As needed",
+  hlFoodsKcal: "{n} foods \u00b7 {k} kcal",
 };
 
 export type StringKey = keyof typeof en;
@@ -2712,6 +2720,14 @@ const he: Record<StringKey, string> = {
   hlTabKitchen: "מטבח",
   ktBack: "הקודם",
   ktSearch: "חיפוש",
+  hlStepsShort: "צעדים",
+  hlWaterLess: "הורדת {n} מ״ל",
+  hlWaterAmount: "כמות להוספה",
+  hlWaterOther: "כמות אחרת",
+  hlWaterUse: "בחירה",
+  hlMlUnit: "מ״ל",
+  hlAsNeeded: "לפי הצורך",
+  hlFoodsKcal: "{n} פריטים · {k} קלוריות",
 };
 
 const dict: Record<Language, Record<StringKey, string>> = { en, he };

@@ -9,14 +9,13 @@ import { onHealthRedo, requestHealthRedo, takeHealthRedo, useHealth } from './he
 import { FoodTab } from './HealthFood';
 import { StickerArt } from './Stickers';
 import { BodyCard, MedHistoryCards, MedsCard, TestsCard, VisitsCard } from './HealthCards';
-import { CheckinCard } from './HealthCheckin';
 import { IbdCard } from './HealthIbd';
-import { TodayBodyCard, TodayFoodCard, TodayTiles } from './HealthQuick';
 import { ChallengesCard, DoctorReport, GoalsCard, MonthSummaryCard, StickerBookButton } from './HealthExtras';
 import { FlareTimelineCard, InsightsCard, TrendsCard } from './HealthTrends';
 import { profileComplete, ProfileCard, ProfileWizard, SetupCard } from './HealthProfile';
 import { useBloom } from './store';
 import { KitchenTab } from './Kitchen';
+import { TodayList, TodayRings } from './HealthToday';
 
 // ---------------------------------------------------------------- settings (per device)
 
@@ -197,11 +196,9 @@ function HealthOn() {
                 {/* Stays until the questionnaire is filled in to the end. */}
                 {!profileComplete(profile, ibd) && <SetupCard onStart={() => setWizard('resume')} />}
                 {/* Layout A (owner, Nov 2026): tiles, check-in, medicines, one food list, body. */}
-                <TodayTiles date={date} water={goal} />
-                <CheckinCard date={date} isToday={isToday} goal={goal} />
-                <MedsCard date={date} todayOnly />
-                <TodayFoodCard date={date} isToday={isToday} />
-                <TodayBodyCard date={date} />
+                {/* Calm list (owner chose "A + current layout", Nov 2026): rings, then one list; details open from each row. */}
+                <TodayRings date={date} water={goal} />
+                <TodayList date={date} isToday={isToday} goal={goal} />
               </div>
               <div className="wl-side">
                 {isToday && <MonthSummaryCard />}
