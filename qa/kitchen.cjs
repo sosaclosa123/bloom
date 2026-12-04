@@ -14,7 +14,7 @@ const RUNS = [
   ['phone', 'he', 'light', 'large', 320, 680],
 ].filter((r) => !process.env.ONLY || r[0] === process.env.ONLY);
 // Side-scrolling Health tabs and the Health header (scrolled away on a phone) are fine.
-const ok = (x) => !/hl-subtabs|pill-title|settings-tabs|OFFSCREEN button\. "(Today|Food|Kitchen|Medicines|Body|Goals|IBD|היום|אוכל|מטבח|תרופות|גוף|מטרות)|CUT-BY page span\. "(Today|היום)"|hl-private|דוח לרופא|Doctor report/.test(x);
+const ok = (x) => !/OFFSCREEN button\.kt-chip|hl-subtabs|pill-title|settings-tabs|OFFSCREEN button\. "(Today|Food|Kitchen|Medicines|Body|Goals|IBD|היום|אוכל|מטבח|תרופות|גוף|מטרות)|CUT-BY page span\. "(Today|היום)"|hl-private|דוח לרופא|Doctor report/.test(x);
 (async () => {
   const b = await chromium.launch();
   const problems = [];
@@ -136,6 +136,23 @@ const ok = (x) => !/hl-subtabs|pill-title|settings-tabs|OFFSCREEN button\. "(Tod
     await p.locator('.kt-recipes input').fill(lang === 'he' ? 'שקשוקה' : 'shakshuka');
     await shot('recipes');
     await p.locator('.kt-recipes input').fill('');
+    // Category chips: every food category has recipes; sort works.
+    const chips = p.locator('.kt-cats .kt-chip');
+    for (let i = 0; i < 13; i++) {
+      await chips.nth(i).click();
+      await p.waitForTimeout(80);
+      const n = await p.locator('.kt-recipes .kt-row').count();
+      const name = await chips.nth(i).textContent();
+      if (n < 3) problems.push(`${tag}: category "${name}" shows only ${n}`);
+      if (i === 1) console.log(`   ${tag} Israeli: ${n}`);
+    }
+    await chips.nth(0).click();
+    console.log(`   ${tag} all: ${await p.locator('.kt-recipes .kt-row').count()}`);
+    await p.locator('.kt-sort select').selectOption('protein');
+    await shot('recipes-cats');
+    await chips.nth(4).click();
+    await shot('recipes-chicken');
+    await chips.nth(0).click();
     await p.locator('.kt-recipes .modal-body > .btn').click();
     await p.locator('.kt-my input').first().fill(lang === 'he' ? 'הפסטה שלי' : 'My pasta');
     await p.locator('.kt-my .kt-search input').fill(lang === 'he' ? 'חזה' : 'chicken breast');

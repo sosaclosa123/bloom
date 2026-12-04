@@ -43,6 +43,10 @@ export interface Recipe {
   crave?: string[];
 }
 
+import { RECIPES_IL1 } from './recipesIL1';
+import { RECIPES_IL2 } from './recipesIL2';
+import { RECIPES_IL3 } from './recipesIL3';
+
 type M = Omit<Recipe, 'id' | 'he' | 'en' | 'ing' | 'steps'>;
 const R = (id: string, he: string, en: string, m: M, ing: [string, number][], steps: [string, string, number?][]): Recipe => ({
   id,
@@ -53,7 +57,7 @@ const R = (id: string, he: string, en: string, m: M, ing: [string, number][], st
   steps: steps.map(([h, e, min]) => (min ? { he: h, en: e, min } : { he: h, en: e })),
 });
 
-export const RECIPES: Recipe[] = [
+const BASE: Recipe[] = [
   // ================================================================ breakfast
   R('shakshuka', 'שקשוקה', 'Shakshuka', { meal: ['breakfast', 'lunch', 'dinner'], cuisine: 'israeli', method: 'pan', time: 30, level: 1, servings: 2, art: 'pan', tags: ['onepot'] },
     [['olive-oil', 14], ['onion', 150], ['garlic', 10], ['red-pepper', 160], ['tomato', 480], ['tomato-paste', 15], ['paprika', 3], ['cumin', 2], ['salt', 3], ['egg', 220], ['parsley', 10]],
@@ -588,4 +592,6 @@ export const RECIPES: Recipe[] = [
     [['פתחו את התמרים, הוציאו גלעין, מלאו בשקדים וטפטפו טחינה.', 'Open the dates, take out the pits, stuff with almonds and drizzle tahini.']]),
 ];
 
+// More Israeli home dishes (owner, Dec 2026).
+export const RECIPES: Recipe[] = [...BASE, ...RECIPES_IL1, ...RECIPES_IL2, ...RECIPES_IL3];
 export const RECIPE = new Map(RECIPES.map((r) => [r.id, r]));

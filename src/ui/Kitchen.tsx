@@ -21,6 +21,7 @@ import {
   kosherClock,
   kosherOf,
   kosherProblem,
+  mainProtein,
   plantGrams,
   planWeek,
   recipeNutrition,
@@ -765,14 +766,71 @@ function RecipeRow({ lib, r, onOpen, right }: { lib: Lib; r: Recipe; onOpen: () 
   );
 }
 
+const CATS = ['all', 'israeli', 'soups', 'salads', 'chicken', 'meat', 'fish', 'veg', 'breakfast', 'snacks', 'sweet', 'quick', 'easy', 'liked', 'mine'] as const;
+type Cat = (typeof CATS)[number];
+const SORTS = ['az', 'quick', 'protein', 'light'] as const;
+type SortKey = (typeof SORTS)[number];
+const readPref = (key: string, fallback: string) => {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+};
+const writePref = (key: string, v: string) => {
+  try {
+    localStorage.setItem(key, v);
+  } catch {
+    /* per device, optional */
+  }
+};
+/** Which category a recipe is in (from its own data: kitchen, tags, main protein, meal, time). */
+function inCat(c: Cat, r: Recipe, lib: Lib, rated: Record<string, 1 | -1>) {
+  const main = mainProtein(r, lib.ing);
+  switch (c) {
+    case 'all':
+      return true;
+    case 'israeli':
+      return r.cuisine === 'israeli' || r.cuisine === 'middle-eastern' || r.cuisine === 'north-african';
+    case 'soups':
+      return !!r.tags?.includes('soup');
+    case 'salads':
+      return !!r.tags?.includes('salad');
+    case 'chicken':
+      return main === 'poultry';
+    case 'meat':
+      return main === 'meat';
+    case 'fish':
+      return r.ing.some(([id]) => lib.ing.get(id)?.group === 'fish');
+    case 'veg':
+      return kosherOf(r, lib.ing) !== 'meat' && !r.ing.some(([id]) => lib.ing.get(id)?.group === 'fish');
+    case 'breakfast':
+      return r.meal.includes('breakfast');
+    case 'snacks':
+      return r.meal.includes('snack') && !r.tags?.includes('sweet');
+    case 'sweet':
+      return !!r.tags?.includes('sweet');
+    case 'quick':
+      return r.time <= 25;
+    case 'easy':
+      return r.level === 1;
+    case 'liked':
+      return rated[r.id] === 1;
+    case 'mine':
+      return r.id.startsWith('my:');
+  }
+}
+
 function RecipesWindow({ lib, recipes, search, onOpen, onClose }: { lib: Lib; recipes: Recipe[]; search?: boolean; onOpen: (r: Recipe) => void; onClose: () => void }) {
   const { t } = useBloom();
   const { rn } = useNames();
   const { k } = useKitchen();
   const [q, setQ] = useState('');
-  const [meal, setMeal] = useState<Slot | 'mine' | 'liked' | null>(null);
-  const [quick, setQuick] = useState(false);
-  const [easy, setEasy] = useState(false);
+  // Categories (owner, Dec 2026: chips row) + sort menu; both remembered on this device.
+  const [cat, setCat] = useState<Cat>(() => readPref('bloom-kt-cat', 'all') as Cat);
+  const [sort, setSort] = useState<SortKey>(() => readPref('bloom-kt-sort', 'az') as SortKey);
+  const pickCat = (c: Cat) => (setCat(c), writePref('bloom-kt-cat', c));
+  const pickSort = (v: SortKey) => (setSort(v), writePref('bloom-kt-sort', v));
   const [create, setCreate] = useState(false);
   // Search the whole recipe database: every word must match the name, an
   // ingredient, the kitchen (Italian…), meat / dairy / parve, or the meal.
@@ -800,10 +858,14 @@ function RecipesWindow({ lib, recipes, search, onOpen, onClose }: { lib: Lib; re
   );
   const shown = recipes.filter(
     (r) =>
-      words.every((w) => hay.get(r.id)!.includes(w)) &&
-      (!meal || (meal === 'mine' ? r.id.startsWith('my:') : meal === 'liked' ? k.rated[r.id] === 1 : r.meal.includes(meal))) &&
-      (!quick || r.time <= 25) &&
-      (!easy || r.level === 1),
+      words.every((w) => hay.get(r.id)!.includes(w)) && inCat(cat, r, lib, k.rated),
+  );
+  const nut = useMemo(() => new Map(recipes.map((r) => [r.id, recipeNutrition(lib.db, r, lib.ing).serving])), [recipes, lib]);
+  const sorted = shown.slice().sort((a, b) =>
+    sort === 'quick' ? a.time - b.time || rn(a).localeCompare(rn(b))
+    : sort === 'protein' ? nut.get(b.id)!.protein - nut.get(a.id)!.protein
+    : sort === 'light' ? nut.get(a.id)!.kcal - nut.get(b.id)!.kcal
+    : rn(a).localeCompare(rn(b)),
   );
   return (
     <Modal title={t('ktRecipes')} onClose={onClose} width={560} className="kt-win kt-recipes">
@@ -811,27 +873,32 @@ function RecipesWindow({ lib, recipes, search, onOpen, onClose }: { lib: Lib; re
         <Icon name="search" size={15} />
         <input value={q} autoFocus={search} onChange={(e) => setQ(e.target.value)} placeholder={t('ktSearchRecipes')} aria-label={t('ktSearchRecipes')} />
       </div>
-      <div className="kt-chips kt-filters">
-        {(['breakfast', 'lunch', 'dinner', 'snack', 'liked', 'mine'] as const).map((m) => (
-          <button type="button" key={m} className={`kt-chip ${meal === m ? 'on' : ''}`} aria-pressed={meal === m} onClick={() => setMeal(meal === m ? null : m)}>
-            {t(`ktF_${m}` as StringKey)}
+      <div className="kt-cats" role="radiogroup" aria-label={t('ktCategory')}>
+        {CATS.map((c) => (
+          <button type="button" key={c} role="radio" aria-checked={cat === c} className={`kt-chip ${cat === c ? 'on' : ''}`} onClick={() => pickCat(c)}>
+            {t(`ktCat_${c}` as StringKey)}
           </button>
         ))}
-        <button type="button" className={`kt-chip ${quick ? 'on' : ''}`} aria-pressed={quick} onClick={() => setQuick(!quick)}>
-          {t('ktF_quick')}
-        </button>
-        <button type="button" className={`kt-chip ${easy ? 'on' : ''}`} aria-pressed={easy} onClick={() => setEasy(!easy)}>
-          {t('ktF_easy')}
-        </button>
+      </div>
+      <div className="kt-sortbar">
+        <span className="muted small">{t('ktCount', { n: sorted.length })}</span>
+        <span className="spacer" />
+        <label className="kt-sort">
+          <span className="muted small">{t('ktSort')}</span>
+          <select value={sort} onChange={(e) => pickSort(e.target.value as SortKey)} aria-label={t('ktSort')}>
+            {SORTS.map((v) => (
+              <option key={v} value={v}>
+                {t(`ktSort_${v}` as StringKey)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       <div className="kt-list">
-        {shown
-          .slice()
-          .sort((a, b) => rn(a).localeCompare(rn(b)))
-          .map((r) => (
-            <RecipeRow key={r.id} lib={lib} r={r} onOpen={() => onOpen(r)} />
-          ))}
-        {shown.length === 0 && <p className="muted small">{t('ktNoRecipes')}</p>}
+        {sorted.map((r) => (
+          <RecipeRow key={r.id} lib={lib} r={r} onOpen={() => onOpen(r)} />
+        ))}
+        {sorted.length === 0 && <p className="muted small">{t('ktNoRecipes')}</p>}
       </div>
       <Button variant="ghost" icon="plus" onClick={() => setCreate(true)}>
         {t('ktMyRecipeNew')}

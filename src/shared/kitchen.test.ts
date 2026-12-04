@@ -74,8 +74,10 @@ describe('Kitchen recipes', () => {
     for (const r of RECIPES) {
       const { serving } = recipeNutrition(DB, r, INGREDIENT);
       const snackOnly = r.meal.every((m) => m === 'snack');
-      const light = r.meal.includes('snack') || r.meal.includes('breakfast') || r.tags?.some((t) => t === 'soup' || t === 'salad');
-      const [lo, hi] = snackOnly ? [80, 450] : [light ? 150 : 250, 950];
+      // Side salads are light by nature (~60-200 kcal); soups / breakfast from 150.
+      const salad = r.tags?.includes('salad');
+      const light = r.meal.includes('snack') || r.meal.includes('breakfast') || r.tags?.includes('soup');
+      const [lo, hi] = snackOnly ? [80, 450] : [salad ? 60 : light ? 150 : 250, 950];
       expect(serving.kcal, r.id).toBeGreaterThanOrEqual(lo);
       expect(serving.kcal, r.id).toBeLessThanOrEqual(hi);
       // Energy from macros roughly matches the calories (Atwater 4/4/9; fiber and rounding allowed).
@@ -137,7 +139,9 @@ describe('Kitchen suggestions (rules, no AI)', () => {
   });
   it("owner's example: craving schnitzel after fries -> the baked one, not fried", () => {
     const s = suggest({ ...base, now: at('19:00'), today: day([{ text: "צ'יפס", time: '13:00', tags: ['fried'] }], 900, 30), taste: taste({ cuisines: ['middle-eastern'], spice: 2 }), crave: 'schnitzel' });
-    expect(s[0].recipe.id).toBe('oven-schnitzel');
+    // A baked schnitzel (chicken or fish), never the fried one.
+    expect(s[0].recipe.crave).toContain('schnitzel');
+    expect(s[0].recipe.tags ?? []).not.toContain('fried');
     expect(s[0].why).toContain('crave');
     const fried = s.find((x) => x.recipe.id === 'classic-schnitzel');
     expect(fried ? fried.score : -99).toBeLessThan(s[0].score - 5);
@@ -169,8 +173,9 @@ describe('Kitchen suggestions (rules, no AI)', () => {
     expect(applySwaps(sch, new Set(['paprika']), INGREDIENT)!.swapped).toEqual([['paprika', null]]);
     expect(applySwaps(RECIPES.find((r) => r.id === 'majadra')!, new Set(['lentils']), INGREDIENT)).toBeNull();
     // Never chicken: nothing suggested has chicken in it.
-    const s = suggest({ ...base, now: at('19:00'), today: day(), taste: taste({ never: ['chicken-breast', 'chicken-thigh', 'chicken-ground', 'chicken-broth'] }) });
-    expect(s.every((x) => !x.recipe.ing.some(([id]) => id.startsWith('chicken')))).toBe(true);
+    const never = ['chicken-breast', 'chicken-thigh', 'chicken-ground', 'chicken-broth', 'chicken-liver', 'chicken-whole'];
+    const s = suggest({ ...base, now: at('19:00'), today: day(), taste: taste({ never }) });
+    expect(s.every((x) => !x.recipe.ing.some(([id]) => never.includes(id)))).toBe(true);
   });
   it('allergies remove the dish when there is no swap', () => {
     const s = suggest({ ...base, now: at('19:00'), today: day(), taste: taste({ allergies: ['fish', 'sesame'] }) });

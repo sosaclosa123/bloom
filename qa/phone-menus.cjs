@@ -70,7 +70,7 @@ async function check(p, label, problems) {
 
     // Calendar: day panel + sticker picker; event editor (+ its folded parts); search; settings tabs.
     await reset('calendar');
-    await tryOpen('day panel', p.locator('.cell[data-date="2026-11-19"]'), 700);
+    await tryOpen('day panel', p.locator(`.cell[data-date="${(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-15`; })()}"]`), 700);
     await tryOpen('sticker picker', p.locator('.phone-sheet-sticker'));
     await reset('calendar');
     await tryOpen('new event', p.locator('.phone-fab'));

@@ -431,6 +431,19 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         row. Trends + About you + month summary unchanged. QA: steps typed
         are saved, chart / test windows open (health-redesign).
   - Released (owner said release, Nov 29). Ask how it feels in daily use.
+- **More recipes (owner, Dec 4): +130 → 201 recipes** (111 Israeli /
+  Middle Eastern / North African): `src/data/recipesIL1.ts` (classics,
+  spreads, salads, rice/ptitim), `recipesIL2.ts` (chicken, meat, fish,
+  soups), `recipesIL3.ts` (patties, pies, dairy pasta, breakfast, sweets,
+  + 12 favourites); helper `recipeKit.ts` (`R`); 34 new ingredients in
+  ingredients.ts (MoH codes; dark chocolate counted dairy to be safe).
+  Recipes window: one scrolling row of category chips (All · Israeli ·
+  Soups · Salads · Chicken · Meat · Fish · Vegetarian · Breakfast ·
+  Snacks · Sweet · ≤25 min · Easy · Liked · Mine; `inCat` in Kitchen.tsx,
+  from cuisine / tags / main protein / meal / time) + count + Sort
+  (A–Z / Quickest / Most protein / Lightest); both remembered per device.
+  Tests: kitchen.test.ts (side salads may be 60+ kcal). QA kitchen.cjs
+  checks every category has recipes.
 - Later (not started): grow the built-in Israeli product list (run
   `scripts/fetch-foods-off-il.mjs` again: grade c + unknown/all slices were
   missing), more recipes (owner: "~60 now, more later"), maybe kitchen

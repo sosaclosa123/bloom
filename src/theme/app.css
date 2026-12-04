@@ -10298,3 +10298,33 @@ button.cl-main:hover,
 .bg-particle.near {
   filter: blur(0.35px);
 }
+
+/* Recipes: one scrolling row of category chips + count and sort (owner, Dec 2026) */
+.kt-cats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  margin: 8px 0 2px;
+  scrollbar-width: thin;
+}
+.kt-cats .kt-chip {
+  flex: none;
+}
+.kt-sortbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.kt-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kt-sort select {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
