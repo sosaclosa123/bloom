@@ -3061,8 +3061,7 @@ button.chip-note:hover {
 }
 /* Locked stickers ignore clicks (the day opens as usual); a tiny lock appears on hover to unlock. */
 .placed-sticker.locked {
-  pointer-events: none;
-  cursor: default;
+  cursor: pointer;
 }
 .sticker-unlock {
   position: absolute;
@@ -10327,4 +10326,43 @@ button.cl-main:hover,
   min-height: 32px;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
+}
+
+/* Locked sticker: tap = small "Unlock" bubble above it (owner, Dec 2026; no badge on the sticker). */
+.sticker-unlock-bubble {
+  position: fixed;
+  z-index: 90;
+  display: flex;
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+  padding: 3px;
+  animation: fade-in var(--dur-fast) ease-out;
+}
+.sticker-unlock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 11px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(12px * var(--fs-scale));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sticker-unlock-btn:hover {
+  background: var(--surface-hover);
+}
+/* Sticker tools float over the page (portal) so pills / small squares never cut them. */
+.sticker-tools.sticker-tools-float {
+  position: fixed;
+  bottom: auto;
+  transform: none;
+  z-index: 90;
+  animation: fade-in var(--dur-fast) ease-out;
 }

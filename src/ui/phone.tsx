@@ -90,7 +90,7 @@ export function useSwipe(ref: React.RefObject<HTMLElement | null>, enabled: bool
     };
     const down = (e: TouchEvent) => {
       const target = e.target as HTMLElement;
-      start = e.touches.length === 1 && !target.closest('.placed-sticker, input, textarea, .year-card .color-dot') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null;
+      start = e.touches.length === 1 && !target.closest('.placed-sticker, .sticker-tools-float, .sticker-unlock-bubble, input, textarea, .year-card .color-dot') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp } : null;
       dragging = false;
       trail = start ? [{ x: start.x, t: e.timeStamp }] : [];
       page = pageOf();

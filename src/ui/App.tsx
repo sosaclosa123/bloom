@@ -108,7 +108,7 @@ export function App() {
   }, []);
   useWindowControls(platform.kind === 'desktop');
   useEffect(() => {
-    const onDown = (e: PointerEvent) => !(e.target as HTMLElement).closest?.('.placed-sticker') && setSelectedSticker(null);
+    const onDown = (e: PointerEvent) => !(e.target as HTMLElement).closest?.('.placed-sticker, .sticker-tools-float, .sticker-unlock-bubble') && setSelectedSticker(null);
     window.addEventListener('pointerdown', onDown);
     return () => window.removeEventListener('pointerdown', onDown);
   }, []);

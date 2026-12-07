@@ -173,6 +173,19 @@ export function StickerLayer({ date, entry, repeating = [], selectedId, onSelect
   const { t, save } = useBloom();
   const layer = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState<{ key: string; st: PlacedSticker } | null>(null); // while dragging/resizing or waiting for an answer
+  // The locked sticker whose "Unlock" bubble is open (closes on any tap elsewhere).
+  // Drawn over the page (portal) so event pills never cover it.
+  const [unlock, setUnlock] = useState<{ key: string } | null>(null);
+  const unlockFor = unlock?.key ?? null;
+  useEffect(() => {
+    if (!unlockFor) return;
+    const close = (e: PointerEvent) => {
+      const el = e.target as HTMLElement;
+      if (!el.closest?.(`[data-key="${CSS.escape(unlockFor)}"], .sticker-unlock-bubble`)) setUnlock(null);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [unlockFor]);
   const [ask, setAsk] = useState<{ key: string; rect: DOMRect; run: (scope: Scope) => void } | null>(null);
   const latest = useRef(entry);
   latest.current = entry;
@@ -297,44 +310,53 @@ export function StickerLayer({ date, entry, repeating = [], selectedId, onSelect
               transform: `translate(-50%, -50%) rotate(${st.rot}deg)`,
             }}
             onPointerDown={(e) => startDrag(e, it, 'move')}
-            onClick={(e) => !st.locked && e.stopPropagation()}
+            onClick={(e) => {
+              // Owner (Dec 2026): tap a locked sticker = a small "Unlock" bubble; nothing covers the sticker.
+              e.stopPropagation();
+              if (st.locked) setUnlock(unlockFor === it.key ? null : { key: it.key });
+            }}
           >
             <StickerArt kind={st.kind} size={px} />
-            {it.event && <span className="sticker-repeat-badge" aria-hidden="true"><Icon name="repeat" size={9} /></span>}
-            {st.locked && (
-              <button
-                type="button"
-                className="sticker-unlock"
-                title={t('unlockSticker')}
-                aria-label={t('unlockSticker')}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  apply(it, { ...st, locked: false });
-                  onSelect(it.key);
-                }}
-              >
-                <Icon name="lock" size={10} />
-              </button>
-            )}
             {sel && !ask && (
               <>
-                <div className="sticker-tools" onPointerDown={(e) => e.stopPropagation()}>
+                <FloatOver anchor={it.key} className="sticker-tools sticker-tools-float">
                   <button type="button" title={t('lockSticker')} aria-label={t('lockSticker')} onClick={(e) => (e.stopPropagation(), apply(it, { ...st, locked: true }), !it.event && onSelect(null))}>
                     <Icon name="lock" size={12} />
                   </button>
                   <button type="button" title={t('rotate')} aria-label={t('rotate')} onClick={(e) => (e.stopPropagation(), apply(it, { ...st, rot: ((st.rot + 15 + 180) % 360) - 180 }))}>
-                    <Icon name="repeat" size={12} />
+                    <Icon name="rotate" size={12} />
                   </button>
                   <button type="button" title={t('delete')} aria-label={t('delete')} onClick={(e) => (e.stopPropagation(), apply(it, null), !it.event && onSelect(null))}>
                     <Icon name="trash" size={12} />
                   </button>
-                </div>
+                </FloatOver>
                 <span className="sticker-resize" title={t('resize')} onPointerDown={(e) => startDrag(e, it, 'resize')} />
               </>
             )}
           </div>
         );
       })}
+      {unlock &&
+        (() => {
+          const it = items.find((x) => x.key === unlock.key);
+          if (!it) return null;
+          return (
+            <FloatOver anchor={it.key} className="sticker-unlock-bubble">
+              <button
+                type="button"
+                className="sticker-unlock-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setUnlock(null);
+                  apply(it, { ...it.st, locked: false });
+                  onSelect(it.key);
+                }}
+              >
+                <Icon name="unlock" size={12} /> {t('unlockSticker')}
+              </button>
+            </FloatOver>
+          );
+        })()}
       {ask &&
         createPortal(
           <ScopeAsk
@@ -348,6 +370,36 @@ export function StickerLayer({ date, entry, repeating = [], selectedId, onSelect
           document.body,
         )}
     </div>
+  );
+}
+
+/** Floats next to a placed sticker, over the whole page (portal), so event
+ *  pills and small (phone) day squares never cover or cut it. Follows the
+ *  sticker while it is dragged, resized or rotated. */
+function FloatOver({ anchor, className, children }: { anchor: string; className: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    let raf = 0;
+    const place = () => {
+      const el = box.current;
+      const st = document.querySelector(`.placed-sticker[data-key="${CSS.escape(anchor)}"]`);
+      if (el && st) {
+        const r = st.getBoundingClientRect();
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        el.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, window.innerWidth - w - 8)}px`;
+        el.style.top = `${r.top - h - 6 > 8 ? r.top - h - 6 : Math.min(r.bottom + 6, window.innerHeight - h - 8)}px`;
+      }
+      raf = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [anchor]);
+  return createPortal(
+    <div ref={box} className={className} style={{ left: -9999, top: -9999 }} onPointerDown={(e) => e.stopPropagation()}>
+      {children}
+    </div>,
+    document.body,
   );
 }
 

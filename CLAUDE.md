@@ -147,6 +147,11 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   payments); one column on narrow windows. Money numbers use the Outfit font.
 - **Repeating stickers** follow their event from the day added; editing asks
   "Only this day / All days".
+- **Stickers: nothing drawn on top of them** (owner, Dec 2026): no ⇄ badge,
+  no hover lock. Tap a locked sticker = small "Unlock" bubble; unlock =
+  tools (lock / rotate / delete). Bubble + tools float over the page
+  (`FloatOver` portal in Stickers.tsx) so pills / phone squares never cut
+  them. QA: `qa/run.sh sticker-lock.cjs`.
 - Scheduled tab: two sections side by side, "Coming up" (next 30 days: all
   one-time items by day, plus each repeating event ONCE on its next date with
   an "Every …" pill; shared ones carry the people icon; re-checks every
