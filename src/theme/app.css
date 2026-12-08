@@ -6373,6 +6373,13 @@ button.hl-tile.open {
   box-shadow: var(--shadow-md, 0 10px 30px rgba(0, 0, 0, 0.14));
   animation: hl-pop-in 160ms var(--ease, ease);
 }
+/* The healthy-dot pop-up opens inside the food table's pill cell, which
+   doesn't wrap: let its hint wrap at a comfortable width. */
+.hl-dot-pop {
+  white-space: normal;
+  width: max-content;
+  max-width: 340px;
+}
 .hl-pop.hl-pop-end {
   inset-inline-start: auto;
   inset-inline-end: 0;
@@ -8982,6 +8989,18 @@ button.hl-pill:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 12px;
+}
+/* Narrow phones / large text: the boxes shrink so the unit stays visible
+   (wide screens keep the normal box width). */
+.hl-label-grid .hl-num {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.hl-label-grid .hl-num input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+  width: auto;
+  flex: 0 1 calc(110px * var(--fs-scale, 1));
+  min-width: 0;
 }
 .hl-fr-src.mine {
   background: color-mix(in srgb, var(--accent) 14%, transparent);

@@ -580,6 +580,10 @@
   z-index: 60;
   box-shadow: var(--shadow-lg);
 }
+.phone .hl-dot-pop {
+  width: auto;
+  max-width: none;
+}
 
 /* ------------------------------------------------------------ lighter effects (smooth on phones) */
 /* The drifting leaves behind the pages: no blur / color filters on a phone
@@ -608,16 +612,28 @@
   padding: 4px 8px 6px;
 }
 .phone .wl-tabs .segmented {
-  display: flex;
+  /* Equal tabs while they fit; a tab whose word needs more room gets it
+     (narrow phones / large text: "This month" was cut). */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
   width: 100%;
 }
 .phone .wl-tabs .segmented button {
-  flex: 1 1 0;
   min-width: 0;
   padding-inline: 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (max-width: 359px) {
+  .phone .wl-tabs .segmented button {
+    padding-inline: 2px;
+  }
+  /* bottom tabs: "Countdown" fits on 320px-wide phones with large text */
+  .phone .rail-label {
+    font-size: min(1em, 3.1vw);
+  }
 }
 .phone .wallet-body.wl-phone {
   display: flex;

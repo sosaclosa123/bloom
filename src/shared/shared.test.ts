@@ -228,3 +228,39 @@ describe('day info stays private', () => {
     expect(personalDays([{ ...mine, deletedAt: 5 }, shared]).map((d) => d.id)).toEqual(['old']);
   });
 });
+
+describe('repeat until + only this day (owner, Dec 2026)', () => {
+  const d = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  const weekly = (p: Partial<CalendarEvent> = {}) => ev({ start: '2026-11-02T18:00', end: '2026-11-02T19:00', repeat: 'weekly', ...p });
+  const nov = (e: CalendarEvent) => expandEvents([e], new Date(2026, 10, 1), new Date(2026, 11, 1)).map((o) => d(o.start));
+
+  it('old repeating events (no until, no skipped days) repeat forever as before', () => {
+    expect(nov(weekly())).toEqual(['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30']);
+    expect(expandEvents([weekly()], new Date(2031, 0, 1), new Date(2031, 0, 15))).toHaveLength(2);
+  });
+  it('stops after the "until" day (that day itself still counts)', () => {
+    expect(nov(weekly({ repeatUntil: '2026-11-16' }))).toEqual(['2026-11-02', '2026-11-09', '2026-11-16']);
+    expect(nov(weekly({ repeatUntil: '2026-11-15' }))).toEqual(['2026-11-02', '2026-11-09']);
+    expect(expandEvents([weekly({ repeatUntil: '2026-11-16' })], new Date(2026, 11, 1), new Date(2027, 0, 1))).toHaveLength(0);
+  });
+  it('an "until" before the first day keeps just the first day', () => {
+    expect(nov(weekly({ repeatUntil: '2026-10-01' }))).toEqual(['2026-11-02']);
+  });
+  it('"Only this day" skips that occurrence only', () => {
+    expect(nov(weekly({ skipDates: ['2026-11-09', '2026-11-23'] }))).toEqual(['2026-11-02', '2026-11-16', '2026-11-30']);
+    expect(nov(weekly({ skipDates: ['2026-11-02'] }))[0]).toBe('2026-11-09');
+  });
+  it('a multi-day occurrence that started before the range is still skipped by its start day', () => {
+    const trip = ev({ start: '2026-10-30T00:00', end: '2026-11-02T23:59', allDay: true, repeat: 'yearly', skipDates: ['2026-10-30'] });
+    expect(expandEvents([trip], new Date(2026, 10, 1), new Date(2026, 10, 3))).toHaveLength(0);
+  });
+  it('reminders follow: none after the until day, none on skipped days', () => {
+    const e = weekly({ remindBefore: [60], repeatUntil: '2026-11-16', skipDates: ['2026-11-09'] });
+    const fired = alertsDueBetween({ events: [e], reminders: [] }, new Date(2026, 10, 1).getTime(), new Date(2026, 11, 31).getTime());
+    expect(fired.map((a) => a.when)).toEqual(['2026-11-02T18:00', '2026-11-16T18:00']);
+  });
+  it('a one-time event ignores stray until / skipped days', () => {
+    const one = ev({ start: '2026-11-19T14:00', end: '2026-11-19T15:00', repeatUntil: '2026-11-01', skipDates: ['2026-11-19'] });
+    expect(expandEvents([one], new Date(2026, 10, 19), new Date(2026, 10, 20))).toHaveLength(1);
+  });
+});

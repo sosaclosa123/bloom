@@ -238,6 +238,8 @@ export interface EnergyGoal {
   /** About how much the weight changes a week at the target (kg, + = gain). */
   kgPerWeek: number;
   weightKg: number;
+  /** The safe daily minimum without a doctor for this person's sex (kcal). */
+  floor: number;
   notes: EnergyNote[];
 }
 
@@ -289,6 +291,7 @@ export function energyGoal(p: Partial<HealthProfile> | undefined, weightKg: numb
     proteinPerKg,
     kgPerWeek: Math.round((((target - burn) * 7) / KCAL_PER_KG) * 100) / 100,
     weightKg: w,
+    floor: FLOOR[p.sex],
     notes,
   };
 }

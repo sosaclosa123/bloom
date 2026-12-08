@@ -40,6 +40,10 @@ export interface CalendarEvent extends SyncMeta {
   repeat: Repeat;
   /** Repeat every N days/weeks/months/years (e.g. 2 = every 2 weeks). Missing = 1. */
   repeatEvery?: number;
+  /** Repeat until this day: the last day an occurrence can start (owner, Dec 2026). Missing = forever. */
+  repeatUntil?: ISODate;
+  /** Days taken out of a repeating event with "Only this day" (the start date of each removed occurrence). */
+  skipDates?: ISODate[];
   /** Stickers that repeat on every occurrence of this event (from the day they were added). */
   stickers?: PlacedSticker[];
   /** Minutes before start to remind. 0 = at start time. */

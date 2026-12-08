@@ -329,7 +329,7 @@ export function EnergyNotes({ goal }: { goal: EnergyGoal }) {
     <>
       {notes.map((x) => (
         <span key={x} className="hl-goal-tip strong">
-          {t(`hlEnergyNote_${x}` as StringKey)}
+          {t(`hlEnergyNote_${x}` as StringKey, { n: goal.floor })}
         </span>
       ))}
     </>

@@ -1,7 +1,7 @@
 // Expands repeating items into concrete occurrences in a time range.
 // Shared by the UI (to draw the calendar) and the reminder scheduler.
 import { HDate, months } from '@hebcal/core';
-import { addDays, addMonths, daysInMonth, parseLocal, toLocalDateTime } from './dates';
+import { addDays, addMonths, dateOf, daysInMonth, parseISODate, parseLocal, toISODate, toLocalDateTime } from './dates';
 import type { CalendarEvent, LocalDateTime, Repeat } from './types';
 
 /** A safe "every N" value: a whole number from 1 to 99 (anything else = 1). */
@@ -83,6 +83,31 @@ export function occurrencesBetween(
   return out;
 }
 
+/**
+ * The times an event really happens in [from, to): like `occurrencesBetween`,
+ * but a repeating event stops after its "repeat until" day and skips the days
+ * taken out with "Only this day". The first time always counts as a start, so
+ * an "until" before it still leaves that one day.
+ */
+export function eventOccurrencesBetween(
+  ev: Pick<CalendarEvent, 'start' | 'repeat' | 'repeatEvery' | 'repeatUntil' | 'skipDates'>,
+  from: Date,
+  to: Date,
+  durationMs = 0,
+): Date[] {
+  let end = to;
+  if (ev.repeat !== 'none' && ev.repeatUntil) {
+    const first = dateOf(ev.start);
+    const last = ev.repeatUntil > first ? ev.repeatUntil : first;
+    const after = addDays(parseISODate(last), 1);
+    if (after < end) end = after;
+  }
+  if (end <= from) return [];
+  const out = occurrencesBetween(ev.start, ev.repeat, from, end, durationMs, ev.repeatEvery);
+  const skip = ev.repeat !== 'none' ? ev.skipDates : undefined;
+  return skip?.length ? out.filter((d) => !skip.includes(toISODate(d))) : out;
+}
+
 export interface EventOccurrence {
   event: CalendarEvent;
   start: Date;
@@ -100,7 +125,7 @@ export function expandEvents(events: CalendarEvent[], from: Date, to: Date): Eve
   for (const ev of events) {
     if (ev.deletedAt) continue;
     const dur = eventDuration(ev);
-    for (const start of occurrencesBetween(ev.start, ev.repeat, from, to, dur, ev.repeatEvery)) {
+    for (const start of eventOccurrencesBetween(ev, from, to, dur)) {
       // An event ending exactly at midnight shouldn't spill into the next day.
       const end = new Date(start.getTime() + dur);
       if (end.getTime() === from.getTime() && dur > 0) continue;

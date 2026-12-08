@@ -412,16 +412,46 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         tags ("חלבון" is not milk); checked on all 5,800 built-in names,
         tests foodWords.test.ts; phone HE nutrition boxes: 2 rows on small
         phones with large text (QA `qa/run.sh kt-nut-words.cjs`).
-  - [ ] 2 Wrong texts: Settings > Health "this computer only" (follows the
-        account); backup intro + Account privacy mention the removed journal
-        (backup = everything incl. Health + Wallet); health question hints
-        (sex/weight also used for calories/protein); food sharing: KEEP the
-        shared library, texts must say "food name + numbers are shared with
-        Bloom users, nothing about you" (Fix values, healthy dot,
-        hlSetFoodOnlineHint "nothing sent", hlEnableHint "never shared");
-        search placeholder "reminders"; Wallet title/hint "monthly" (yearly
-        exist); food source tip; energy floor text "other" 1350.
-  - [ ] 3 Calendar: repeating events get "Repeat until" + "Only this day /
+  - [x] 2 Wrong texts (DONE, Dec 8; EN + HE): Health settings line =
+        "These follow your account (PC and phone)", only when signed in
+        (`hlSetAccount`); "Health tab" (no "on this computer"); Health
+        privacy intro + label editor + healthy-dot hints say only food
+        name/numbers you fix and healthy marks are shared with Bloom users,
+        nothing about you (signed in only); online-search hint lost
+        "nothing sent"; backup intro = calendar, notes, countdowns, Wallet,
+        Health, "new computer or phone" (no journal); privacy note = private
+        items, notes, to-do lists, Health; sex/weight question hints name
+        the calorie (+ protein) goals; search = "events and notes"; Wallet
+        "Payments & subscriptions", yearly ones count in their month; food
+        source tip names MoH + built-in Israeli OFF products + labels from
+        Bloom users; calorie floor note shows the person's own minimum
+        (`EnergyGoal.floor`: 1200 / 1500 / 1350, test); account notes say
+        "device" / "PC and phone"; phone water-reminder hint has no "never
+        during a game" (PC-only; `hlSetWaterHintPhone`). Also fixed cut text
+        found by the check: healthy-dot pop-up hint wraps (`.hl-dot-pop`),
+        phone Wallet tabs grow for a long word ("This month" at 360 + large
+        text), bottom-tab labels shrink under 360 px, "Values from the
+        package" boxes shrink so units stay visible. QA: `qa/run.sh
+        texts.cjs` (PC + phone 320/412, EN/HE, medium/large).
+  - [~] 3 Calendar. DONE (logic, tested, no UI yet): `repeatUntil` +
+        `skipDates` on events (`eventOccurrencesBetween` in recurrence.ts:
+        calendar, Scheduled, startup window, reminders all use it; old
+        events unchanged = forever); `src/shared/eventEdit.ts` (atOccurrence
+        / detachDay / applyToAll / skipDay, tests eventEdit.test.ts: days
+        move by calendar days, never ms); all-day reminders worked out on
+        the wall clock (`allDayRemind`/`allDayDue` in alerts.ts: stored as
+        minutes before 00:00, "on the day 09:00" = -540; whole days/weeks
+        before a timed event keep its clock time; DST tests in
+        alertsDst.test.ts, TZ Asia/Jerusalem). NEXT: owner answer on the demo
+        (scratchpad demo/cal3.png: 1 Repeat until, 2 Only this day / All
+        days ask, 3 "At start" in the unit list, 4 all-day picker "N days
+        before at 09:00", 5 "Not done yet" to-dos on top of Scheduled, 6
+        folded "Past" countdowns), then the UI: EventEditor opens the
+        clicked day (`atOccurrence`, App passes the occurrence start),
+        ask on save/delete only when the event repeats and something
+        changed (repeat-rule changes never ask), popup/notification "starts
+        in" text for all-day = Today / Tomorrow / in N days. Original plan:
+        repeating events get "Repeat until" + "Only this day /
         All days" on edit/delete (EXISTING series unchanged = forever);
         all-day reminders = "On the day / 1 day before…" at a time (default
         09:00) - demo first, only if simple; overdue unticked to-dos stay at
@@ -436,7 +466,10 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         deleted after the backup (newer edits kept, syncs); Kitchen kosher
         wait setting in Taste (meat 1/3/6 h, dairy); "Quick" = 25 min
         everywhere; remove dead code (quickAdd.ts, unused strings) with NO
-        visible/functional change (test it).
+        visible/functional change (test it). ALSO (found in phase 2): phone
+        backups (Save + weekly) hold only the JSON, not visit documents:
+        add them like the PC (`photoFiles`) and read them back on restore;
+        then reword the backup intro's restore sentence for the new restore.
   - [ ] 5 Kitchen: recipe window (demo 1): Ingredients | Steps tabs, Meals
         −/+ replaces the global batch switch, tick "I have it" + "Add N to
         Shopping", sticker per ingredient, ⓘ per ingredient, ⋯ = Swap for… /

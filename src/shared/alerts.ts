@@ -1,7 +1,7 @@
 // Works out which reminders become due in a time window.
 // Used by the desktop scheduler now, and by a phone/sync backend later.
 import { toLocalDateTime } from './dates';
-import { occurrencesBetween } from './recurrence';
+import { eventOccurrencesBetween, occurrencesBetween } from './recurrence';
 import { alive } from './db';
 import { medDueOn, profileOf } from './health';
 import { behindPace, dayFacts, nudgePlan } from './healthExtras';
@@ -9,18 +9,42 @@ import type { FiredAlert, HealthMed, HealthMedTaken, Snapshot } from './types';
 
 type AlertData = Pick<Snapshot, 'events' | 'reminders'> & Partial<Pick<Snapshot, 'health' | 'settings'>>;
 
+/**
+ * All-day events: a reminder is a day + a clock time ("1 day before, 09:00").
+ * Stored like any reminder (minutes before the start, which is 00:00; "on the
+ * day, 09:00" = -540), but worked out on the wall clock, so a daylight-saving
+ * change in between doesn't move it by an hour.
+ */
+export function allDayRemind(mins: number): { days: number; minute: number } {
+  const days = Math.ceil(mins / 1440) || 0; // (never -0)
+  return { days, minute: days * 1440 - mins };
+}
+export function allDayDue(occ: Date, mins: number): number {
+  const { days, minute } = allDayRemind(mins);
+  return new Date(occ.getFullYear(), occ.getMonth(), occ.getDate() - days, 0, minute).getTime();
+}
+
 /** All alerts whose fire time is in (from, to]. */
 export function alertsDueBetween(data: AlertData, from: number, to: number): FiredAlert[] {
   const out: FiredAlert[] = [];
+  const HOUR = 3600000;
 
   for (const ev of data.events) {
     if (ev.deletedAt || ev.remindBefore.length === 0) continue;
     for (const mins of ev.remindBefore) {
       // Each "N before" looks at the occurrences N later than the window, so
       // a reminder weeks or months ahead fires too (it used to stop at 7 days).
+      // All-day: look two extra hours each side (a clock change in between).
+      // Whole days / weeks before a timed event keep its clock time too.
       const lead = mins * 60000;
-      for (const occ of occurrencesBetween(ev.start, ev.repeat, new Date(from + lead), new Date(to + lead + 1), 0, ev.repeatEvery)) {
-        const due = occ.getTime() - lead;
+      const wholeDays = !ev.allDay && mins > 0 && mins % 1440 === 0;
+      const pad = ev.allDay || wholeDays ? 2 * HOUR : 0;
+      for (const occ of eventOccurrencesBetween(ev, new Date(from + lead - pad), new Date(to + lead + 1 + pad))) {
+        const due = ev.allDay
+          ? allDayDue(occ, mins)
+          : wholeDays
+            ? new Date(occ.getFullYear(), occ.getMonth(), occ.getDate() - mins / 1440, occ.getHours(), occ.getMinutes()).getTime()
+            : occ.getTime() - lead;
         if (due > from && due <= to) {
           out.push({
             key: `${ev.id}@${toLocalDateTime(occ)}#${mins}`,

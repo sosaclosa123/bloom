@@ -36,6 +36,11 @@ describe('energyGoal', () => {
     const g = energyGoal({ age: 50, sex: 'female', heightCm: 155, activity: 'sedentary', goal: 'lose', pace: 'fast' }, 50)!;
     expect(g.target).toBe(1200);
     expect(g.notes).toEqual(['capped', 'floor']);
+    // the note shows the person's own minimum (1200 women / 1500 men / 1350 other)
+    expect(g.floor).toBe(1200);
+    const m = { age: 50, heightCm: 155, activity: 'sedentary', goal: 'lose', pace: 'fast' } as const;
+    expect(energyGoal({ ...m, sex: 'male' }, 50)!.floor).toBe(1500);
+    expect(energyGoal({ ...m, sex: 'other' }, 50)!.floor).toBe(1350);
   });
 
   it('no fat-loss goal under BMI 18.5 or under 18; needs age, sex, height and weight', () => {

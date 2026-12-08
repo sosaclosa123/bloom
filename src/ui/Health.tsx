@@ -1,6 +1,6 @@
 // Health tab: private health tracking (optional IBD / Crohn's part).
 // Everything here is always private (see db.ts `asPrivateHealth`) and only
-// shows on a computer where Health is turned on in Settings.
+// shows where Health is turned on in Settings (an account setting).
 import { useEffect, useState } from 'react';
 import { addDays, parseISODate, toISODate } from '../shared/dates';
 import { bathroomStats, forDate, healthOf, waterGoal } from '../shared/health';
@@ -14,13 +14,16 @@ import { ChallengesCard, DoctorReport, GoalsCard, MonthSummaryCard, StickerBookB
 import { FlareTimelineCard, InsightsCard, TrendsCard } from './HealthTrends';
 import { profileComplete, ProfileCard, ProfileWizard, SetupCard } from './HealthProfile';
 import { useBloom } from './store';
+import { useSync } from './sync';
+import { platform } from '../platform/api';
 import { KitchenTab } from './Kitchen';
 import { TodayList, TodayRings } from './HealthToday';
 
-// ---------------------------------------------------------------- settings (per device)
+// ---------------------------------------------------------------- settings (follow the account)
 
 export function HealthSettings() {
   const { t, settings, setSettings, locale } = useBloom();
+  const signedIn = !!useSync().state.user;
   return (
     <>
       <div className="hl-set-intro">
@@ -35,7 +38,7 @@ export function HealthSettings() {
           <Toggle checked={settings.healthMedNames} label={t('hlMedNames')} onChange={(healthMedNames) => setSettings({ healthMedNames })} />
           <p className="muted small">{t('hlMedNamesHint')}</p>
           <Toggle checked={settings.healthWaterNudge} label={t('hlSetWater')} onChange={(healthWaterNudge) => setSettings({ healthWaterNudge })} />
-          <p className="muted small">{t('hlSetWaterHint')}</p>
+          <p className="muted small">{t(platform.kind === 'android' ? 'hlSetWaterHintPhone' : 'hlSetWaterHint')}</p>
           {settings.healthWaterNudge && (
             <div className="hl-set-row hl-set-hours">
               <span>{t('hlSetWaterHours')}</span>
@@ -74,7 +77,7 @@ export function HealthSettings() {
           <Toggle checked={settings.healthStickerBook} label={t('hlSetBook')} onChange={(healthStickerBook) => setSettings({ healthStickerBook })} />
         </div>
       )}
-      <p className="muted small">{t('hlDeviceOnly')}</p>
+      {signedIn && <p className="muted small">{t('hlSetAccount')}</p>}
     </>
   );
 }
