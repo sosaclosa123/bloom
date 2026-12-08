@@ -395,6 +395,70 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   scrolled into view. Check: `qa/phone-keyboard.cjs` (resize + overlay).
 
 ## In progress
+- **Big audit round (owner, Dec 8 2026; all decided with the owner, demos in
+  the session scratchpad were approved).** Owner rule for this job: every
+  change must be logical, true to real life, fact-checked; check-in pause
+  every ~15-20 min; release only when the owner says. Order + checklist:
+  - [ ] 1 Bugs: PC reminders > 7 days before never fire (alerts.ts maxLead
+        7 d; picker offers weeks/months); yearly countdown on 29 Feb (page
+        says 1 Mar, calendar 28 Feb -> 28 Feb both); Kitchen ALLERGIES miss
+        new ingredients (pistachio, cashew, halva, sour-cream, ricotta, dark
+        chocolate, bass, mullet, ptitim, semolina, phyllo, puff pastry, matza
+        flour, challah (gluten+egg), pita-white, soy sauce = wheat; swap
+        pita-ww -> pita-white still gluten); 13 recipes' time < their step
+        timers; shopping list skips "staples" (herbs, butter, sauces, broth:
+        only oil/salt/spices/onion/garlic should count as at home);
+        `foodKosher` by name (fish patties / veggie schnitzel = meat, plant
+        cream = dairy, rice pudding = parve: wrong); phone HE nutrition grid
+        breaks "פחמימות".
+  - [ ] 2 Wrong texts: Settings > Health "this computer only" (follows the
+        account); backup intro + Account privacy mention the removed journal
+        (backup = everything incl. Health + Wallet); health question hints
+        (sex/weight also used for calories/protein); food sharing: KEEP the
+        shared library, texts must say "food name + numbers are shared with
+        Bloom users, nothing about you" (Fix values, healthy dot,
+        hlSetFoodOnlineHint "nothing sent", hlEnableHint "never shared");
+        search placeholder "reminders"; Wallet title/hint "monthly" (yearly
+        exist); food source tip; energy floor text "other" 1350.
+  - [ ] 3 Calendar: repeating events get "Repeat until" + "Only this day /
+        All days" on edit/delete (EXISTING series unchanged = forever);
+        all-day reminders = "On the day / 1 day before…" at a time (default
+        09:00) - demo first, only if simple; overdue unticked to-dos stay at
+        the top of Scheduled; folded "Past" section on Countdowns; "At start"
+        reminder option. Snooze stays as is (owner).
+  - [ ] 4 Health/Wallet: Food pill = Meal / Snack / Drink only, healthy =
+        the dot (old Healthy -> green, Treat / Fast food -> orange); drinks
+        from Food count toward water (not alcohol); IBD Food & symptoms =
+        same day + next day; steps challenge + badge both 7,000; Wallet
+        "Spent so far X · Still to pay Y" (limit counts both) + past-date
+        goal "Date passed · X to go"; Restore backup brings back items
+        deleted after the backup (newer edits kept, syncs); Kitchen kosher
+        wait setting in Taste (meat 1/3/6 h, dairy); "Quick" = 25 min
+        everywhere; remove dead code (quickAdd.ts, unused strings) with NO
+        visible/functional change (test it).
+  - [ ] 5 Kitchen: recipe window (demo 1): Ingredients | Steps tabs, Meals
+        −/+ replaces the global batch switch, tick "I have it" + "Add N to
+        Shopping", sticker per ingredient, ⓘ per ingredient, ⋯ = Swap for… /
+        Never suggest (was ✕), "Cooked N×" + chip, My note, buttons pinned at
+        the bottom (♥ · Plan · I ate it · Cook it); "I ate it" on every
+        recipe + own recipes in Food's My meals; recipe list = tiles 3 per
+        row (2 on phone) with a drawn picture PER DISH; mix filters (several
+        chips) + "show more chips" arrow; Taste cuisines + spice = real
+        filters, removable (spice "Any"); search shows why it matched +
+        "Dishes | Products" switch (Products = recipes using that product);
+        main page: pick Breakfast/Lunch/Dinner -> one idea card per picked
+        meal (‹ Back / Other › each, remembered per device), day total;
+        craving / fridge / search move into Recipes.
+  - [ ] 6 Products: ⓘ = the product in the recipe + all main Israeli brands
+        (~60 packaged ingredients x 3-5 brands), detailed sticker drawn from
+        the real pack (details must match, nothing cut), EXACT numbers
+        checked against each product's package photos (label + ingredients),
+        "★ Healthier" with the reason (kcal / salt / additives, colorings),
+        tapping a brand shows its label, "Use it" changes the meal's numbers.
+        OFF photos: images.openfoodfacts.org (allowed in the environment).
+  - [ ] 7 +100 recipes: kosher only (no shellfish, no meat+dairy), from all
+        over the world, made with Israeli products, recommended product per
+        ingredient.
 - Round 5 released (Food upgrade + Kitchen, Nov 28 2026; owner pasted the
   library Firestore rules). Details of what it contains: "Round 5" notes
   below. Ask the owner how it feels in daily use (Kitchen ideas, cook mode,
