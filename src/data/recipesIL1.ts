@@ -143,7 +143,7 @@ export const RECIPES_IL1: Recipe[] = [
       ['הוסיפו 540 מ״ל מים רותחים ומלח, כסו ובשלו על אש נמוכה.', 'Add 540 ml boiling water and the salt; cover and cook on low.', 18],
       ['פזרו שקדים קלויים, צימוקים ופטרוזיליה.', 'Scatter toasted almonds, raisins and parsley.'],
     ]),
-  R('red-rice', 'אורז אדום', 'Red rice', { meal: ['lunch', 'dinner'], cuisine: 'israeli', method: 'boil', time: 30, level: 1, servings: 4, art: 'bowl' },
+  R('red-rice', 'אורז אדום', 'Red rice', { meal: ['lunch', 'dinner'], cuisine: 'israeli', method: 'boil', time: 40, level: 1, servings: 4, art: 'bowl' },
     [['rice', 300], ['onion', 100], ['canola-oil', 18], ['tomato-paste', 45], ['paprika', 3], ['salt', 5], ['garlic', 5]],
     [
       ['שטפו את האורז. טגנו בצל ושום בשמן, הוסיפו רסק ופפריקה לדקה.', 'Rinse the rice. Fry the onion and garlic in the oil; add the paste and paprika for a minute.', 5],

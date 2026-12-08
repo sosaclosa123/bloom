@@ -234,7 +234,7 @@ const BASE: Recipe[] = [
       ['צלו במחבת חמה מאוד 4 דקות מכל צד (ליותר עשוי – עוד 2).', 'Cook in a very hot pan 4 minutes a side (2 more for well done).', 8],
       ['קלו את הלחמניות קלות. מרחו חרדל ומיונז והרכיבו עם חסה, עגבנייה ומלפפון.', 'Lightly toast the buns. Spread the mustard and mayo and build with lettuce, tomato and cucumber.'],
     ]),
-  R('chili-con-carne', 'צ׳ילי בשר ושעועית', 'Beef & bean chili', { meal: ['lunch', 'dinner'], cuisine: 'mexican', method: 'stew', time: 50, level: 1, servings: 4, art: 'pot', tags: ['onepot'] },
+  R('chili-con-carne', 'צ׳ילי בשר ושעועית', 'Beef & bean chili', { meal: ['lunch', 'dinner'], cuisine: 'mexican', method: 'stew', time: 60, level: 1, servings: 4, art: 'pot', tags: ['onepot'] },
     [['beef-ground', 500], ['onion', 150], ['red-pepper', 160], ['garlic', 15], ['olive-oil', 14], ['cumin', 4], ['paprika', 4], ['chili-flakes', 2], ['crushed-tomatoes', 800], ['kidney-beans', 400], ['corn', 150], ['salt', 6], ['rice', 240]],
     [
       ['טגנו בצל, פלפל ושום בשמן עד שמתרככים.', 'Fry the onion, pepper and garlic in the oil until soft.', 6],
@@ -242,7 +242,7 @@ const BASE: Recipe[] = [
       ['הוסיפו תבלינים, עגבניות, שעועית מסוננת, תירס ומלח. בשלו על אש נמוכה.', 'Add the spices, tomatoes, drained beans, corn and salt. Simmer on low.', 30],
       ['בינתיים בשלו את האורז והגישו יחד.', 'Meanwhile cook the rice and serve together.', 15],
     ]),
-  R('bolognese', 'ספגטי בולונז', 'Spaghetti bolognese', { meal: ['lunch', 'dinner'], cuisine: 'italian', method: 'stew', time: 45, level: 1, servings: 4, art: 'pasta', crave: ['pasta'] },
+  R('bolognese', 'ספגטי בולונז', 'Spaghetti bolognese', { meal: ['lunch', 'dinner'], cuisine: 'italian', method: 'stew', time: 55, level: 1, servings: 4, art: 'pasta', crave: ['pasta'] },
     [['pasta', 320], ['beef-ground', 400], ['onion', 150], ['carrot', 70], ['celery', 60], ['garlic', 10], ['olive-oil', 14], ['crushed-tomatoes', 800], ['tomato-paste', 30], ['oregano', 2], ['basil', 10], ['salt', 7], ['pepper', 1]],
     [
       ['קצצו דק בצל, גזר וסלרי וטגנו בשמן עד שמתרככים.', 'Finely chop the onion, carrot and celery and soften them in the oil.', 8],
@@ -369,7 +369,7 @@ const BASE: Recipe[] = [
       ['צלו את הסלמון במחבת משומנת 3 דקות מכל צד, הוסיפו את הרוטב ובשלו עד שמבריק.', 'Sear the salmon in an oiled pan 3 minutes a side, add the sauce and cook until glossy.', 7],
       ['סדרו בקערות אורז, סלמון, מלפפון, גזר מגורד ואבוקדו. פזרו שומשום ובצל ירוק.', 'Fill bowls with rice, salmon, cucumber, grated carrot and avocado. Sprinkle sesame and spring onion.'],
     ]),
-  R('fish-peas-tomato', 'דג לבן עם אפונה ועגבניות', 'White fish with peas & tomatoes', { meal: ['lunch', 'dinner'], cuisine: 'mediterranean', method: 'stew', time: 30, level: 1, servings: 3, art: 'fish', tags: ['onepot'] },
+  R('fish-peas-tomato', 'דג לבן עם אפונה ועגבניות', 'White fish with peas & tomatoes', { meal: ['lunch', 'dinner'], cuisine: 'mediterranean', method: 'stew', time: 40, level: 1, servings: 3, art: 'fish', tags: ['onepot'] },
     [['cod', 450], ['peas', 200], ['crushed-tomatoes', 400], ['onion', 100], ['garlic', 10], ['olive-oil', 14], ['paprika', 2], ['salt', 4], ['dill', 10], ['rice', 180]],
     [
       ['טגנו בצל ושום בשמן, הוסיפו עגבניות מרוסקות, פפריקה ומלח ובשלו.', 'Fry the onion and garlic in the oil; add the crushed tomatoes, paprika and salt and simmer.', 8],
@@ -385,7 +385,7 @@ const BASE: Recipe[] = [
     ]),
 
   // ================================================================ vegetarian (parve / dairy)
-  R('majadra', 'מג׳דרה', 'Majadra (lentils & rice)', { meal: ['lunch', 'dinner'], cuisine: 'middle-eastern', method: 'stew', time: 50, level: 1, servings: 4, art: 'pot', tags: ['onepot'] },
+  R('majadra', 'מג׳דרה', 'Majadra (lentils & rice)', { meal: ['lunch', 'dinner'], cuisine: 'middle-eastern', method: 'stew', time: 60, level: 1, servings: 4, art: 'pot', tags: ['onepot'] },
     [['lentils', 200], ['rice', 200], ['onion', 450], ['olive-oil', 36], ['cumin', 3], ['salt', 6], ['pepper', 1]],
     [
       ['בשלו עדשים במים 15 דקות וסננו.', 'Boil the lentils in water for 15 minutes and drain.', 15],
@@ -492,7 +492,7 @@ const BASE: Recipe[] = [
       ['קצצו דק מאוד פטרוזיליה, נענע, עגבניות, מלפפון ובצל ירוק.', 'Very finely chop the parsley, mint, tomatoes, cucumber and spring onion.'],
       ['ערבבו הכל עם לימון, שמן ומלח.', 'Mix everything with the lemon, oil and salt.'],
     ]),
-  R('hummus-mushroom-bowl', 'צלחת חומוס עם פטריות', 'Hummus plate with mushrooms', { meal: ['lunch', 'dinner'], cuisine: 'israeli', method: 'pan', time: 15, level: 1, servings: 2, art: 'plate' },
+  R('hummus-mushroom-bowl', 'צלחת חומוס עם פטריות', 'Hummus plate with mushrooms', { meal: ['lunch', 'dinner'], cuisine: 'israeli', method: 'pan', time: 20, level: 1, servings: 2, art: 'plate' },
     [['hummus', 200], ['mushrooms', 250], ['onion', 100], ['olive-oil', 14], ['paprika', 1], ['salt', 2], ['parsley', 10], ['pita-ww', 180], ['egg', 110]],
     [
       ['בשלו ביצים 9 דקות.', 'Boil the eggs for 9 minutes.', 9],
@@ -507,7 +507,7 @@ const BASE: Recipe[] = [
       ['בסיר: תוכן הקישוא, עגבניות מרוסקות, לימון, שאר השמן וכוס מים. סדרו את הקישואים.', 'In a pot: the zucchini flesh, crushed tomatoes, lemon, the rest of the oil and a cup of water. Arrange the zucchini.'],
       ['כסו ובשלו על אש נמוכה עד שהאורז רך.', 'Cover and simmer until the rice is tender.', 50],
     ]),
-  R('vegetable-curry', 'קארי ירקות וחומוס', 'Vegetable & chickpea curry', { meal: ['lunch', 'dinner'], cuisine: 'asian', method: 'stew', time: 35, level: 1, servings: 4, art: 'pot', tags: ['onepot'] },
+  R('vegetable-curry', 'קארי ירקות וחומוס', 'Vegetable & chickpea curry', { meal: ['lunch', 'dinner'], cuisine: 'asian', method: 'stew', time: 45, level: 1, servings: 4, art: 'pot', tags: ['onepot'] },
     [['onion', 150], ['garlic', 10], ['ginger', 10], ['canola-oil', 14], ['turmeric', 3], ['cumin', 3], ['paprika', 3], ['chili', 5], ['cauliflower', 400], ['sweet-potato', 220], ['chickpeas-cooked', 300], ['crushed-tomatoes', 400], ['coconut-milk', 200], ['spinach', 100], ['salt', 5], ['rice', 240]],
     [
       ['טגנו בצל, שום וג׳ינג׳ר בשמן, הוסיפו תבלינים לדקה.', 'Fry the onion, garlic and ginger in the oil; add the spices for a minute.', 6],

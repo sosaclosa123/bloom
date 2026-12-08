@@ -19,6 +19,20 @@ export function countdownsOn<T extends { date: ISODate; yearly: boolean; deleted
   });
 }
 
+/** A yearly date in year `y`: 29 Feb is kept on 28 Feb in non-leap years (same rule as `countdownsOn`). */
+function yearlyIn(m: number, d: number, y: number): Date {
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return m === 2 && d === 29 && !leap ? new Date(y, 1, 28) : new Date(y, m - 1, d);
+}
+
+/** Next date a countdown points at (yearly ones roll over; `today` = start of today). */
+export function countdownTarget(c: { date: ISODate; yearly: boolean }, today: Date): Date {
+  const [y, m, d] = c.date.split('-').map(Number);
+  if (!c.yearly) return new Date(y, m - 1, d);
+  const next = yearlyIn(m, d, today.getFullYear());
+  return next < today ? yearlyIn(m, d, today.getFullYear() + 1) : next;
+}
+
 /** "Every week", "Every 2 weeks", "כל שבועיים"… */
 export function repeatLabel(ev: CalendarEvent, t: (k: StringKey, v?: Record<string, string | number>) => string): string {
   const n = everyOf(ev.repeatEvery);

@@ -6,6 +6,7 @@ import type { FoodsIL } from './food';
 import type { Cuisine, Meal } from '../data/recipes';
 import type { HealthFood } from './types';
 import { nutriScore, markOf } from './nutrition';
+import { nameKind } from './foodWords';
 
 export interface Nutrients {
   kcal: number;
@@ -130,22 +131,21 @@ export function slotFor(now: Date, kcalLeft: number | null = null): Slot {
   return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner';
 }
 
-const MEAT_WORDS = /(^|[\s,(])(בשר|בשרי|עוף|עופות|הודו|פרגית|פרגיות|שניצל|קבב|קציצ|המבורגר|נקניק|נקניקיי|שווארמה|סטייק|אנטריקוט|כבד|טלה|כבש|בקר|פסטרמה|ציר עוף|מרק עוף|chicken|beef|turkey|meat|schnitzel|burger|hamburger|shawarma|kebab|steak|sausage|salami|pastrami|lamb|veal|liver|meatball)/i;
-const DAIRY_WORDS = /(^|[\s,(])(חלב|חלבי|גבינ|יוגורט|שמנת|חמאה|קוטג|לבנה|מעדן|גלידה|שוקו|פטה|מוצרלה|פרמזן|לאטה|קפוצ׳ינו|קפוצינו|milk|cheese|yogh?urt|cream|butter|cottage|labane|labneh|ice cream|latte|cappuccino|feta|mozzarella|parmesan)/i;
-const PARVE_WORDS = /פרווה|parve|pareve|סויה|soy|שקדים|almond|אורז|rice|oat|שיבולת|קוקוס|coconut|חמאת בוטנים|peanut butter|קקאו butter|חמאת קקאו|cocoa butter|חלב אם/i;
-
-/** Meat / dairy / parve of a logged food: saved type, MoH food group, or its name. */
+/**
+ * Meat / dairy / parve of a logged food: its saved type (Kitchen dishes), the
+ * MoH food group (21-25 meat and poultry, 26 fish; 11-14 milk, cream, desserts,
+ * cheese and 81101 butter, unless the name says plant / parve), else its name
+ * (`nameKind`: "קציצות דגים" and "שמנת צמחית" are parve, "אורז בחלב" dairy).
+ */
 export function foodKosher(f: Pick<HealthFood, 'text' | 'product' | 'productId' | 'tags'> & { kosher?: Kosher | null }): Kosher {
   if (f.kosher) return f.kosher;
   const code = f.productId?.startsWith('il:') ? f.productId.slice(3) : '';
-  const g2 = code.slice(0, 2);
-  if (['21', '22', '23', '24', '25'].includes(g2)) return 'meat';
-  if (['11', '12', '13', '14'].includes(g2) && !/soy|סויה|non-dairy|פרווה/i.test(`${f.text} ${f.product ?? ''}`)) return 'dairy';
-  if (code.startsWith('811')) return 'dairy'; // butter
-  const name = `${f.text} ${f.product ?? ''}`;
-  if (MEAT_WORDS.test(name)) return 'meat';
-  if ((f.tags ?? []).includes('dairy') || DAIRY_WORDS.test(name)) return PARVE_WORDS.test(name) ? 'parve' : 'dairy';
-  return 'parve';
+  if (/^2[1-5]/.test(code)) return 'meat';
+  if (code.startsWith('26')) return 'parve'; // fish (none of the MoH fish foods has milk)
+  const k = nameKind(f.text ?? '', f.product ?? '');
+  if (k === 'meat' || k === 'dairy') return k;
+  const dairyGroup = /^1[1-4]/.test(code) || code.startsWith('81101') || (f.tags ?? []).includes('dairy');
+  return k === null && dairyGroup ? 'dairy' : 'parve';
 }
 
 export const MEAT_WAIT_MIN = 6 * 60;
@@ -186,14 +186,27 @@ export interface Taste {
   level?: 1 | 2 | 3 | null;
 }
 
+/**
+ * What each allergy / avoid choice leaves out. Every ingredient that contains
+ * it (or usually does in Israeli shops) is listed, also the new ones:
+ * kitchen.test.ts checks each list against the ingredient table.
+ * - nuts: tree nuts + peanuts (the chip says "Nuts & peanuts").
+ * - sesame: tahini, hummus, za'atar, halva; challah is usually topped with sesame.
+ * - gluten: wheat / barley / oats (not certified gluten-free), soy sauce is
+ *   brewed with wheat, cornflakes have barley malt.
+ * - soy: dark chocolate has soy lecithin.
+ */
 export const ALLERGIES: Record<string, string[]> = {
-  nuts: ['almonds', 'walnuts', 'pine-nuts', 'peanut-butter'],
-  sesame: ['tahini', 'sesame', 'hummus', 'zaatar'],
-  fish: ['salmon', 'tilapia', 'sea-bream', 'cod', 'tuna-can'],
-  eggs: ['egg', 'egg-white', 'mayo-light'],
-  dairy: ['cottage', 'white-cheese', 'labneh', 'yogurt', 'yogurt-0', 'milk', 'feta', 'yellow-cheese', 'mozzarella', 'parmesan', 'butter'],
-  gluten: ['pasta', 'pasta-ww', 'flour', 'flour-ww', 'breadcrumbs', 'cornflakes', 'pita-ww', 'bread-ww', 'tortilla-ww', 'bun-ww', 'couscous-ww', 'bulgur', 'oats'],
-  soy: ['soy-sauce', 'soy-drink', 'tofu'],
+  nuts: ['almonds', 'walnuts', 'pine-nuts', 'peanut-butter', 'pistachio', 'cashew'],
+  sesame: ['tahini', 'sesame', 'hummus', 'zaatar', 'halva', 'challah'],
+  fish: ['salmon', 'tilapia', 'sea-bream', 'cod', 'tuna-can', 'bass', 'mullet'],
+  eggs: ['egg', 'egg-white', 'mayo-light', 'challah'],
+  dairy: ['cottage', 'white-cheese', 'labneh', 'yogurt', 'yogurt-0', 'milk', 'feta', 'yellow-cheese', 'mozzarella', 'parmesan', 'butter', 'sour-cream', 'ricotta', 'dark-chocolate'],
+  gluten: [
+    'pasta', 'pasta-ww', 'flour', 'flour-ww', 'breadcrumbs', 'cornflakes', 'pita-ww', 'pita-white', 'bread-ww', 'challah', 'tortilla-ww', 'bun-ww',
+    'couscous-ww', 'ptitim', 'bulgur', 'semolina', 'oats', 'phyllo', 'puff-pastry', 'matza-flour', 'soy-sauce',
+  ],
+  soy: ['soy-sauce', 'soy-drink', 'tofu', 'dark-chocolate'],
 };
 
 const LITTLE = new Set<string>(['spice', 'herb']);
@@ -307,9 +320,14 @@ export interface Suggestion {
 }
 
 const FRIED_WORDS = /מטוגן|טוגנים|צ'יפס|צ׳יפס|שניצל|פלאפל|fried|fries|chips|schnitzel|falafel|nuggets|tempura/i;
-const STAPLE = new Set(['spice', 'herb', 'fat', 'sauce']);
-/** Ingredients most kitchens have (not "missing" in My fridge). */
-export const isStaple = (i: Ingredient | undefined) => !!i && (STAPLE.has(i.group) || ['salt', 'sugar', 'baking-powder', 'flour', 'lemon-juice', 'garlic', 'onion', 'honey'].includes(i.id));
+const STAPLE_IDS = new Set(['olive-oil', 'canola-oil', 'salt', 'sugar', 'flour', 'baking-powder', 'onion', 'garlic']);
+/**
+ * Basics most kitchens always have: dry spices, cooking oil, salt, sugar,
+ * flour, baking powder, onion and garlic. They count as at home (not on the
+ * shopping list unless marked "ran out", not "missing" in My fridge). Fresh
+ * herbs, fresh ginger, butter, sauces and stock are bought like anything else.
+ */
+export const isStaple = (i: Ingredient | undefined) => !!i && ((i.group === 'spice' && i.id !== 'ginger') || STAPLE_IDS.has(i.id));
 
 /** All recipes that can be suggested now, best first, each with its reasons. */
 export function suggest(x: SuggestInput): Suggestion[] {

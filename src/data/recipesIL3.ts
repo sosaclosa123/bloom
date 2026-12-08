@@ -77,7 +77,7 @@ export const RECIPES_IL3: Recipe[] = [
       ['רדדו בצק, חתכו לריבועים, הניחו מלית וקפלו למשולשים.', 'Roll the pastry, cut into squares, add filling and fold into triangles.', 15],
       ['הברישו בביצה, פזרו שומשום ואפו ב-200 עד שזהוב.', 'Brush with egg, sprinkle sesame and bake at 200 °C until golden.', 25],
     ]),
-  R('potato-bourekas', 'בורקס תפוחי אדמה', 'Potato bourekas', { meal: ['lunch', 'snack'], cuisine: 'israeli', method: 'bake', time: 55, level: 2, servings: 6, art: 'pita' },
+  R('potato-bourekas', 'בורקס תפוחי אדמה', 'Potato bourekas', { meal: ['lunch', 'snack'], cuisine: 'israeli', method: 'bake', time: 60, level: 2, servings: 6, art: 'pita' },
     [['puff-pastry', 500], ['potato', 540], ['onion', 150], ['canola-oil', 14], ['salt', 5], ['pepper', 1], ['egg', 55], ['sesame', 10]],
     [
       ['בשלו תפוחי אדמה ומעכו. טגנו בצל בשמן וערבבו עם הפירה, מלח ופלפל.', 'Boil and mash the potatoes. Fry the onion in the oil and mix into the mash with salt and pepper.', 20],

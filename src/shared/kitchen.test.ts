@@ -56,6 +56,12 @@ describe('Kitchen recipes', () => {
       expect(timers, r.id).toBeLessThanOrEqual(r.time + 20);
     }
   });
+  it("the total time is never shorter than the recipe's own step timers", () => {
+    for (const r of RECIPES) {
+      const timers = r.steps.reduce((a, s) => a + (s.min ?? 0), 0);
+      expect(r.time, r.id).toBeGreaterThanOrEqual(timers);
+    }
+  });
   it('is kosher: never meat with dairy, never fish with meat or dairy', () => {
     for (const r of RECIPES) {
       expect(kosherProblem(r, INGREDIENT), r.id).toBeNull();
@@ -95,7 +101,7 @@ describe('Kitchen recipes', () => {
   });
 });
 
-import { applySwaps, foodKosher, kosherClock, scaleRecipe, slotFor, suggest, type DayIntake, type Taste } from './kitchen';
+import { ALLERGIES, applySwaps, isStaple, foodKosher, kosherClock, scaleRecipe, slotFor, suggest, type DayIntake, type Taste } from './kitchen';
 
 const taste = (t: Partial<Taste> = {}): Taste => ({ cuisines: [], spice: 1, never: [], allergies: [], rated: {}, ...t });
 const day = (foods: { text: string; time: string; kcal?: number; tags?: string[]; productId?: string }[] = [], kcal = 0, protein = 0, fiber = 0): DayIntake => ({
@@ -181,15 +187,41 @@ describe('Kitchen suggestions (rules, no AI)', () => {
     const s = suggest({ ...base, now: at('19:00'), today: day(), taste: taste({ allergies: ['fish', 'sesame'] }) });
     expect(s.some((x) => x.recipe.ing.some(([id]) => ['salmon', 'cod', 'tilapia', 'tuna-can', 'sea-bream', 'tahini', 'sesame', 'hummus'].includes(id)))).toBe(false);
   });
+  it('allergy lists cover every ingredient that has it (also the newer ones)', () => {
+    const ids = new Set(INGREDIENTS.map((i) => i.id));
+    for (const [a, list] of Object.entries(ALLERGIES)) for (const id of list) expect(ids.has(id), `${a}: ${id}`).toBe(true);
+    const has = (a: string, id: string) => ALLERGIES[a].includes(id);
+    for (const i of INGREDIENTS) {
+      const txt = `${i.id} ${i.en}`;
+      if (i.group === 'fish') expect(has('fish', i.id), i.id).toBe(true);
+      if (i.group === 'nut' && !['sesame', 'tahini', 'chia', 'coconut-flakes'].includes(i.id)) expect(has('nuts', i.id), i.id).toBe(true);
+      if (i.kosher === 'dairy') expect(has('dairy', i.id), i.id).toBe(true);
+      if (/wheat|flour|pasta|pita|bread|bun|tortilla|couscous|bulgur|semolina|phyllo|pastry|matza|challah|ptitim|oats|soy sauce/i.test(txt) && i.id !== 'rice-flour') expect(has('gluten', i.id), i.id).toBe(true);
+      if (/sesame|tahini|hummus|halva|za'?atar/i.test(txt)) expect(has('sesame', i.id), i.id).toBe(true);
+      if (/\begg\b|mayo|challah/i.test(txt)) expect(has('eggs', i.id), i.id).toBe(true);
+      if (/soy|tofu/i.test(txt)) expect(has('soy', i.id), i.id).toBe(true);
+    }
+    // Swaps never bring the allergen back (e.g. whole wheat pita -> white pita).
+    for (const a of Object.keys(ALLERGIES)) {
+      const s = suggest({ ...base, now: at('19:00'), today: day(), taste: taste({ allergies: [a] }) });
+      expect(s.length, a).toBeGreaterThan(0);
+      expect(s.some((x) => x.recipe.ing.some(([id]) => ALLERGIES[a].includes(id))), a).toBe(false);
+    }
+  });
   it('taste filters: time, level, thumbs down', () => {
     const s = suggest({ ...base, now: at('19:00'), today: day(), taste: taste({ maxTime: 25, level: 1, rated: { 'lemon-herb-chicken': -1 } }) });
     expect(s.every((x) => x.recipe.time <= 25 && x.recipe.level === 1)).toBe(true);
     expect(s.some((x) => x.recipe.id === 'lemon-herb-chicken')).toBe(false);
   });
   it('my fridge: dishes from what is at home first', () => {
-    const s = suggest({ ...base, now: at('19:00'), today: day(), taste: taste(), fridge: ['chicken-breast', 'broccoli', 'red-pepper', 'carrot', 'rice', 'soy-sauce', 'ginger', 'spring-onion'] });
+    const s = suggest({ ...base, now: at('19:00'), today: day(), taste: taste(), fridge: ['chicken-breast', 'broccoli', 'red-pepper', 'carrot', 'rice', 'soy-sauce', 'ginger', 'spring-onion', 'honey'] });
     expect(s[0].missing!.length).toBeLessThanOrEqual(1);
     expect(s.slice(0, 3).map((x) => x.recipe.id)).toContain('chicken-stir-fry');
+  });
+  it('only real basics count as at home; herbs, butter, sauces and stock get bought', () => {
+    const st = (id: string) => isStaple(INGREDIENT.get(id));
+    for (const id of ['olive-oil', 'canola-oil', 'salt', 'cumin', 'paprika', 'onion', 'garlic', 'flour', 'sugar']) expect(st(id), id).toBe(true);
+    for (const id of ['parsley', 'cilantro', 'dill', 'ginger', 'butter', 'margarine', 'soy-sauce', 'mayo-light', 'amba', 'broth', 'chicken-broth', 'lemon-juice', 'honey']) expect(st(id), id).toBe(false);
   });
   it('batch cooking scales every amount', () => {
     const r = scaleRecipe(RECIPES.find((x) => x.id === 'shakshuka')!, 6);

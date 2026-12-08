@@ -6,6 +6,7 @@
 
 import type { FoodLabel, HealthFood, HealthMyProduct, HealthRecipe, RecipeItem } from './types';
 import { densityOf, ilFacts, markOf, nutriScore, redLabels, type Grade, type RedLabel } from './nutrition';
+import { nameKind, redMeatName } from './foodWords';
 export interface FoodProduct {
   id: string; // 'il:<code>' or 'off:<barcode>'
   source: 'il' | 'off';
@@ -189,12 +190,10 @@ export function searchIL(db: FoodsIL, query: string, lang: 'en' | 'he', limit = 
 // Regulation (EC) 1924/2006).
 const TAG_WORDS: Record<string, string[]> = {
   fried: ['מטוגן', 'מטוגנת', 'מטוגנים', 'טוגנים', 'צ\'יפס', 'שניצל', 'פלאפל', 'fried', 'fries', 'chips', 'schnitzel', 'falafel', 'tempura', 'nuggets', 'ביסלי', 'בורקס'],
-  dairy: ['חלב', 'גבינה', 'גבינת', 'יוגורט', 'שמנת', 'חמאה', 'קוטג', 'לבנה', 'מעדן', 'גלידה', 'שוקו', 'milk', 'cheese', 'yogurt', 'yoghurt', 'cream', 'butter', 'cottage', 'labane', 'ice cream', 'milkshake', 'latte', 'cappuccino', 'קפוצינו'],
   gluten: ['לחם', 'לחמניה', 'פיתה', 'פסטה', 'ספגטי', 'עוגה', 'עוגיות', 'עוגיה', 'בורקס', 'בצק', 'חיטה', 'שעורה', 'שיפון', 'קרקר', 'פתיתים', 'קוסקוס', 'בייגלה', 'ביסלי', 'פיצה', 'שניצל', 'bread', 'bun', 'pita', 'pasta', 'spaghetti', 'cake', 'cookie', 'cookies', 'wheat', 'barley', 'rye', 'cracker', 'couscous', 'pretzel', 'pizza', 'wafer', 'beer', 'בירה'],
   spicy: ['חריף', 'חריפה', 'צילי', 'חריסה', 'סחוג', 'spicy', 'chili', 'chilli', 'harissa', 'hot sauce', 'jalapeno'],
   alcohol: ['בירה', 'יין', 'וודקה', 'ערק', 'ויסקי', 'beer', 'wine', 'vodka', 'arak', 'whisky', 'liqueur'],
   caffeine: ['קפה', 'קולה', 'אספרסו', 'משקה אנרגיה', 'תה', 'coffee', 'cola', 'espresso', 'energy drink', 'tea', 'cappuccino', 'קפוצינו', 'red bull'],
-  redmeat: ['בקר', 'כבש', 'טלה', 'סטייק', 'המבורגר', 'קבב', 'אנטריקוט', 'beef', 'lamb', 'steak', 'hamburger', 'kebab', 'veal'],
 };
 
 export function autoTags(p: Pick<FoodProduct, 'name' | 'nameAlt' | 'fat' | 'sugars' | 'fiber'>, drink = false): string[] {
@@ -207,6 +206,10 @@ export function autoTags(p: Pick<FoodProduct, 'name' | 'nameAlt' | 'fat' | 'suga
     if (words.some((w) => text.includes(` ${norm(w)}`) || text.includes(`${norm(w)} `))) out.push(tag);
   }
   void no;
+  // Dairy and red meat by whole words ("חלבון" is protein, "סטייק טונה" is fish): foodWords.ts.
+  const name = `${p.name} ${p.nameAlt ?? ''}`;
+  if (nameKind(p.name, p.nameAlt ?? '') === 'dairy') out.push('dairy');
+  if (redMeatName(name)) out.push('redmeat');
   if ((p.fat ?? 0) > 17.5) out.push('fatty');
   if ((p.sugars ?? 0) >= (drink ? 5 : 22.5) && (drink || (p.sugars ?? 0) > 22.5)) out.push('sugar');
   if ((p.fiber ?? 0) >= 6) out.push('fiber');

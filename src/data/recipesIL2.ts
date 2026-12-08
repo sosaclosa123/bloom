@@ -5,7 +5,7 @@ import { R } from './recipeKit';
 
 export const RECIPES_IL2: Recipe[] = [
   // ---------------------------------------------------------------- chicken & turkey
-  R('pargiot-silan', 'פרגיות בסילאן ושומשום', 'Chicken thighs with silan & sesame', { meal: ['lunch', 'dinner'], cuisine: 'israeli', method: 'bake', time: 45, level: 1, servings: 4, art: 'chicken' },
+  R('pargiot-silan', 'פרגיות בסילאן ושומשום', 'Chicken thighs with silan & sesame', { meal: ['lunch', 'dinner'], cuisine: 'israeli', method: 'bake', time: 60, level: 1, servings: 4, art: 'chicken' },
     [['chicken-thigh', 700], ['silan', 42], ['soy-sauce', 30], ['garlic', 10], ['olive-oil', 14], ['sesame', 10], ['spring-onion', 30], ['rice', 240]],
     [
       ['ערבבו סילאן, סויה, שום ושמן, והשרו בהם את הפרגיות.', 'Mix the silan, soy, garlic and oil, and coat the thighs.', 10],
@@ -90,7 +90,7 @@ export const RECIPES_IL2: Recipe[] = [
       ['הוציאו את העוף, פרקו לנתחים והחזירו עם קישוא ותפוח אדמה בקוביות.', 'Take out the chicken, pull it into pieces and return it with the zucchini and potato, cubed.', 15],
       ['הוסיפו פתיתים, מלח ופלפל ובשלו עוד. פזרו שמיר.', 'Add the ptitim, salt and pepper and cook a little more. Scatter dill.', 10],
     ]),
-  R('kneidlach-soup', 'מרק עוף עם קניידלך', 'Chicken soup with kneidlach', { meal: ['lunch', 'dinner'], cuisine: 'home', method: 'stew', time: 110, level: 2, servings: 6, art: 'soup', tags: ['soup'] },
+  R('kneidlach-soup', 'מרק עוף עם קניידלך', 'Chicken soup with kneidlach', { meal: ['lunch', 'dinner'], cuisine: 'home', method: 'stew', time: 130, level: 2, servings: 6, art: 'soup', tags: ['soup'] },
     [['chicken-thigh', 700], ['onion', 150], ['carrot', 280], ['celery', 120], ['parsley', 15], ['dill', 15], ['salt', 10], ['matza-flour', 120], ['egg', 110], ['canola-oil', 14], ['pepper', 1]],
     [
       ['בשלו עוף, בצל, גזר וסלרי ב-2.5 ליטר מים, הסירו קצף ובשלו על אש נמוכה.', 'Simmer the chicken, onion, carrots and celery in 2.5 litres of water, skimming.', 70],
@@ -200,7 +200,7 @@ export const RECIPES_IL2: Recipe[] = [
       ['מלאו את הדג בלימון, שום ועשבים, הניחו מעל, מרחו שמן ומלח.', 'Fill the fish with lemon, garlic and herbs, lay it on top, rub with oil and salt.'],
       ['אפו עד שהבשר מתפרק בקלות.', 'Bake until the flesh flakes easily.', 22],
     ]),
-  R('grilled-mullet', 'בורי על הגריל', 'Grilled mullet', { meal: ['dinner'], cuisine: 'israeli', method: 'grill', time: 30, level: 2, servings: 2, art: 'fish' },
+  R('grilled-mullet', 'בורי על הגריל', 'Grilled mullet', { meal: ['dinner'], cuisine: 'israeli', method: 'grill', time: 35, level: 2, servings: 2, art: 'fish' },
     [['mullet', 500], ['lemon', 100], ['olive-oil', 14], ['salt', 4], ['garlic', 5], ['potato', 360], ['parsley', 10]],
     [
       ['בשלו תפוחי אדמה קטנים עד שרכים, ערבבו עם חצי מהשמן, שום ופטרוזיליה.', 'Boil small potatoes until tender; toss with half the oil, garlic and parsley.', 20],
@@ -221,7 +221,7 @@ export const RECIPES_IL2: Recipe[] = [
       ['טגנו שאר בצל ושום, הוסיפו עגבניות, פפריקה, צ׳ילי, מלח וכוס מים.', 'Fry the rest of the onion and garlic; add the tomatoes, paprika, chili, salt and a cup of water.', 8],
       ['הכניסו קציצות, כסו ובשלו בעדינות. אורז לצד.', 'Add the balls, cover and simmer gently. Rice on the side.', 25],
     ]),
-  R('fish-parcels', 'דג וירקות בנייר אפייה', 'Fish & vegetables in parchment', { meal: ['dinner'], cuisine: 'mediterranean', method: 'bake', time: 30, level: 1, servings: 2, art: 'fish' },
+  R('fish-parcels', 'דג וירקות בנייר אפייה', 'Fish & vegetables in parchment', { meal: ['dinner'], cuisine: 'mediterranean', method: 'bake', time: 45, level: 1, servings: 2, art: 'fish' },
     [['tilapia', 300], ['zucchini', 200], ['red-pepper', 160], ['tomato', 120], ['olives', 30], ['lemon', 50], ['olive-oil', 14], ['oregano', 1], ['salt', 3], ['potato', 360]],
     [
       ['בשלו תפוחי אדמה. חתכו ירקות לרצועות דקות.', 'Boil the potatoes. Cut the vegetables into thin strips.', 20],
@@ -307,7 +307,7 @@ export const RECIPES_IL2: Recipe[] = [
       ['הוסיפו סלק מגורד, כרוב פרוס, תפוחי אדמה, 2 ליטר מים ומלח ובשלו.', 'Add the grated beets, sliced cabbage, potatoes, 2 litres of water and the salt and simmer.', 40],
       ['תבלו בלימון וסוכר, ופזרו שמיר.', 'Season with lemon and sugar; scatter dill.'],
     ]),
-  R('okra-tomato', 'במיה ברוטב עגבניות', 'Okra in tomato sauce', { meal: ['lunch', 'dinner'], cuisine: 'middle-eastern', method: 'stew', time: 40, level: 1, servings: 4, art: 'pot' },
+  R('okra-tomato', 'במיה ברוטב עגבניות', 'Okra in tomato sauce', { meal: ['lunch', 'dinner'], cuisine: 'middle-eastern', method: 'stew', time: 50, level: 1, servings: 4, art: 'pot' },
     [['okra', 600], ['onion', 150], ['garlic', 15], ['olive-oil', 18], ['crushed-tomatoes', 400], ['lemon-juice', 20], ['cilantro', 15], ['salt', 5], ['rice', 240]],
     [
       ['טגנו בצל ושום בשמן.', 'Fry the onion and garlic in the oil.', 5],

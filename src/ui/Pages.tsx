@@ -64,7 +64,7 @@ interface UpcomingProps {
 }
 
 export { repeatLabel } from '../shared/schedule';
-import { repeatLabel } from '../shared/schedule';
+import { countdownTarget, repeatLabel } from '../shared/schedule';
 
 /** How many days ahead "Coming up" looks. */
 const COMING_DAYS = 30;
@@ -271,14 +271,6 @@ export function UpcomingPage({ onOpenDay, onOpenEvent, onOpenReminder }: Upcomin
 
 // ------------------------------------------------------------------ countdowns
 
-/** Next date a countdown points at (yearly ones roll over). */
-export function countdownTarget(c: Countdown, today: Date): Date {
-  const d = parseISODate(c.date);
-  if (!c.yearly) return d;
-  let next = new Date(today.getFullYear(), d.getMonth(), d.getDate());
-  if (next < today) next = new Date(today.getFullYear() + 1, d.getMonth(), d.getDate());
-  return next;
-}
 
 export function CountdownsPage({ onEdit }: { onEdit: (c: Countdown | null) => void }) {
   const { t, locale } = useBloom();

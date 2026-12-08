@@ -9477,6 +9477,19 @@ button.hl-pill:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Five boxes in one row are too narrow for "פחמימות" with large text on a
+   small phone: two even rows there (3 + 2 wider ones). */
+@media (max-width: 380px) {
+  :root[data-font-size='large'] .kt-nut:not(.six) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  :root[data-font-size='large'] .kt-nut:not(.six) span {
+    grid-column: span 2;
+  }
+  :root[data-font-size='large'] .kt-nut:not(.six) span:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
 .kt-per {
   margin: 4px 0 0;
   text-align: center;

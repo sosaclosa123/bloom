@@ -12,15 +12,15 @@ type AlertData = Pick<Snapshot, 'events' | 'reminders'> & Partial<Pick<Snapshot,
 /** All alerts whose fire time is in (from, to]. */
 export function alertsDueBetween(data: AlertData, from: number, to: number): FiredAlert[] {
   const out: FiredAlert[] = [];
-  const maxLead = 7 * 24 * 60; // reminders up to a week ahead of an event
 
   for (const ev of data.events) {
     if (ev.deletedAt || ev.remindBefore.length === 0) continue;
-    // Look at occurrences that start in (from, to + maxLead].
-    const occs = occurrencesBetween(ev.start, ev.repeat, new Date(from), new Date(to + maxLead * 60000 + 1), 0, ev.repeatEvery);
-    for (const occ of occs) {
-      for (const mins of ev.remindBefore) {
-        const due = occ.getTime() - mins * 60000;
+    for (const mins of ev.remindBefore) {
+      // Each "N before" looks at the occurrences N later than the window, so
+      // a reminder weeks or months ahead fires too (it used to stop at 7 days).
+      const lead = mins * 60000;
+      for (const occ of occurrencesBetween(ev.start, ev.repeat, new Date(from + lead), new Date(to + lead + 1), 0, ev.repeatEvery)) {
+        const due = occ.getTime() - lead;
         if (due > from && due <= to) {
           out.push({
             key: `${ev.id}@${toLocalDateTime(occ)}#${mins}`,

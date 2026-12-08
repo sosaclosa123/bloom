@@ -399,18 +399,19 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   the session scratchpad were approved).** Owner rule for this job: every
   change must be logical, true to real life, fact-checked; check-in pause
   every ~15-20 min; release only when the owner says. Order + checklist:
-  - [ ] 1 Bugs: PC reminders > 7 days before never fire (alerts.ts maxLead
-        7 d; picker offers weeks/months); yearly countdown on 29 Feb (page
-        says 1 Mar, calendar 28 Feb -> 28 Feb both); Kitchen ALLERGIES miss
-        new ingredients (pistachio, cashew, halva, sour-cream, ricotta, dark
-        chocolate, bass, mullet, ptitim, semolina, phyllo, puff pastry, matza
-        flour, challah (gluten+egg), pita-white, soy sauce = wheat; swap
-        pita-ww -> pita-white still gluten); 13 recipes' time < their step
-        timers; shopping list skips "staples" (herbs, butter, sauces, broth:
-        only oil/salt/spices/onion/garlic should count as at home);
-        `foodKosher` by name (fish patties / veggie schnitzel = meat, plant
-        cream = dairy, rice pudding = parve: wrong); phone HE nutrition grid
-        breaks "פחמימות".
+  - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
+        window per reminder, test); yearly countdown 29 Feb = same day as the
+        calendar (`countdownTarget` in schedule.ts, test); ALLERGIES complete
+        (test: every allergen ingredient listed, suggest() never shows one);
+        recipe time >= its step timers (test); shopping: only real basics
+        count as at home (`isStaple`); meat / dairy / parve by WHOLE words in
+        `src/shared/foodWords.ts` (prefix letters ב ו ה ש מ, not ל "for" / כ
+        "like"; lookalikes taken out: "קציצות דגים", "בטעם עוף", "סירופ כבד",
+        "חלב סויה", "גבינת כבשים"; MoH groups first, 26 fish = parve,
+        81101 butter only) - also feeds the automatic dairy / red-meat food
+        tags ("חלבון" is not milk); checked on all 5,800 built-in names,
+        tests foodWords.test.ts; phone HE nutrition boxes: 2 rows on small
+        phones with large text (QA `qa/run.sh kt-nut-words.cjs`).
   - [ ] 2 Wrong texts: Settings > Health "this computer only" (follows the
         account); backup intro + Account privacy mention the removed journal
         (backup = everything incl. Health + Wallet); health question hints

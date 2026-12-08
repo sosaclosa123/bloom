@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { translate } from '../i18n/strings';
 import { newMeta } from './db';
 import type { CalendarEvent, Countdown } from './types';
-import { countdownsOn, repeatLabel } from './schedule';
+import { countdownTarget, countdownsOn, repeatLabel } from './schedule';
 
 const cd = (p: Partial<Countdown>): Countdown => ({ ...newMeta(), title: 'x', date: '2026-12-01', emoji: '🎂', yearly: false, ...p });
 
@@ -20,6 +20,16 @@ describe('countdowns on the calendar', () => {
     expect(countdownsOn([leap], '2026-02-28')).toEqual([leap]);
     expect(countdownsOn([leap], '2028-02-29')).toEqual([leap]);
     expect(countdownsOn([leap], '2028-02-28')).toEqual([]);
+  });
+  it('the Countdowns page counts to the same day as the calendar (29 Feb -> 28 Feb)', () => {
+    const leap = cd({ date: '2024-02-29', yearly: true });
+    const day = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    expect(day(countdownTarget(leap, new Date(2026, 0, 10)))).toBe('2026-2-28');
+    expect(day(countdownTarget(leap, new Date(2027, 2, 1)))).toBe('2028-2-29');
+    expect(day(countdownTarget(leap, new Date(2026, 1, 28)))).toBe('2026-2-28');
+    const bday = cd({ date: '1999-03-05', yearly: true });
+    expect(day(countdownTarget(bday, new Date(2026, 2, 6)))).toBe('2027-3-5');
+    expect(day(countdownTarget(cd({ date: '2026-12-01' }), new Date(2026, 0, 1)))).toBe('2026-12-1');
   });
   it('deleted ones are hidden', () => {
     expect(countdownsOn([cd({ deletedAt: 5 })], '2026-12-01')).toEqual([]);

@@ -91,6 +91,22 @@ describe('alerts', () => {
     );
     expect(next.map((a) => a.when)).toEqual(['2026-11-21T09:00']);
   });
+
+  it('fires reminders set weeks or months before (not only up to 7 days)', () => {
+    const e = ev({ start: '2027-01-20T14:00', end: '2027-01-20T15:00', remindBefore: [1440, 8 * 1440, 2 * 10080, 43200] });
+    const fireAt = (mins: number) => {
+      const due = parseLocal('2027-01-20T14:00').getTime() - mins * 60000;
+      return alertsDueBetween({ events: [e], reminders: [] }, due - 60000, due).map((a) => a.minutesBefore);
+    };
+    expect(fireAt(1440)).toEqual([1440]);
+    expect(fireAt(8 * 1440)).toEqual([8 * 1440]);
+    expect(fireAt(2 * 10080)).toEqual([2 * 10080]);
+    expect(fireAt(43200)).toEqual([43200]);
+    // A yearly birthday: "2 weeks before" fires every year.
+    const b = ev({ start: '2026-12-10T00:00', end: '2026-12-10T23:59', allDay: true, repeat: 'yearly', remindBefore: [2 * 10080] });
+    const due = parseLocal('2027-12-10T00:00').getTime() - 2 * 10080 * 60000;
+    expect(alertsDueBetween({ events: [b], reminders: [] }, due - 60000, due).map((a) => a.when)).toEqual(['2027-12-10T00:00']);
+  });
 });
 
 describe('db', () => {
