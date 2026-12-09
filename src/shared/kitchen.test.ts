@@ -360,3 +360,100 @@ describe('Recipe window (my version of a dish)', () => {
     expect(recipeFood(DB, sch, INGREDIENT, 1, new Date('2026-12-09T19:00:00'), 'x').meal).toBe('dinner');
   });
 });
+
+import { dayPlan, kosherPairOK, mealsEaten, pickIdea } from './kitchen';
+
+describe('Whole-day ideas (owner, demo F)', () => {
+  it('the picked meals still ahead, each sized by its part of what is left', () => {
+    const p = dayPlan(at('08:00'), ['breakfast', 'lunch', 'dinner'], new Set());
+    expect(p.tomorrow).toBe(false);
+    expect(p.meals.map((m) => [m.meal, m.share])).toEqual([['breakfast', 0.25], ['lunch', 0.4], ['dinner', 0.35]]);
+    // Only dinner picked: still dinner-sized (breakfast and lunch are still ahead), at its usual hour.
+    const dn = dayPlan(at('08:00'), ['dinner'], new Set());
+    expect(dn.meals.map((m) => m.meal)).toEqual(['dinner']);
+    expect(dn.meals[0].share).toBeCloseTo(0.35);
+    expect(dn.meals[0].at.getTime()).toBe(at('19:00').getTime());
+    // Breakfast eaten: lunch and dinner share what's left.
+    const after = dayPlan(at('10:00'), ['breakfast', 'lunch', 'dinner'], new Set(['breakfast']));
+    expect(after.meals.map((m) => m.meal)).toEqual(['lunch', 'dinner']);
+    expect(after.meals[0].share).toBeCloseTo(0.4 / 0.75);
+    expect(after.meals[1].share).toBeCloseTo(0.35 / 0.75);
+    // Breakfast time is over at 11:00, eaten or not.
+    expect(dayPlan(at('12:00'), ['breakfast', 'dinner'], new Set()).meals.map((m) => m.meal)).toEqual(['dinner']);
+    // A meal whose usual hour has passed is eaten about now.
+    expect(dayPlan(at('14:30'), ['lunch'], new Set()).meals[0].at.getTime()).toBe(at('14:30').getTime());
+  });
+  it('no picked meal left today -> tomorrow (a whole day)', () => {
+    const p = dayPlan(at('22:30'), ['breakfast', 'dinner'], new Set());
+    expect(p.tomorrow).toBe(true);
+    expect(p.meals.map((m) => [m.meal, m.share])).toEqual([['breakfast', 0.25], ['dinner', 0.35]]);
+    expect(p.meals[0].at.getTime()).toBe(new Date('2026-11-28T08:00:00').getTime());
+    expect(dayPlan(at('20:00'), ['lunch'], new Set()).tomorrow).toBe(true);
+    expect(dayPlan(at('20:00'), ['dinner'], new Set(['dinner'])).tomorrow).toBe(true);
+    // After midnight it is already the new day's breakfast.
+    expect(dayPlan(at('01:00'), ['breakfast'], new Set()).tomorrow).toBe(false);
+  });
+  it('a meal is eaten only with a Meal-pill food (snacks and drinks are not a meal)', () => {
+    const f = (meal: string, label?: string, deletedAt: number | null = null) => ({ meal, label, deletedAt }) as unknown as Parameters<typeof mealsEaten>[0][number];
+    expect([...mealsEaten([f('breakfast'), f('lunch', 'snack'), f('dinner', 'drink'), f('snack')])]).toEqual(['breakfast']);
+    expect(mealsEaten([f('lunch', 'meal', 5)]).size).toBe(0);
+    expect([...mealsEaten([f('lunch', 'healthy')])]).toEqual(['lunch']); // an old Healthy pill = Meal
+  });
+  it('meat / dairy waits between the cards (either order, own waits)', () => {
+    expect(kosherPairOK({ kosher: 'meat', at: at('13:00') }, { kosher: 'dairy', at: at('19:00') })).toBe(true);
+    expect(kosherPairOK({ kosher: 'meat', at: at('08:00') }, { kosher: 'dairy', at: at('13:00') })).toBe(false);
+    expect(kosherPairOK({ kosher: 'dairy', at: at('13:00') }, { kosher: 'meat', at: at('08:00') })).toBe(false);
+    expect(kosherPairOK({ kosher: 'meat', at: at('08:00') }, { kosher: 'dairy', at: at('13:00') }, { meatWaitH: 3 })).toBe(true);
+    expect(kosherPairOK({ kosher: 'dairy', at: at('08:00') }, { kosher: 'meat', at: at('08:20') })).toBe(false);
+    expect(kosherPairOK({ kosher: 'dairy', at: at('08:00') }, { kosher: 'meat', at: at('08:20') }, { dairyWaitMin: 0 })).toBe(true);
+    expect(kosherPairOK({ kosher: 'parve', at: at('08:00') }, { kosher: 'meat', at: at('08:00') })).toBe(true);
+  });
+  it('next idea: not seen, not on another card, keeps the waits, another chicken / meat / fish', () => {
+    const list = suggest({ ...base, now: at('19:00'), today: day(), taste: taste(), slot: 'dinner', share: 0.35 });
+    const top = list[0];
+    expect(pickIdea(list, new Set(), at('19:00'), [], INGREDIENT)?.recipe.id).toBe(top.recipe.id);
+    const card = (id: string, kosher: 'meat' | 'dairy' | 'parve', hh: string, main = 'none') => ({ id, kosher, at: at(hh), main });
+    expect(pickIdea(list, new Set(), at('19:00'), [card(top.recipe.id, 'parve', '13:00')], INGREDIENT)?.recipe.id).not.toBe(top.recipe.id);
+    const seen = new Set(list.slice(0, 3).map((s) => s.recipe.id));
+    expect(seen.has(pickIdea(list, seen, at('19:00'), [], INGREDIENT)!.recipe.id)).toBe(false);
+    // Meat lunch at 16:00: no dairy dinner at 19:00 (6 h); with a 3 h wait it may be.
+    const seen2 = new Set<string>();
+    for (let i = 0; i < 25; i++) {
+      const p = pickIdea(list, seen2, at('19:00'), [card('x', 'meat', '16:00', 'meat')], INGREDIENT);
+      if (!p) break;
+      expect(p.kosher).not.toBe('dairy');
+      seen2.add(p.recipe.id);
+    }
+    expect(seen2.size).toBeGreaterThan(5);
+    // Chicken for lunch: dinner is not chicken again.
+    expect(mainProtein(pickIdea(list, new Set(), at('19:00'), [card('y', 'meat', '13:00', 'poultry')], INGREDIENT)!.recipe, INGREDIENT)).not.toBe('poultry');
+  });
+  it('a bigger part of the day = bigger dishes', () => {
+    const avg = (share: number) => {
+      const l = suggest({ ...base, now: at('12:00'), today: day(), taste: taste(), slot: 'lunch', share }).slice(0, 5);
+      return l.reduce((a, s) => a + s.serving.kcal, 0) / l.length;
+    };
+    expect(avg(0.2)).toBeLessThan(avg(0.5));
+  });
+  it('a dish must be ready in time (cooking starts now, the meal may be ~1.5 h late)', () => {
+    const lunch = (now: string, mealAt: string) =>
+      suggest({ ...base, now: at(mealAt), startAt: at(now), today: day(), taste: taste(), slot: 'lunch', share: 0.4 }).map((s) => s.recipe);
+    // 07:30, lunch at 13:00: no 12-hour hamin; everything shown is ready by 14:30.
+    const early = lunch('07:30', '13:00');
+    expect(early.some((r) => r.id === 'cholent')).toBe(false);
+    expect(early.every((r) => r.time <= 420)).toBe(true);
+    expect(early.length).toBeGreaterThan(5);
+    // 14:30, lunch now: only dishes ready by 16:00.
+    expect(lunch('14:30', '14:30').every((r) => r.time <= 90)).toBe(true);
+    // Tomorrow's lunch, planned the evening before: the overnight hamin is fine.
+    const tmr = suggest({ ...base, now: new Date('2026-11-28T13:00:00'), startAt: at('22:30'), today: day(), taste: taste(), slot: 'lunch', share: 0.4 });
+    expect(tmr.some((s) => s.recipe.id === 'cholent')).toBe(true);
+  });
+  it('any meal (Recipes window: my fridge) finds breakfasts and dinners', () => {
+    const l = suggest({ ...base, now: at('12:00'), today: day(), taste: taste(), fridge: ['egg', 'tomato', 'chicken-breast'], anyMeal: true });
+    const meals = new Set(l.flatMap((s) => s.recipe.meal));
+    expect(meals.has('breakfast')).toBe(true);
+    expect(meals.has('dinner')).toBe(true);
+    expect(l.every((s) => s.missing !== undefined)).toBe(true);
+  });
+});

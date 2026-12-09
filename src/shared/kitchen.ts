@@ -2,7 +2,7 @@
 // kosher type of a dish. Pure, tested (kitchen.test.ts).
 import type { Ingredient, Kosher } from '../data/ingredients';
 import type { Recipe } from '../data/recipes';
-import type { FoodsIL } from './food';
+import { labelOf, type FoodsIL } from './food';
 import type { Cuisine, Meal } from '../data/recipes';
 import type { HealthFood, SyncMeta } from './types';
 import { nutriScore, markOf } from './nutrition';
@@ -493,7 +493,17 @@ export interface SuggestInput {
   fridge?: string[] | null;
   /** Extra points by main protein (week plan: no same protein two days running, red meat <= 2 a week, fish >= 2). */
   mainBias?: Record<string, number>;
+  /** This meal's part of what's left of the day (whole-day ideas, `dayPlan`); else what's left is split evenly between the meals still ahead. */
+  share?: number;
+  /** Dishes for any meal (Recipes window: craving / my fridge). */
+  anyMeal?: boolean;
+  /** Real clock time cooking could start (main page). A dish that can't be ready by
+   *  the meal (`now`) + READY_SLACK_MIN is left out: no 12-hour hamin for lunch at 07:30. */
+  startAt?: Date;
 }
+
+/** A meal can be eaten a little later than its usual hour (minutes). */
+export const READY_SLACK_MIN = 90;
 
 export type Why = 'protein' | 'light' | 'fits' | 'fiber' | 'veg' | 'notFried' | 'healthy' | 'taste' | 'liked' | 'variety' | 'quick' | 'crave' | 'fridge' | 'noDairy' | 'noMeat';
 
@@ -542,8 +552,9 @@ export function suggest(x: SuggestInput): Suggestion[] {
   // (the upper per-meal amount in the same paper; the rest goes to later meals / snacks).
   const pMin = x.weightKg ? 0.4 * x.weightKg : 25;
   const pMax = x.weightKg ? 0.6 * x.weightKg : 40;
-  const perMealProtein = Math.min(pMax, Math.max(pMin, proteinLeft != null ? proteinLeft / mealsLeft : 0));
-  const kcalTarget = kcalLeft != null ? Math.max(150, kcalLeft / mealsLeft) : slot === 'snack' ? 200 : slot === 'breakfast' ? 450 : 600;
+  const part = x.share ?? 1 / mealsLeft;
+  const perMealProtein = Math.min(pMax, Math.max(pMin, proteinLeft != null ? proteinLeft * part : 0));
+  const kcalTarget = kcalLeft != null ? Math.max(150, kcalLeft * part) : slot === 'snack' ? 200 : slot === 'breakfast' ? 450 : 600;
   const proteinsToday = new Set<string>(
     today.foods
       .filter((f) => !f.deletedAt)
@@ -555,8 +566,9 @@ export function suggest(x: SuggestInput): Suggestion[] {
   );
   const out: Suggestion[] = [];
   for (const base of x.recipes) {
-    if (x.crave ? !base.crave?.includes(x.crave) : !base.meal.includes(slot)) continue;
+    if (x.crave ? !base.crave?.includes(x.crave) : !x.anyMeal && !base.meal.includes(slot)) continue;
     if (taste.rated[base.id] === -1) continue;
+    if (x.startAt && x.startAt.getTime() + base.time * 60_000 > now.getTime() + READY_SLACK_MIN * 60_000) continue;
     if (taste.maxTime && base.time > taste.maxTime) continue;
     if (taste.level && base.level > taste.level) continue;
     const sw = applySwaps(base, avoid, ing);
@@ -684,6 +696,93 @@ export function planWeek(x: Omit<SuggestInput, 'now' | 'today' | 'slot' | 'crave
     mains.push(mainOf.get(pick.recipe.id) ?? 'none');
   }
   return plan;
+}
+
+// ---------------------------------------------------------------- whole-day ideas
+
+/** Meals the Kitchen page can show ideas for; the person picks which (owner, demo F). */
+export const DAY_MEALS = ['breakfast', 'lunch', 'dinner'] as const;
+export type DayMeal = (typeof DAY_MEALS)[number];
+
+/**
+ * Each meal's part of the day's calories and protein. There is no official
+ * split: the common advice is a moderate breakfast (about 20-30%), a bigger
+ * lunch (35-40%) and dinner 25-35%, close to what adults really eat (women in
+ * one study about 25 / 37 / 39%). Dinner 35% = the week plan's dinners.
+ */
+export const MEAL_SHARE: Record<DayMeal, number> = { breakfast: 0.25, lunch: 0.4, dinner: 0.35 };
+/** The hour a meal's time is over (as in `slotFor`), and its usual hour (for the meat / dairy waits). */
+const MEAL_END: Record<DayMeal, number> = { breakfast: 11, lunch: 16, dinner: 22 };
+const MEAL_AT: Record<DayMeal, number> = { breakfast: 8, lunch: 13, dinner: 19 };
+
+/** Meals already eaten today: a food with the Meal pill logged at that meal (snacks and drinks don't count). */
+export function mealsEaten(foods: Pick<HealthFood, 'meal' | 'label' | 'snack' | 'deletedAt'>[]): Set<DayMeal> {
+  const out = new Set<DayMeal>();
+  for (const f of foods) if (!f.deletedAt && (DAY_MEALS as readonly string[]).includes(f.meal) && labelOf(f) === 'meal') out.add(f.meal as DayMeal);
+  return out;
+}
+
+export interface PlannedMeal {
+  meal: DayMeal;
+  /** This meal's part of what's left of the day (calories, protein). */
+  share: number;
+  /** About when it is eaten: its usual hour, or now when that has passed (for the meat / dairy waits). */
+  at: Date;
+}
+
+/**
+ * The picked meals still ahead today (not eaten, their time not over), each
+ * with its part of what's left of the day: `MEAL_SHARE` shared between ALL
+ * the meals still ahead, picked or not, so a dinner idea stays dinner-sized.
+ * When no picked meal is left today: tomorrow's (a whole day ahead).
+ */
+export function dayPlan(now: Date, picked: readonly DayMeal[], eaten: ReadonlySet<DayMeal>): { tomorrow: boolean; meals: PlannedMeal[] } {
+  const h = now.getHours() + now.getMinutes() / 60;
+  const usual = (m: DayMeal, d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), MEAL_AT[m]);
+  const ahead = DAY_MEALS.filter((m) => !eaten.has(m) && h < MEAL_END[m]);
+  const today = ahead.filter((m) => picked.includes(m));
+  if (today.length) {
+    const sum = ahead.reduce((a, m) => a + MEAL_SHARE[m], 0);
+    return { tomorrow: false, meals: today.map((m) => ({ meal: m, share: MEAL_SHARE[m] / sum, at: new Date(Math.max(now.getTime(), usual(m, now).getTime())) })) };
+  }
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return { tomorrow: true, meals: DAY_MEALS.filter((m) => picked.includes(m)).map((m) => ({ meal: m, share: MEAL_SHARE[m], at: usual(m, next) })) };
+}
+
+/** Two dishes eaten at these times keep the waits between meat and dairy (the person's own waits, as in `kosherClock`). */
+export function kosherPairOK(a: { kosher: Kosher; at: Date }, b: { kosher: Kosher; at: Date }, waits?: { meatWaitH?: number | null; dairyWaitMin?: number | null }): boolean {
+  const [x, y] = a.at.getTime() <= b.at.getTime() ? [a, b] : [b, a];
+  const gap = (y.at.getTime() - x.at.getTime()) / 60_000;
+  if (x.kosher === 'meat' && y.kosher === 'dairy') return gap >= (waits?.meatWaitH ?? MEAT_WAIT_MIN / 60) * 60;
+  if (x.kosher === 'dairy' && y.kosher === 'meat') return gap > 0 && gap >= (waits?.dairyWaitMin ?? DAIRY_WAIT_MIN);
+  return true;
+}
+
+/** A dish on another meal card. */
+export interface CardDish {
+  id: string;
+  kosher: Kosher;
+  at: Date;
+  main: string;
+}
+
+/**
+ * The next idea for one meal card: the best one this card hasn't shown, not
+ * on another card, keeping the meat / dairy waits with the other cards'
+ * dishes; a different chicken / meat / fish than the other cards when there
+ * is one ("no same protein twice a day").
+ */
+export function pickIdea(
+  list: Suggestion[],
+  seen: ReadonlySet<string>,
+  at: Date,
+  others: CardDish[],
+  ing: Map<string, Ingredient>,
+  waits?: { meatWaitH?: number | null; dairyWaitMin?: number | null },
+): Suggestion | null {
+  const ok = list.filter((s) => !seen.has(s.recipe.id) && others.every((o) => o.id !== s.recipe.id && kosherPairOK({ kosher: s.kosher, at }, o, waits)));
+  const used = new Set<string>(others.map((o) => o.main).filter((m) => m === 'poultry' || m === 'meat' || m === 'fish'));
+  return ok.find((s) => !used.has(mainProtein(s.recipe, ing))) ?? ok[0] ?? null;
 }
 
 /** Amounts for `meals` portions (batch cooking / cooking for two). */

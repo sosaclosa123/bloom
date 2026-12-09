@@ -11082,3 +11082,187 @@ button.cl-main:hover,
   z-index: 90;
   animation: fade-in var(--dur-fast) ease-out;
 }
+
+/* Kitchen main page (owner, Dec 2026, demo F): pick the meals, one idea card
+   per meal (picture | meal · name · time, kcal, protein | ‹ ›), the total. */
+.kt-meal-pick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.kt-meal-pick .kt-chip {
+  padding: 5px 13px;
+}
+.kt-ideas {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kt-meal {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'art text nav';
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 10px 12px 14px;
+  text-align: start;
+}
+[dir='rtl'] .kt-meal {
+  padding: 12px 14px 12px 10px;
+}
+.kt-meal-art {
+  grid-area: art;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  line-height: 0;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.kt-meal-art:hover {
+  transform: scale(1.04);
+}
+.kt-meal-text {
+  grid-area: text;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.kt-meal-label {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.kt-meal-label .kt-why {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  font-size: calc(11px * var(--fs-scale, 1));
+}
+.kt-meal-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.kt-meal-name:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+.kt-meal-meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.kt-meal-nav {
+  grid-area: nav;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.kt-meal-nav .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+[dir='rtl'] .kt-meal-nav .icon {
+  transform: scaleX(-1);
+}
+.kt-meal-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 4px 0;
+}
+.kt-meal-empty .kt-taste-on {
+  justify-content: center;
+  margin: 0;
+}
+/* Narrow card (phone): the arrows go under the text, next to the picture. */
+@container (max-width: 380px) {
+  .kt-meal {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'art text' 'art nav';
+    padding: 10px 12px;
+    gap: 2px 10px;
+  }
+  [dir='rtl'] .kt-meal {
+    padding: 10px 12px;
+  }
+  .kt-meal-nav {
+    justify-self: end;
+  }
+  .kt-meal-art svg {
+    width: 52px;
+    height: 52px;
+  }
+}
+.kt-total {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-align: center;
+}
+.kt-total b {
+  color: var(--text);
+  font-weight: 600;
+}
+.kt-total-fit {
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-size: var(--fs-xs);
+}
+.kt-total-fit.ok {
+  background: color-mix(in srgb, var(--bal-good) 14%, transparent);
+  color: var(--bal-good);
+}
+.kt-total-fit.over {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+.kt-center > .kt-kosher {
+  align-self: center;
+  margin: 0;
+}
+/* Recipes window: "I'm craving… · My fridge" (moved here from the main page). */
+.kt-modes {
+  justify-content: flex-start;
+  margin: 8px 0 0;
+}
+.kt-modes button.on {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+.kt-mode-on .kt-kosher {
+  margin: 0;
+}

@@ -569,8 +569,24 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             switch (recipes that use a product) moves to phase 6, because it
             needs that phase's brand list. Shopping amounts round pieces UP
             (`amountLabel(..., buy)`) and wrap on small phones.
-        NEXT: 5e whole-day main page, 5f a picture per dish (201), 5g QA +
-        docs.
+        [x] 5e whole-day main page (demo F): meal chips Breakfast / Lunch /
+            Dinner (`bloom-kt-meals`, at least one stays on), one idea card
+            per picked meal still ahead (‹ Back / Other › each; ideas kept per
+            device for the day in `bloom-kt-ideas`), "Together: X kcal · Y g
+            protein" + fits / N kcal over what's left today (2+ cards),
+            "Tell me what you like" only until Taste is set. Logic (kitchen.ts,
+            tested): `dayPlan` (meals not eaten yet and before 11 / 16 / 22;
+            none left -> tomorrow's), `MEAL_SHARE` 25 / 40 / 35 % (no official
+            split; common advice 20-30 / 35-40 / 25-35 %), `mealsEaten` (Meal
+            pill only), `pickIdea` (not seen, not on another card, meat/dairy
+            waits between the cards = `kosherPairOK`, another main protein),
+            `startAt` + `READY_SLACK_MIN` 90 (a dish must be ready by the meal
+            + 1.5 h: no 12-hour hamin for lunch at 07:30). Craving / My fridge
+            moved into the Recipes window (`.kt-modes`, `anyMeal`).
+            CSS: `.kt-ideas` (NOT `.kt-meals`: that is the recipe window's
+            meals stepper). QA: kitchen.cjs (cards, Back/Other, reload, chips),
+            phone-menus checks only the top window when windows stack.
+        NEXT: 5f a picture per dish (201), 5g QA + docs.
   - [ ] 6 Products: ⓘ = the product in the recipe + all main Israeli brands
         + Recipes search "Dishes | Products" switch (moved here from 5d)
         (~60 packaged ingredients x 3-5 brands), detailed sticker drawn from
@@ -587,13 +603,11 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   below. Ask the owner how it feels in daily use (Kitchen ideas, cook mode,
   shopping list) and how the keyboard + "Missed N" (round 4) behave on the
   real phone.
-- Kitchen idea card (owner, Nov 28, chose layout A): ‹ Back | Cook it |
-  Other › in one row (narrow card: arrows only), ⓘ in the card corner;
-  ideas already shown are kept (`hist`/`pos` in KitchenTab): Back goes to
-  the previous ones, Other goes forward through them, then new ideas.
-  "🔍 Search" link next to craving/fridge = Recipes window with the search
-  box focused; search = every word must match name, ingredient, kitchen,
-  meat/dairy/parve, meal, craving. QA: kitchen.cjs checks Back/Other/search.
+- Kitchen idea cards: now one card per meal (phase 5e, demo F, above).
+  Each card keeps the ideas it showed (`hist`/`pos` in KitchenTab): Back
+  goes to the previous ones, Other goes forward through them, then new
+  ideas. Search lives in the Recipes window (every word must match name,
+  ingredient, kitchen, meat/dairy/parve, meal, craving).
 - **Health calm redesign (owner, Nov 29; chose "A + current layout"):**
   - [x] Today: `HealthToday.tsx` = `TodayRings` (4 rings kcal / protein /
         water / meds) + `TodayList` (one list: Water row with − | "+ 150 ml"
@@ -702,7 +716,8 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
     46 g protein", buttons Cook it / Other), "Why this?" behind a small ⓘ,
     a small "I'm craving… · My fridge" link under it, and 4 small icons at
     the bottom: Recipes, Plan, Shopping, Taste. Each opens its own clean
-    page/window. Same on the phone.
+    page/window. Same on the phone. (Dec 2026, phase 5e: one idea card per
+    picked meal; craving / fridge moved into Recipes. Still minimal.)
   - **Build phases (check off; pause every ~15 min):**
     - [x] 1 Data: foods-il.json now has saturated fat + sodium (rows: ...,
           sugars, fiber, satFat, sodiumMg); `src/shared/nutrition.ts`

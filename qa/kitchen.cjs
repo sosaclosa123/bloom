@@ -1,4 +1,5 @@
-// Kitchen QA (Nov 2026): the idea card, Why, craving, fridge, Recipes, a
+// Kitchen QA (Nov 2026; whole-day page Dec 2026): meal cards (pick meals,
+// Back / Other per card, remembered), Why, Recipes (search, craving, fridge), a
 // recipe, Cook mode (timer, log to Food), Plan (fill week), Shopping, Taste;
 // PC + phone, EN/HE, light/dark. Cut text + page errors; shots in shots/kt-*.png.
 // Usage: qa/run.sh kitchen.cjs   (ONLY=pc or ONLY=phone to narrow)
@@ -24,6 +25,11 @@ const ok = (x) => !/OFFSCREEN button\.kt-chip|hl-subtabs|pill-title|settings-tab
     const p = await ctx.newPage();
     p.on('pageerror', (e) => problems.push(`${dev} ${lang}: page error ${e.message}`));
     p.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource|firebase|net::/.test(m.text()) && problems.push(`${dev} ${lang}: console ${m.text().slice(0, 160)}`));
+    // A fixed morning (07:30, time keeps running) so every meal is still ahead today.
+    const pad = (n) => String(n).padStart(2, '0');
+    const d0 = new Date();
+    const today = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
+    await p.clock.install({ time: new Date(`${today}T07:30:00`) });
     await p.goto('http://localhost:4173/' + (phone ? '?phone' : ''));
     await p.evaluate(([d, lang, theme, size]) => {
       const pad = (n) => String(n).padStart(2, '0');
@@ -34,8 +40,9 @@ const ok = (x) => !/OFFSCREEN button\.kt-chip|hl-subtabs|pill-title|settings-tab
       d = JSON.parse(JSON.stringify(d));
       d.health = [
         { ...m('pr'), kind: 'profile', age: 27, sex: 'female', heightCm: 165, weightKg: 62, activity: 'light', exerciseMin: 20, hot: 'no', fluidLimit: false, fluidLimitMl: null, glassMl: 250, ibdType: null, ibdLocation: '', ibdMeds: '', ostomy: null, typicalStools: null, triggerFoods: '', done: true, completed: true, qVersion: 2, goal: 'lose', pace: 'normal' },
-        f('f1', '08:30', lang === 'he' ? 'יוגורט' : 'Yogurt', 150, 8, { tags: ['dairy'] }),
-        f('f2', '00:10', lang === 'he' ? "צ'יפס" : 'French fries', 320, 4, { tags: ['fried'] }),
+        // Snacks only so far (no meal eaten yet): a yogurt at 07:00 and late-night fries.
+        f('f1', '07:00', lang === 'he' ? 'יוגורט' : 'Yogurt', 150, 8, { tags: ['dairy'], meal: 'breakfast', label: 'snack' }),
+        f('f2', '00:10', lang === 'he' ? "צ'יפס" : 'French fries', 320, 4, { tags: ['fried'], meal: 'snack', label: 'snack' }),
       ];
       d.settings = { ...d.settings, language: lang, healthEnabled: true, theme, fontSize: size };
       localStorage.clear();
@@ -44,7 +51,7 @@ const ok = (x) => !/OFFSCREEN button\.kt-chip|hl-subtabs|pill-title|settings-tab
       localStorage.setItem('bloom-health-tab', 'kitchen');
     }, [SAMPLE, lang, theme, size]);
     await p.reload();
-    await p.waitForSelector('.kt-idea', { timeout: 8000 });
+    await p.waitForSelector('.kt-meal', { timeout: 8000 });
     await p.waitForTimeout(600);
     const tag = `${dev}-${lang}-${theme}-${size}`;
     console.log('run', tag);
@@ -58,52 +65,91 @@ const ok = (x) => !/OFFSCREEN button\.kt-chip|hl-subtabs|pill-title|settings-tab
       await p.keyboard.press('Escape');
       await p.waitForTimeout(300);
     };
-    const name1 = await p.locator('.kt-name').textContent();
+    // Whole day (owner, demo F): one card per picked meal, different dishes, the total.
+    const cards = p.locator('.kt-ideas .kt-meal');
+    const names = () => p.locator('.kt-meal-name').allTextContents();
+    if ((await cards.count()) !== 3) problems.push(`${tag}: ${await cards.count()} meal cards at 07:30 (want 3)`);
+    const n3 = await names();
+    if (new Set(n3).size !== n3.length) problems.push(`${tag}: the same dish on two cards: ${n3.join(' | ')}`);
+    if (!(await p.locator('.kt-total .kt-total-fit').count())) problems.push(`${tag}: no "Together … fits / over" line`);
     await shot('main');
-    await p.locator('.kt-why').click();
+    await p.locator('.kt-meal .kt-why').first().click();
+    await p.waitForSelector('.kt-float.kt-why-pop');
     await shot('why');
     await esc();
-    if (!(await p.locator('.kt-back').isDisabled())) problems.push(`${tag}: Back should be off on the first idea`);
-    await p.locator('.kt-other').click();
-    const name2 = await p.locator('.kt-name').textContent();
+    if (await p.locator('.kt-float.kt-why-pop').count()) problems.push(`${tag}: Escape did not close "Why this?"`);
+    // ‹ Back / Other › on the dinner card.
+    const dinner = p.locator('.kt-meal[data-meal="dinner"]');
+    const dn = () => dinner.locator('.kt-meal-name').textContent();
+    const name1 = await dn();
+    if (!(await dinner.locator('.kt-back').isDisabled())) problems.push(`${tag}: Back should be off on the first idea`);
+    await dinner.locator('.kt-other').click();
+    const name2 = await dn();
     if (name1 === name2) problems.push(`${tag}: "Other" did not change the idea`);
-    await p.locator('.kt-other').click();
-    const name3 = await p.locator('.kt-name').textContent();
+    await dinner.locator('.kt-other').click();
+    const name3 = await dn();
     await shot('other');
-    await p.locator('.kt-back').click();
-    if ((await p.locator('.kt-name').textContent()) !== name2) problems.push(`${tag}: Back did not return to the previous idea`);
-    await p.locator('.kt-back').click();
-    if ((await p.locator('.kt-name').textContent()) !== name1) problems.push(`${tag}: Back twice did not return to the first idea`);
-    await p.locator('.kt-other').click();
-    await p.locator('.kt-other').click();
-    if ((await p.locator('.kt-name').textContent()) !== name3) problems.push(`${tag}: Other after Back should go forward through the same ideas`);
-    // Search the whole database: two words (ingredient + kosher type).
-    await p.locator('.kt-search-link').click();
-    await p.keyboard.type(lang === 'he' ? 'סלמון פרווה' : 'salmon parve');
+    await dinner.locator('.kt-back').click();
+    if ((await dn()) !== name2) problems.push(`${tag}: Back did not return to the previous idea`);
+    await dinner.locator('.kt-back').click();
+    if ((await dn()) !== name1) problems.push(`${tag}: Back twice did not return to the first idea`);
+    await dinner.locator('.kt-other').click();
+    await dinner.locator('.kt-other').click();
+    if ((await dn()) !== name3) problems.push(`${tag}: Other after Back should go forward through the same ideas`);
+    const nOther = await names();
+    if (new Set(nOther).size !== nOther.length) problems.push(`${tag}: Other gave a dish already on another card: ${nOther.join(' | ')}`);
+    // The ideas stay after a reload (remembered on this device for today).
+    await p.reload();
+    await p.waitForSelector('.kt-meal');
+    await p.waitForTimeout(400);
+    if ((await names()).join('|') !== nOther.join('|')) problems.push(`${tag}: ideas changed after a reload: ${nOther.join(' | ')} -> ${(await names()).join(' | ')}`);
+    // Pick meals: Lunch off -> 2 cards; Breakfast off -> dinner only (no total); the last one stays on.
+    const chip = (m) => p.locator(`.kt-meal-pick [data-meal="${m}"]`);
+    await chip('lunch').click();
+    if ((await cards.count()) !== 2) problems.push(`${tag}: Lunch off -> ${await cards.count()} cards`);
+    await chip('breakfast').click();
+    if ((await cards.count()) !== 1 || (await p.locator('.kt-total').count())) problems.push(`${tag}: dinner only -> ${await cards.count()} cards, total line ${await p.locator('.kt-total').count()}`);
+    if ((await dn()) !== name3) problems.push(`${tag}: the dinner idea changed when other meals were switched off`);
+    await chip('dinner').click();
+    if ((await cards.count()) !== 1) problems.push(`${tag}: the last meal could be switched off`);
+    const savedMeals = await p.evaluate(() => localStorage.getItem('bloom-kt-meals'));
+    if (savedMeals !== 'dinner') problems.push(`${tag}: picked meals not remembered: "${savedMeals}"`);
+    await shot('dinner-only');
+    await chip('breakfast').click();
+    await chip('lunch').click();
+    // Recipes: search the whole database (two words: ingredient + kosher type).
+    await p.locator('.kt-tools button').nth(0).click();
+    await p.locator('.kt-recipes .kt-search input').fill(lang === 'he' ? 'סלמון פרווה' : 'salmon parve');
     await shot('search');
     const found = await p.locator('.kt-recipes .kt-found-row').count();
     if (found < 2) problems.push(`${tag}: search "salmon parve" found ${found}`);
-    await esc();
-    // Craving schnitzel (fries already today) -> the baked one.
-    await p.locator('.kt-links button').first().click();
+    await p.locator('.kt-recipes .kt-search input').fill('');
+    // Craving schnitzel (fries already today) -> the oven one first (now inside Recipes).
+    await p.locator('.kt-modes button').first().click();
+    await p.waitForSelector('.kt-crave');
     await shot('crave');
-    await p.locator('.kt-win .kt-chip').first().click();
+    await p.locator('.kt-crave .kt-chip').first().click();
     await p.waitForTimeout(300);
-    const cr = await p.locator('.kt-name').textContent();
-    if (!/oven|בתנור/i.test(cr)) problems.push(`${tag}: craving schnitzel gave "${cr}"`);
+    const cr = await p.locator('.kt-recipes .kt-tile-name').first().textContent();
+    if (!/oven|בתנור/i.test(cr)) problems.push(`${tag}: craving schnitzel shows "${cr}" first`);
     await shot('crave-result');
-    await p.locator('.kt-x').click();
-    // Fridge.
-    await p.locator('.kt-links button').nth(1).click();
+    await p.locator('.kt-mode-on .kt-chip button').click();
+    // My fridge (inside Recipes): dishes from what's at home, each with its missing count.
+    await p.locator('.kt-modes button').nth(1).click();
     await p.locator('.kt-fridge .kt-chip').nth(0).click();
     await p.locator('.kt-fridge .kt-chip').nth(30).click();
     await shot('fridge');
     await p.locator('.kt-fridge .modal-foot .btn-primary').click();
     await p.waitForTimeout(300);
+    const fr = await p.locator('.kt-recipes .kt-tile').count();
+    if (fr < 1 || fr >= 190) problems.push(`${tag}: my fridge shows ${fr} dishes`);
+    if ((await p.locator('.kt-recipes .kt-tile-miss').count()) !== fr) problems.push(`${tag}: my fridge: a tile without its missing count`);
     await shot('fridge-result');
-    await p.locator('.kt-x').click();
-    // Recipe view + cook mode.
-    await p.locator('.kt-actions .btn-primary').click();
+    await p.locator('.kt-mode-on .kt-chip button').click();
+    if ((await p.locator('.kt-recipes .kt-tile').count()) < 190) problems.push(`${tag}: removing "My fridge" did not bring every dish back`);
+    await esc();
+    // Recipe view + cook mode (from an idea card).
+    await p.locator('.kt-meal-name').first().click();
     await shot('view');
     await p.locator('.kt-view .modal-foot .kt-bar-plan').click();
     await p.locator('.kt-plan-pop .kt-chip').nth(1).click();

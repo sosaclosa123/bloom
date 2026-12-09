@@ -30,10 +30,10 @@ const RUNS = [
       localStorage.setItem('bloom-health-tab', 'kitchen');
     }, [SAMPLE, lang, size]);
     await p.reload();
-    await p.waitForSelector('.kt-idea', { timeout: 8000 });
+    await p.waitForSelector('.kt-meal', { timeout: 8000 });
     const tag = `${dev}-${lang}-${size}-${w}`;
     for (let i = 0; i < 6; i++) {
-      await p.locator('.kt-actions .btn-primary').click();
+      await p.locator('.kt-meal-name').last().click();
       await p.waitForSelector('.kt-nut', { timeout: 5000 });
       await p.waitForTimeout(250);
       const r = await p.evaluate(() => {
@@ -61,7 +61,7 @@ const RUNS = [
       if (i === 0) await p.locator('.kt-nut').screenshot({ path: `shots/kt-nut-${tag}.png` });
       await p.keyboard.press('Escape');
       await p.waitForTimeout(250);
-      await p.locator('.kt-other').click();
+      await p.locator('.kt-meal .kt-other').last().click();
     }
     console.log('run', tag);
     await ctx.close();

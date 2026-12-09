@@ -12,7 +12,12 @@ async function check(p, label, problems) {
   const found = await p.evaluate((sel) => {
     const out = [];
     const vw = innerWidth, vh = innerHeight;
+    // A window opened from a window (craving / fridge over Recipes) covers the one under it on purpose.
+    const scrims = [...document.querySelectorAll('.scrim')];
+    const topScrim = scrims[scrims.length - 1];
     for (const el of document.querySelectorAll(sel)) {
+      const s = el.closest('.scrim');
+      if (s && topScrim && s !== topScrim && !s.contains(topScrim)) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || getComputedStyle(el).visibility === 'hidden') continue;
       const name = el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : el.tagName;
@@ -135,21 +140,22 @@ async function check(p, label, problems) {
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (over > 1) problems.add(L(`health tab ${i}: page wider than screen by ${over}px`));
     }
-    // Kitchen: the why pop-up and every tool window (Recipes, Plan, Shopping, Taste), craving, fridge, a recipe, cook mode.
+    // Kitchen: the why pop-up and every tool window (Recipes, Plan, Shopping, Taste), craving + fridge (in Recipes), a recipe, cook mode.
     htab = 'kitchen';
     await reset('health');
-    await p.waitForSelector('.kt-idea', { timeout: 8000 }).catch(() => problems.add(L('kitchen did not load')));
-    await tryOpen('kitchen why', p.locator('.kt-why'));
+    await p.waitForSelector('.kt-meal', { timeout: 8000 }).catch(() => problems.add(L('kitchen did not load')));
+    await tryOpen('kitchen why', p.locator('.kt-meal .kt-why'));
     for (const [i, name] of [[0, 'craving'], [1, 'fridge']]) {
       await reset('health');
-      await tryOpen(`kitchen ${name}`, p.locator('.kt-links button').nth(i));
+      await tryOpen('kitchen recipes', p.locator('.kt-tools button').nth(0));
+      await tryOpen(`kitchen ${name}`, p.locator('.kt-modes button').nth(i));
     }
     for (let i = 0; i < 4; i++) {
       await reset('health');
       await tryOpen(`kitchen tool ${i}`, p.locator('.kt-tools button').nth(i));
     }
     await reset('health');
-    await tryOpen('kitchen recipe', p.locator('.kt-actions .btn-primary'));
+    await tryOpen('kitchen recipe', p.locator('.kt-meal-name'));
     await tryOpen('kitchen cook mode', p.locator('.kt-view .modal-foot .btn-primary'));
     htab = null;
     await ctx.close();

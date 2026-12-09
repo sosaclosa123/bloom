@@ -88,7 +88,7 @@ const RUNS = [
       [SAMPLE, lang, theme, size],
     );
     await p.reload();
-    await p.waitForSelector('.kt-idea', { timeout: 10000 });
+    await p.waitForSelector('.kt-meal', { timeout: 10000 });
     let n = 0;
     const shot = (name) => p.screenshot({ path: path.join(SHOTS, `rw-${tag}-${String(++n).padStart(2, '0')}-${name}.png`) });
     const kitchen = () => p.evaluate(() => JSON.parse(localStorage.getItem('bloom-data-v1')).health.find((x) => x.kind === 'kitchen' && !x.deletedAt) ?? {});
@@ -358,14 +358,14 @@ const RUNS = [
     const both = await tiles();
     if (both > 3) bad(`Italian + Hot shows ${both} dishes`);
     await shot('taste-filtered');
-    await p.locator('.kt-taste-on .kt-chip').nth(1).locator('button').click(); // remove Hot
+    await p.locator('.kt-recipes .kt-taste-on .kt-chip').nth(1).locator('button').click(); // remove Hot
     await saved('hot removed', (k) => !k.spices?.length);
     const ital = await tiles();
     if (!(ital >= 5 && ital <= 12)) bad(`Italian only = ${ital} dishes`);
-    await p.locator('.kt-taste-on .kt-chip').nth(0).locator('button').click(); // remove Italian
+    await p.locator('.kt-recipes .kt-taste-on .kt-chip').nth(0).locator('button').click(); // remove Italian
     await saved('italian removed', (k) => !k.cuisines?.length);
     if ((await tiles()) !== total) bad('removing the taste chips did not bring every dish back');
-    if (await p.locator('.kt-taste-on').count()) bad('taste row still shown with no taste filters');
+    if (await p.locator('.kt-recipes .kt-taste-on').count()) bad('taste row still shown with no taste filters');
     await p.keyboard.press('Escape');
 
     // ---- 5b: my own Kitchen recipe shows in Food > My meals (+ Eat, opens the recipe)
