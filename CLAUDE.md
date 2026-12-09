@@ -142,6 +142,11 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   history kept). A cancelled payment shows once, dimmed with a red X and a
   "Cancelled" pill (not counted, not clickable), on the charge that no longer
   happens. Shared goals: each deposit is its own record (sync-safe).
+  **Month card** (owner, Dec 2026): "Spent so far" = purchases + charges
+  dated up to today, "Still to pay X" (own line) = the rest of this month;
+  the limit still counts both. Year card counts up to today. A goal whose
+  date passed: "Date passed · X to go" (red), no monthly amount
+  (`monthSpending(…, today)`, `goalDatePassed` in money.ts).
   Goal cards fill with banknote green, animate only when money is added.
   Layout: two columns that scroll separately (this month | year, goals,
   payments); one column on narrow windows. Money numbers use the Outfit font.
@@ -193,6 +198,8 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   ("Health is off · Turn on in Settings"). Her PC keeps both off.
 - **IBD off = every IBD part completely hidden** (IBD card, flare timeline, food
   insights, IBD tests like calprotectin, IBD profile questions, symptoms trend).
+  Food insights: a food counts for the day it was eaten and the next day
+  (owner, Dec 2026; symptoms often show up the day after).
   IBD cards use the soft pink tint + "IBD" tag.
 - Medication reminders use the normal scheduler, only where Health is on; text
   is just "Medication" unless "Show medicine names" is on; popup has "Taken".
@@ -242,11 +249,17 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   word or barcode is sent; free, no AI. OFF search is rate-limited (~10/min):
   the app shows "busy, try again" instead of failing.
 - **Food tab** (redesign, owner Nov 2026): ONE "Add food" box; the food's
-  **pill** is picked in it: Meal / Snack / Drink / Healthy / Treat / Fast food
-  (`label`; old items get one from meal/snack, `labelOf`). ONE list of the
-  day with the pill on every line (tap = change). Drink pill = ml amounts,
-  no water (water stays on Today). Time of day (breakfast/lunch/dinner) is
-  kept automatically from the clock, not asked.
+  **pill** is picked in it: **Meal / Snack / Drink only** (owner, Dec 2026;
+  healthy or not = the dot only). Old pills are read, never rewritten:
+  Healthy -> Meal + green dot, Treat -> Snack + orange dot, Fast food -> Meal
+  + orange dot (`labelOf` / `lineMark` in food.ts; also old My meals). ONE
+  list of the day with the pill on every line (tap = change). Drink pill =
+  ml amounts, no water (water stays on Today). **Drinks from Food count
+  toward water** (owner chose, EFSA counts all drinks; not alcohol): water
+  ring / total / goal / streaks / Trends = Today's water + drinks (`dayWater`,
+  `waterTotals`, `drinkMl`); the water pop-up says "Water X + drinks from
+  Food Y". Calories of drinks are counted as before. Time of day
+  (breakfast/lunch/dinner) is kept automatically from the clock, not asked.
 - **My meals** (owner): fixed meals = `recipe` health records (name, pill,
   foods + amounts). "Create meal" window: search/add foods, change amounts,
   totals (kcal, protein, grams, carbs, sugars, fat). "+ Eat" / the chips add
@@ -287,7 +300,9 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   from the start) and a "Mark taken today" button for the chosen day only
   (marks all its planned doses; click again = undo). Same `taken` records as
   the Today ticks, so both stay in sync.
-- No steps goal (owner's choice).
+- No steps goal (owner's choice). Steps badge + 7-day steps challenge use
+  7,000 steps (owner, Dec 2026; Paluch 2021 / Ding 2025: benefits level off
+  around 7-8k; 10,000 came from a 1960s pedometer ad).
 - **Calorie goal lives in the Food tab only** (owner's choice): the History
   card shows goal + protein goal (with "Change"), a dashed goal line and a
   dotted "keep weight" line on the Calories chart (protein chart: protein
@@ -336,10 +351,20 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   on; never any IBD item.
 - **Automatic backups** (Settings > Backup, desktop only): per-computer
   `backupFolder` (e.g. OneDrive); weekly (checked at start-up, every 3 h and on
-  wake) the current data file (everything, Health too) is copied there as
-  `bloom-backup-YYYY-MM-DD.json`; keeps the newest 8 of those files and never
-  touches other files; shows "Last backup" or a clear error. Logic:
-  `src/shared/backup.ts` (tested), `electron/autoBackup.ts`.
+  wake) a full backup (same file as "Save backup") is written there as
+  `bloom-backup-YYYY-MM-DD.json` (via `.tmp`, then renamed); keeps the newest 8
+  of those files and never touches other files; shows "Last backup" or a
+  clear error. Logic: `src/shared/backup.ts` (tested), `electron/autoBackup.ts`.
+- **Backup file = everything** (Dec 2026): the data + `photoFiles` (visit
+  documents, journal photos; base64, same on PC and phone) + `soundFiles`
+  (PC). PC: `backupJson` (autoBackup.ts) for Save + weekly. Phone: written
+  one file at a time (`backupPieces`, appendFile) for Save + weekly.
+  **Restore** (owner chose): `restoreBackup` (db.ts) brings back items
+  deleted since the backup with a new save time (so they come back on the
+  account too), keeps newer edits and items added later, never deletes
+  (deletions inside the backup are ignored), keeps this device's settings,
+  writes the document files back. QA: `qa/backup-electron.cjs`,
+  `qa/backup-web.cjs`, unit tests backup.test.ts + android.test.ts.
 - Health formulas live in `src/shared/health.ts` with sources in comments.
   Researched with the owner's OK; don't change without new sources:
   - **Water = drinks goal from EFSA 2010** (80% of adequate total water):
@@ -479,19 +504,26 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         what="reminder"`. Search lists + opens the first real day. Desktop
         check: `xvfb-run -a node qa/calendar3-electron.cjs` (also: reminders
         ring only on real days).
-  - [ ] 4 Health/Wallet: Food pill = Meal / Snack / Drink only, healthy =
-        the dot (old Healthy -> green, Treat / Fast food -> orange); drinks
-        from Food count toward water (not alcohol); IBD Food & symptoms =
-        same day + next day; steps challenge + badge both 7,000; Wallet
-        "Spent so far X · Still to pay Y" (limit counts both) + past-date
-        goal "Date passed · X to go"; Restore backup brings back items
-        deleted after the backup (newer edits kept, syncs); Kitchen kosher
-        wait setting in Taste (meat 1/3/6 h, dairy); "Quick" = 25 min
-        everywhere; remove dead code (quickAdd.ts, unused strings) with NO
-        visible/functional change (test it). ALSO (found in phase 2): phone
-        backups (Save + weekly) hold only the JSON, not visit documents:
-        add them like the PC (`photoFiles`) and read them back on restore;
-        then reword the backup intro's restore sentence for the new restore.
+  - [x] 4 Health/Wallet (DONE, Dec 9; rules above updated): Food pill =
+        Meal / Snack / Drink, healthy = the dot (old pills mapped at read
+        time, `labelOf` / `lineMark`); drinks from Food count toward water,
+        not alcohol (`dayWater`, `waterTotals`; ring, total, goal, streaks,
+        Trends, water nudges); IBD food insights: a food counts for the day
+        eaten + the next day (`foodInsights`, test); steps badge + challenge
+        7,000; Wallet "Spent so far" + "Still to pay" (own line), year card
+        up to today, past-date goal "Date passed · X to go"; Kitchen Taste
+        waiting times (`kt-wait`); Quick = 25 min (old 20 -> 25); Restore =
+        `restoreBackup` + document files; every backup (PC + phone, Save +
+        weekly) carries visit documents (`backupJson`, `backupPieces`);
+        backup intro reworded (EN + HE). Dead code removed: quickAdd.ts
+        (+ its test), `checkinFilled`, 125 unused texts (EN + HE; incl.
+        old pill names, journal, quick add, old tiles) after checking every
+        dynamic key (`t(\`prefix_${x}\`)` and prefixes passed as values).
+        QA passed: unit tests (258), `qa/run.sh phase4.cjs backup-web.cjs`,
+        desktop `backup-electron.cjs`. Re-run of the older checks
+        (health-redesign, kitchen, phone-wallet, texts, phone, phone-menus,
+        kitchen-electron, calendar3-electron) was running at this commit:
+        see the next commit / check before the check-in.
   - [ ] 5 Kitchen: recipe window (demo 1): Ingredients | Steps tabs, Meals
         −/+ replaces the global batch switch, tick "I have it" + "Add N to
         Shopping", sticker per ingredient, ⓘ per ingredient, ⋯ = Swap for… /
@@ -609,8 +641,11 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
     twice a day), taste profile, ratings; "Another one" button; real
     research rules (MoH guidelines, protein ~0.4 g/kg per meal, veg+fiber
     daily, limit fried, WHO sugars).
-  - Kosher only: never meat + dairy; after dairy wait 30 min, after meat
-    wait 6 h (real clock, from logged food). Parve alternatives (margarine
+  - Kosher only: never meat + dairy; waiting times from logged food (real
+    clock): Taste > "Waiting between meat and dairy" (Dec 2026): after meat
+    1 / 3 / 6 h (default 6), after dairy rinse only / 30 min / 1 h (default
+    30; tip: hard cheese often like meat) (`meatWaitH` / `dairyWaitMin`,
+    `kosherClock`). "Quick" = 25 min everywhere. Parve alternatives (margarine
     for butter, non-dairy cream…); NO vegan meat substitutes.
   - Taste profile setup (cuisines e.g. Middle Eastern, spice level,
     dislikes/allergies, kitchen tools, servings). "Never suggest X" button
@@ -692,7 +727,9 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
           ON by default (one-time switch `foodOnlineV2` in normalizeSnapshot).
           Barcode: back camera (facingMode environment), your own + shared
           products first (works offline), unknown barcode -> "Copy from the
-          package" saved as off:<barcode>. **OWNER MUST PASTE THE NEW RULES
+          package" saved as off:<barcode>. Dot order (Dec 2026): yours >
+          the line's own old pill (Healthy / Treat / Fast food) > users'
+          votes > automatic. **OWNER MUST PASTE THE NEW RULES
           before release (Firebase console -> Firestore -> Rules).**
     - [x] 4 Bigger offline DB: `offILProduct`/`searchOffIL`/`offILByBarcode`
           (food.ts, tested), lazy `loadFoodsOffIL`; products before MoH

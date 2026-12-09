@@ -331,8 +331,10 @@ export interface HealthFood extends SyncMeta {
   /** Healthy score (Nutri-Score 2023 grade) and Israeli red labels of the product. */
   grade?: 'a' | 'b' | 'c' | 'd' | 'e' | null;
   red?: ('sugar' | 'sodium' | 'satFat')[];
-  /** The pill on the food's line (owner, Nov 2026). Old items: from meal / snack. */
+  /** The pill on the food's line: Meal / Snack / Drink (owner, Dec 2026). Old items: from meal / snack. */
   label?: FoodLabel | null;
+  /** Your healthy mark for this one line, kept from an old Healthy / Treat / Fast food pill (see `lineMark`). */
+  mark?: 'healthy' | 'less' | null;
   /** Eaten from "My meals": the meal's foods (for 1 portion) and how many portions. */
   recipe?: { id: string; portions: number; items: RecipeItem[] } | null;
   /** Where the numbers came from: Israeli MoH database, Open Food Facts, or typed in. */
@@ -348,7 +350,13 @@ export interface HealthFood extends SyncMeta {
 }
 
 /** "My box" for a product: its weight and how many pieces were in it (asked once, remembered). */
-export type FoodLabel = 'meal' | 'snack' | 'drink' | 'healthy' | 'treat' | 'fast';
+export type FoodLabel = FoodPill | 'healthy' | 'treat' | 'fast';
+/**
+ * The pills you can pick (owner, Dec 2026): WHAT it is. How healthy it is =
+ * the dot only. 'healthy' / 'treat' / 'fast' are kept in old data and read
+ * as the dot (green / orange); see `labelOf` and `lineMark` in food.ts.
+ */
+export type FoodPill = 'meal' | 'snack' | 'drink';
 
 /** One food inside a saved meal ("My meals"), with its fixed amount. */
 export interface RecipeItem {
@@ -496,6 +504,9 @@ export interface HealthKitchen extends SyncMeta {
   out: string[];
   /** Taste setup was gone through. */
   setup: boolean;
+  /** Kosher waiting (owner, Dec 2026): hours after meat (1 / 3 / 6), minutes after dairy (0 / 30 / 60). Unset = 6 h / 30 min. */
+  meatWaitH?: 1 | 3 | 6 | null;
+  dairyWaitMin?: 0 | 30 | 60 | null;
 }
 
 /** Your own Kitchen recipe (nutrition from its ingredients). */

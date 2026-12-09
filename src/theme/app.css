@@ -3275,9 +3275,15 @@ button.chip-note:hover {
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
-.wl-limit-of {
+.wl-limit-of,
+.wl-limit-topay {
   color: var(--text-muted);
   font-weight: 600;
+}
+/* Payments still coming this month: their own line under the number. */
+.wl-limit-topay {
+  flex-basis: 100%;
+  font-size: var(--fs-sm);
 }
 .wl-bar {
   height: 10px;
@@ -3530,6 +3536,10 @@ button.chip-note:hover {
 .wl-goal-hint.done {
   color: var(--accent-text);
   font-weight: 700;
+}
+.wl-goal-hint.late {
+  color: var(--danger);
+  font-weight: 600;
 }
 .wl-goal-add {
   display: flex;
@@ -8531,15 +8541,9 @@ button.hl-pill:hover {
 .lbl-meal { --pc: #b4623e; }
 .lbl-snack { --pc: #9a6a00; }
 .lbl-drink { --pc: #3d6e98; }
-.lbl-healthy { --pc: #3f7a4e; }
-.lbl-treat { --pc: #a2446d; }
-.lbl-fast { --pc: #6b4c8e; }
 [data-theme='dark'] .lbl-meal { --pc: #f0a78a; }
 [data-theme='dark'] .lbl-snack { --pc: #e9c36a; }
 [data-theme='dark'] .lbl-drink { --pc: #9cc3e6; }
-[data-theme='dark'] .lbl-healthy { --pc: #9ed3a9; }
-[data-theme='dark'] .lbl-treat { --pc: #ee9cc0; }
-[data-theme='dark'] .lbl-fast { --pc: #c7a9ea; }
 .hl-pill-wrap {
   position: relative;
   display: inline-flex;
@@ -9423,6 +9427,26 @@ button.hl-pill:hover {
 .kt-h:first-child {
   margin-top: 0;
 }
+/* Taste: kosher waiting (label + choice per row; wraps on narrow windows) */
+.kt-wait {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+}
+.kt-wait-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.kt-wait .segmented {
+  justify-self: start;
+  max-width: 100%;
+}
+@media (max-width: 420px) {
+  .kt-wait {
+    grid-template-columns: 1fr;
+  }
+}
 .kt-search:focus-within {
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
@@ -10182,6 +10206,11 @@ button.cl-main:hover,
 }
 .cl-water-pop {
   min-width: 260px;
+}
+.cl-water-note {
+  display: block;
+  max-width: 300px;
+  line-height: 1.4;
 }
 .cl-other {
   display: flex;

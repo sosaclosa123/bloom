@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newMeta } from './db';
 import { emptyProfile, medDueOn, nextMedDate, sleepFromTimes } from './health';
-import { badges, behindPace, challengeDays, dayFacts, flareLine, foodSeries, goalPeriod, goalProgress, ibdSeries, monthSummary, nudgePlan, streak } from './healthExtras';
+import { badges, behindPace, challengeDays, dayFacts, dayWater, flareLine, foodSeries, goalPeriod, goalProgress, ibdSeries, monthSummary, nudgePlan, streak, waterTotals } from './healthExtras';
 import type { HealthChallenge, HealthGoal, HealthItem } from './types';
 
 const profile = { ...newMeta(), ...emptyProfile(), sex: 'female' as const, completed: true };
@@ -60,6 +60,19 @@ describe('mini-goals', () => {
   });
 });
 
+describe('water = water from Today + drinks from Food', () => {
+  it('counts drinks (not alcohol) toward the goal, streaks and the chart', () => {
+    const drink = (text: string, ml: number, tags: string[] = []): HealthItem => ({ ...newMeta(), kind: 'food', date: day(2), time: '10:00', meal: 'drink', label: 'drink', text, tags, ml, grams: ml });
+    const all: HealthItem[] = [profile, checkin(day(2), 1000), drink('Tea', 400), drink('Juice', 250), drink('Beer', 500, ['alcohol'])];
+    expect(dayWater(all, day(2))).toEqual({ water: 1000, drinks: 650, total: 1650 });
+    const f = dayFacts(all, day(2), false);
+    expect([f.waterMl, f.drinksMl, f.waterMet]).toEqual([1650, 650, true]);
+    expect(waterTotals(all).get(day(2))).toBe(1650);
+    // Drinks only (no water on Today) still count.
+    expect(dayWater([profile, drink('Milk', 200)], day(2)).total).toBe(200);
+  });
+});
+
 describe('7-day challenges', () => {
   it('checks automatic days from the logs and manual ticks', () => {
     const c: HealthChallenge = { ...newMeta(), kind: 'challenge', challenge: 'water', startDate: day(1), manualDays: [day(3)], stopped: false };
@@ -81,6 +94,15 @@ describe('sticker book', () => {
     expect(b.some((x) => x.family.ibd)).toBe(false); // IBD badges only when IBD is on
     expect(badges(all, day(10), true, 0).some((x) => x.family.ibd)).toBe(true);
     expect(b.length).toBeGreaterThan(90);
+  });
+  it('steps: the badge and the 7-day challenge both count 7,000 a day', () => {
+    const walk = (n: number, steps: number): HealthItem => ({ ...newMeta(), kind: 'body', date: day(n), weightKg: null, exerciseMin: null, steps });
+    const all: HealthItem[] = [profile, walk(1, 7000), walk(2, 6999)];
+    const b = badges(all, day(3), false, 0);
+    expect(b.find((x) => x.id === 'steps-1')?.earned).toBe(day(1));
+    expect(b.find((x) => x.id === 'steps-10')?.earned).toBeNull();
+    const c: HealthChallenge = { ...newMeta(), kind: 'challenge', challenge: 'steps', startDate: day(1), manualDays: [], stopped: false };
+    expect(challengeDays([...all, c], c, day(3), false).days.slice(0, 2).map((d) => d.ok)).toEqual([true, false]);
   });
 });
 

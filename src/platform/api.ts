@@ -5,7 +5,8 @@
 //    notifications, share sheet, APK updates (see android.ts)
 import { Capacitor } from '@capacitor/core';
 import { alertsDueBetween } from '../shared/alerts';
-import { COLLECTIONS, emptySnapshot, merge, newMeta, normalizeSnapshot, remove, updateSettings, upsert } from '../shared/db';
+import { backupFileNames, backupFilesIn, base64DataUrl, dataUrlBase64 } from '../shared/backup';
+import { COLLECTIONS, emptySnapshot, merge, newMeta, normalizeSnapshot, remove, restoreBackup, updateSettings, upsert } from '../shared/db';
 import type { CollectionName, Collections, FiredAlert, PhotoRef, RecordOf, Settings, Snapshot, SoundMeta } from '../shared/types';
 import { uuid } from '../shared/db';
 import type { DesktopBridge, UpdateState } from './bridge';
@@ -376,7 +377,12 @@ export function web(opts: WebOptions = {}): PlatformAPI {
     },
     photoUrl: async (p) => (await photos.get(p.fileName)) ?? '',
     exportBackup: async () => {
-      const blob = new Blob([JSON.stringify(snap, null, 1)], { type: 'application/json' });
+      const photoFiles: Record<string, string> = {};
+      for (const name of backupFileNames(snap)) {
+        const b64 = dataUrlBase64((await photos.get(name)) ?? '');
+        if (b64) photoFiles[name] = b64;
+      }
+      const blob = new Blob([JSON.stringify({ ...snap, photoFiles })], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -389,7 +395,10 @@ export function web(opts: WebOptions = {}): PlatformAPI {
       try {
         const raw = JSON.parse(await f.text());
         if (!Array.isArray(raw?.events)) return 'invalid';
-        set({ ...merge(snap, normalizeSnapshot(raw)), settings: snap.settings });
+        const files = backupFilesIn(raw, 'photoFiles');
+        await photos.put(Object.fromEntries(Object.entries(files).map(([name, b64]) => [name, base64DataUrl(name, b64)])));
+        // Brings back what was deleted since the backup; newer changes and settings stay.
+        set(restoreBackup(snap, normalizeSnapshot(raw)));
         return 'merged';
       } catch {
         return 'invalid';

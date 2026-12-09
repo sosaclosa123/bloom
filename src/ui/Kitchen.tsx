@@ -18,10 +18,12 @@ import {
   dishGrade,
   isStaple,
   kitchenAmount,
+  DAIRY_WAITS_MIN,
   kosherClock,
   kosherOf,
   kosherProblem,
   mainProtein,
+  MEAT_WAITS_H,
   plantGrams,
   planWeek,
   recipeNutrition,
@@ -40,7 +42,7 @@ import type { HealthFood, HealthKitchen, HealthMyRecipe } from '../shared/types'
 import { Button, Icon, IconButton, Modal, Segmented, Toggle } from './common';
 import { DISH_ART } from './dishArt';
 import { loadFoodsIL } from './HealthFood';
-import { NumBox, Pills, Popover, useHealth } from './healthUi';
+import { NumBox, Pills, Popover, Tip, useHealth } from './healthUi';
 import { StickerArt } from './Stickers';
 import { useBloom } from './store';
 
@@ -84,6 +86,21 @@ const DEFAULT_K: KitchenState = {
   out: [],
   setup: false,
 };
+
+/** The taste profile for the suggestion engine. "Up to 20 min" from before = 25 ("Quick" is 25 min everywhere). */
+function tasteOf(k: KitchenState): Taste {
+  return {
+    cuisines: k.cuisines as Cuisine[],
+    spice: k.spice,
+    never: k.never,
+    allergies: k.allergies,
+    rated: k.rated,
+    maxTime: k.maxTime === 20 ? 25 : k.maxTime,
+    level: k.level,
+    meatWaitH: k.meatWaitH ?? null,
+    dairyWaitMin: k.dairyWaitMin ?? null,
+  };
+}
 
 /** The one Kitchen record (newest wins) and a saver. */
 function useKitchen() {
@@ -198,7 +215,7 @@ export function KitchenTab() {
   const [why, setWhy] = useState(false);
   const mine = useMemo(() => healthOf(all, 'myrecipe').map(myToRecipe), [all]);
   const recipes = useMemo(() => (lib ? [...lib.recipes, ...mine] : []), [lib, mine]);
-  const taste: Taste = { cuisines: k.cuisines as Cuisine[], spice: k.spice, never: k.never, allergies: k.allergies, rated: k.rated, maxTime: k.maxTime, level: k.level };
+  const taste = tasteOf(k);
   const list = useMemo(
     () =>
       lib
@@ -226,7 +243,7 @@ export function KitchenTab() {
   const back = () => setPos((p) => Math.max(0, p - 1));
   const kcalLeft = day.goals ? day.goals.kcal - day.today.kcal : null;
   const slot: Slot = slotFor(now, kcalLeft);
-  const clock = kosherClock([...day.yesterday, ...day.today.foods], now);
+  const clock = kosherClock([...day.yesterday, ...day.today.foods], now, taste);
   const n = (v: number) => Math.round(v).toLocaleString(locale);
 
   if (!lib) return <div className="wallet-body kt"><p className="muted kt-loading">{t('ktLoading')}</p></div>;
@@ -1068,10 +1085,10 @@ function TasteWindow({ lib, onClose }: { lib: Lib; onClose: () => void }) {
       <IngredientSearch lib={lib} placeholder={t('ktNeverAdd')} exclude={k.never} onPick={(i) => update({ never: [...k.never, i.id] })} />
       <h3 className="kt-h">{t('ktTimeLimit')}</h3>
       <Segmented
-        value={k.maxTime ?? 0}
+        value={k.maxTime === 20 ? 25 : (k.maxTime ?? 0)}
         onChange={(v) => update({ maxTime: v || null })}
         label={t('ktTimeLimit')}
-        options={[0, 20, 40, 60].map((v) => ({ value: v, label: v ? t('ktUpTo', { n: v }) : t('ktAny') }))}
+        options={[0, 25, 40, 60].map((v) => ({ value: v, label: v ? t('ktUpTo', { n: v }) : t('ktAny') }))}
       />
       <h3 className="kt-h">{t('ktLevel')}</h3>
       <Segmented
@@ -1080,6 +1097,26 @@ function TasteWindow({ lib, onClose }: { lib: Lib; onClose: () => void }) {
         label={t('ktLevel')}
         options={[0, 1, 2].map((v) => ({ value: v, label: v ? t(v === 1 ? 'ktOnlyEasy' : 'ktUpToMedium') : t('ktAny') }))}
       />
+      {/* Kosher waiting: customs differ, so each person picks their own (owner, Dec 2026). */}
+      <h3 className="kt-h">{t('ktWaitTitle')}</h3>
+      <div className="kt-wait">
+        <span className="kt-wait-label">{t('ktWaitMeat')}</span>
+        <Segmented
+          value={k.meatWaitH ?? 6}
+          onChange={(v) => update({ meatWaitH: v })}
+          label={t('ktWaitMeat')}
+          options={MEAT_WAITS_H.map((v) => ({ value: v, label: t(v === 1 ? 'ktWaitHour' : 'ktWaitHours', { n: v }) }))}
+        />
+        <span className="kt-wait-label">
+          <Tip text={t('ktWaitDairyTip')}>{t('ktWaitDairy')}</Tip>
+        </span>
+        <Segmented
+          value={k.dairyWaitMin ?? 30}
+          onChange={(v) => update({ dairyWaitMin: v })}
+          label={t('ktWaitDairy')}
+          options={DAIRY_WAITS_MIN.map((v) => ({ value: v, label: v === 0 ? t('ktWaitRinse') : v === 60 ? t('ktWaitHour', { n: 1 }) : t('ktWaitMin', { n: v }) }))}
+        />
+      </div>
     </Modal>
   );
 }
@@ -1140,7 +1177,7 @@ function PlanWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: Reci
   const [adding, setAdding] = useState<string | null>(null);
   const days = Array.from({ length: 7 }, (_, d) => toISODate(addDays(new Date(), d)));
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const taste: Taste = { cuisines: k.cuisines as Cuisine[], spice: k.spice, never: k.never, allergies: k.allergies, rated: k.rated, maxTime: k.maxTime, level: k.level };
+  const taste = tasteOf(k);
   // Fill empty days with a varied dinner each (planWeek in kitchen.ts).
   const fill = () => update({ plan: planWeek({ recipes, ing: lib.ing, db: lib.db, goals: day.goals, weightKg: day.weightKg, taste }, days, k.plan) });
   // Old days drop off the plan.

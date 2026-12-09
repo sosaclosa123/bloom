@@ -5,13 +5,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { StringKey } from '../i18n/strings';
 import { platform } from '../platform/api';
 import { newMeta } from '../shared/db';
-import { amountUnits, offILByBarcode, searchOffIL, type FoodsOffIL, weekReport, copyFood, foodKey, healthMark, pastMeals, recentFoods, ilByCode, OLIVE_OIL, searchMine, withMine, nutrientsFor, startGrams, unitGrams, type AmountUnit, autoTags, FOOD_LABELS, forGrams, itemForGrams, itemOf, labelOf, OFF_FIELDS, parseOff, recipeFood, recipeTotals, searchIL, validBarcode, type FoodProduct, type FoodsIL } from '../shared/food';
+import { amountUnits, offILByBarcode, searchOffIL, type FoodsOffIL, weekReport, copyFood, foodKey, healthMark, pastMeals, recentFoods, ilByCode, OLIVE_OIL, searchMine, withMine, nutrientsFor, startGrams, unitGrams, type AmountUnit, autoTags, FOOD_LABELS, forGrams, itemForGrams, itemOf, labelOf, lineMark, OFF_FIELDS, parseOff, recipeFood, recipeTotals, searchIL, validBarcode, type FoodProduct, type FoodsIL } from '../shared/food';
 import { markOf } from '../shared/nutrition';
 import { publishProduct, useLibrary, voteFood } from './foodLibrary';
 import { addDays, parseISODate, toISODate } from '../shared/dates';
 import { calorieBalance, dayBalance, energyGoal, energySummary, FOOD_TAGS, foodTotals, macroGoals, healthOf, LOW_DAY_SHARE, latestWeight } from '../shared/health';
 import { foodSeries, type FoodMetric } from '../shared/healthExtras';
-import type { CalorieGoal, CaloriePace, FoodLabel, HealthFood, HealthFoodPack, HealthFoodPref, HealthMyProduct, HealthRecipe, ISODate, RecipeItem } from '../shared/types';
+import type { CalorieGoal, CaloriePace, FoodLabel, FoodPill as PillKind, HealthFood, HealthFoodPack, HealthFoodPref, HealthMyProduct, HealthRecipe, ISODate, RecipeItem } from '../shared/types';
 import { Button, Field, Icon, IconButton, Modal, Segmented } from './common';
 import { CardHead, LineChart, NumBox, Pills, Popover, requestHealthRedo, Tip, useHealth } from './healthUi';
 import { EnergyNotes } from './HealthProfile';
@@ -500,7 +500,7 @@ export function proteinText(g: number, t: ReturnType<typeof useBloom>['t'], loca
   return t('hlProtein', { n: proteinNum(g, locale) });
 }
 
-/** The colored pill on a food's line (Meal, Snack, Drink, Healthy, Treat, Fast food); tap to change it. */
+/** The colored pill on a food's line (Meal, Snack, Drink); tap to change it. */
 export function FoodPill({ food, editable = true }: { food: HealthFood; editable?: boolean }) {
   const { t, save } = useBloom();
   const [open, setOpen] = useState(false);
@@ -557,6 +557,11 @@ export function HealthDot({ food, editable = true }: { food: HealthFood; editabl
     const mine = prefs.find((p) => p.key === key);
     const base: HealthFoodPref = mine ?? { ...newMeta(), visibility: 'private', kind: 'foodpref', key, name: food.product ?? food.text };
     save('health', { ...base, healthy });
+    // A mark kept on this line (from an old Healthy / Treat / Fast food pill) gives way to the new choice.
+    if (lineMark(food) && all.some((x) => x.id === food.id)) {
+      const { mark: _m, ...line } = withLabel(food, labelOf(food));
+      save('health', line);
+    }
     // Your choice also counts once in what all Bloom users think of this food.
     void voteFood(key, base.name, mine?.healthy ?? null, healthy);
     setOpen(false);
@@ -601,14 +606,18 @@ export function HealthDot({ food, editable = true }: { food: HealthFood; editabl
   );
 }
 
-/** A food with a new pill (Drink / Snack also set what kind of eating it was). */
-function withLabel(f: HealthFood, label: FoodLabel): HealthFood {
+/**
+ * A food with a new pill (Drink / Snack also set what kind of eating it was).
+ * A healthy mark from an old Healthy / Treat / Fast food pill stays on the line.
+ */
+function withLabel(f: HealthFood, label: PillKind): HealthFood {
   const meal: HealthFood['meal'] = label === 'drink' ? 'drink' : label === 'snack' ? 'snack' : f.meal === 'drink' || f.meal === 'snack' ? mealFor(Number(f.time.slice(0, 2)) || 12) : f.meal;
-  return { ...f, label, meal, snack: label === 'snack' };
+  const mark = lineMark(f);
+  return { ...f, label, meal, snack: label === 'snack', ...(mark ? { mark } : {}) };
 }
 
-/** The 6 pills to pick from. */
-export function LabelPills({ value, onChange }: { value: FoodLabel; onChange: (l: FoodLabel) => void }) {
+/** The pills to pick from: Meal / Snack / Drink (how healthy = the dot). */
+export function LabelPills({ value, onChange }: { value: PillKind; onChange: (l: PillKind) => void }) {
   const { t } = useBloom();
   return (
     <div className="hl-pill-picks" role="radiogroup" aria-label={t('hlLblPick')}>
@@ -1011,7 +1020,7 @@ export function FoodEditor({ init, onClose }: { init: HealthFood; onClose: () =>
             <Pills
               label={t('hlPortionsN')}
               value={f.recipe.portions}
-              onChange={(v) => v && setF({ ...f, ...recipeFood({ id: f.recipe!.id, name: f.text, label: labelOf(f), items: f.recipe!.items }, v) })}
+              onChange={(v) => v && setF({ ...f, ...recipeFood({ id: f.recipe!.id, name: f.text, label: f.label ?? labelOf(f), items: f.recipe!.items }, v) })}
               options={[0.5, 1, 1.5, 2, 3].map((x) => ({ value: x, label: `×${x.toLocaleString(locale)}` }))}
             />
             <div className="field">
@@ -1109,7 +1118,7 @@ const offCache = new Map<string, FoodProduct[]>();
 export function FoodAdd({ date, isToday, onAdded, onItem, calm, tools }: { date: ISODate; isToday: boolean; onAdded?: () => void; onItem?: (i: RecipeItem) => void; calm?: boolean; tools?: ReactNode }) {
   const { t, locale, save, settings } = useBloom();
   const lang = settings.language;
-  const [label, setLabel] = useState<FoodLabel>('meal');
+  const [label, setLabel] = useState<PillKind>('meal');
   const kind: Kind = onItem ? 'meal' : label === 'drink' ? 'drink' : label === 'snack' ? 'snack' : 'meal';
   const drink = kind === 'drink';
   const [text, setText] = useState('');
@@ -1884,7 +1893,8 @@ function BarcodeModal({ onClose, onFound, onCopyLabel }: { onClose: () => void; 
 function useEatMeal(date: ISODate, isToday: boolean) {
   const { t, save, toast } = useBloom();
   return (r: HealthRecipe, portions = 1) => {
-    const kind = r.label === 'drink' ? 'drink' : r.label === 'snack' ? 'snack' : null;
+    const pill = labelOf({ label: r.label });
+    const kind = pill === 'meal' ? null : pill;
     save('health', {
       ...newMeta(),
       kind: 'food',
@@ -1913,7 +1923,7 @@ export function MyMealsChips({ date, isToday, onAdded }: { date: ISODate; isToda
         <button
           type="button"
           key={r.id}
-          className={`hl-meal-chip lbl-${r.label}`}
+          className={`hl-meal-chip lbl-${labelOf({ label: r.label })}`}
           title={`${t('hlEat')}: ${r.name}`}
           onClick={() => {
             eat(r);
@@ -2033,7 +2043,7 @@ export function MyMealsCard({ date, isToday }: { date: ISODate; isToday: boolean
           return (
             <li key={r.id}>
               <button type="button" className="hl-meals-name" title={t('hlEditMeal')} onClick={() => setEdit(r)}>
-                <span className={`hl-pill lbl-${r.label}`}>{t(`hlLbl_${r.label}` as StringKey)}</span>
+                <span className={`hl-pill lbl-${labelOf({ label: r.label })}`}>{t(`hlLbl_${labelOf({ label: r.label })}` as StringKey)}</span>
                 <span>
                   <bdi>{r.name}</bdi>
                   <small>
@@ -2161,7 +2171,7 @@ function RecipeEditor({ init, onClose }: { init?: HealthRecipe; onClose: () => v
         )}
         <div className="field">
           <span className="field-label">{t('hlLblPick')}</span>
-          <LabelPills value={label} onChange={setLabel} />
+          <LabelPills value={labelOf({ label })} onChange={setLabel} />
         </div>
       </div>
     </Modal>

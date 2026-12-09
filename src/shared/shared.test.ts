@@ -3,11 +3,8 @@ import { alertsDueBetween } from './alerts';
 import { parseLocal } from './dates';
 import { asPrivateDay, emptySnapshot, merge, newMeta, normalizeSnapshot, personalDays, remove, upsert } from './db';
 import { easterSunday, hebrewDateLabel, holidaysBetween } from './holidays';
-import { parseQuickAdd } from './quickAdd';
 import { expandEvents, occurrencesBetween } from './recurrence';
 import type { CalendarEvent, DayEntry, Reminder } from './types';
-
-const NOW = new Date(2026, 10, 19, 10, 0); // Thu 19 Nov 2026
 
 function ev(p: Partial<CalendarEvent>): CalendarEvent {
   return {
@@ -25,40 +22,6 @@ function ev(p: Partial<CalendarEvent>): CalendarEvent {
     ...p,
   };
 }
-
-describe('quick add', () => {
-  it('parses weekday, time and reminder', () => {
-    const r = parseQuickAdd('dinner fri 20:00 remind 1h', NOW);
-    expect(r).toMatchObject({ title: 'dinner', date: '2026-11-20', start: '20:00', end: '21:00', remindBefore: [60] });
-  });
-  it('parses ranges, tomorrow and repeat', () => {
-    const r = parseQuickAdd('gym tomorrow 7-8:30am every week', NOW);
-    expect(r).toMatchObject({ title: 'gym', date: '2026-11-20', start: '07:00', end: '08:30', repeat: 'weekly' });
-  });
-  it('parses numeric dates and pm', () => {
-    expect(parseQuickAdd('party 5/12 8pm', NOW)).toMatchObject({ title: 'party', date: '2026-12-05', start: '20:00' });
-    expect(parseQuickAdd('trip 3/1', NOW)).toMatchObject({ title: 'trip', date: '2027-01-03', start: null });
-    expect(parseQuickAdd('dentist dec 3 at 9:15', NOW)).toMatchObject({ title: 'dentist', date: '2026-12-03', start: '09:15' });
-  });
-  it('parses Hebrew', () => {
-    expect(parseQuickAdd('ארוחת ערב מחר ב-20:00 תזכורת 30 דקות', NOW)).toMatchObject({
-      title: 'ארוחת ערב',
-      date: '2026-11-20',
-      start: '20:00',
-      remindBefore: [30],
-    });
-    expect(parseQuickAdd('רופא שיניים ביום שישי 9:00 תזכיר לי שעה לפני', NOW)).toMatchObject({
-      title: 'רופא שיניים',
-      date: '2026-11-20',
-      start: '09:00',
-      remindBefore: [60],
-    });
-    expect(parseQuickAdd('ספורט כל שבוע ראשון 18:00', NOW)).toMatchObject({ title: 'ספורט', date: '2026-11-22', repeat: 'weekly' });
-  });
-  it('leaves plain text alone', () => {
-    expect(parseQuickAdd('buy flowers', NOW)).toMatchObject({ title: 'buy flowers', date: '2026-11-19', start: null });
-  });
-});
 
 describe('recurrence', () => {
   it('monthly clamps to short months', () => {

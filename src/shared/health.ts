@@ -4,7 +4,6 @@ import type { CalorieGoal, CaloriePace,
   HealthBathroom,
   HealthFood,
   HealthBody,
-  HealthCheckin,
   HealthIbdDay,
   HealthItem,
   HealthMed,
@@ -527,13 +526,6 @@ export function dosesOn(meds: HealthMed[], taken: HealthMedTaken[], date: ISODat
   return out.sort((a, b) => a.time.localeCompare(b.time) || a.med.name.localeCompare(b.med.name));
 }
 
-// ---------------------------------------------------------------- check-in helpers
-
-export function checkinFilled(c: HealthCheckin | undefined): number {
-  if (!c) return 0;
-  return [c.waterMl > 0, c.mood != null, c.sleepH != null, c.energy != null, c.stress != null].filter(Boolean).length;
-}
-
 // ---------------------------------------------------------------- trends & food insights
 
 /** IBD score for each date that has any IBD data. */
@@ -561,19 +553,27 @@ export interface FoodInsight {
 
 /**
  * Simple counts, no statistics: for each food tag, the average IBD score on
- * days the food was eaten vs. days it wasn't (both need at least `minDays`).
- * Only differences of at least 1.5 points are reported, biggest first.
+ * days the food "counts" vs. days it doesn't (both need at least `minDays`).
+ * A food counts for the day it was eaten AND the day after (owner, Dec 2026:
+ * the gut often reacts later, so a next-day flare would otherwise look like
+ * a good day for that food). Days count only with a score and food logged
+ * that day or the day before. Differences of at least 1.5 points are
+ * reported, biggest first.
  */
 export function foodInsights(all: HealthItem[], profile: Partial<HealthProfile> | undefined, dates: ISODate[], minDays = 3): FoodInsight[] {
   const scores = ibdScores(all, profile, dates);
-  const tagsByDate = new Map<ISODate, Set<string>>();
+  const eaten = new Map<ISODate, Set<string>>();
   for (const f of healthOf(all, 'food')) {
-    if (!scores.has(f.date)) continue;
-    const set = tagsByDate.get(f.date) ?? new Set<string>();
+    const set = eaten.get(f.date) ?? new Set<string>();
     f.tags.forEach((x) => set.add(x));
-    tagsByDate.set(f.date, set);
+    eaten.set(f.date, set);
   }
-  // Only days with both a food log and a score count.
+  const tagsByDate = new Map<ISODate, Set<string>>();
+  for (const d of scores.keys()) {
+    const prev = fromDayNum(dayNum(d) - 1);
+    if (!eaten.has(d) && !eaten.has(prev)) continue;
+    tagsByDate.set(d, new Set([...(eaten.get(d) ?? []), ...(eaten.get(prev) ?? [])]));
+  }
   const days = [...tagsByDate.keys()];
   const tags = new Set(days.flatMap((d) => [...tagsByDate.get(d)!]));
   const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;

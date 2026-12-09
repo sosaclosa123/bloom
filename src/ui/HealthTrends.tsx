@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import type { StringKey } from '../i18n/strings';
 import { addDays, parseISODate, toISODate } from '../shared/dates';
 import { FOOD_TAGS, foodInsights, type WaterGoal } from '../shared/health';
-import { flareLine, ibdOn, ibdSeries, sleepHours, type IbdMetric } from '../shared/healthExtras';
+import { flareLine, ibdOn, ibdSeries, sleepHours, waterTotals, type IbdMetric } from '../shared/healthExtras';
 import type { ISODate } from '../shared/types';
 import { Icon, Segmented } from './common';
 import { CardHead, LineChart, Pills, useHealth, useWaterFmt } from './healthUi';
@@ -42,11 +42,13 @@ export function TrendsCard({ date, goal }: { date: ISODate; goal: WaterGoal }) {
         const s = ibdOn(all, d);
         if (s) byDate.set(d, s.score);
       }
+    } else if (m === 'water') {
+      // Everything drunk: water from Today + drinks from Food (not alcohol).
+      for (const [d, v] of waterTotals(all)) byDate.set(d, v);
     } else {
       for (const x of all) {
         if (m === 'weight' && x.kind === 'body') put(x.date, x.weightKg, x.updatedAt);
         if (x.kind !== 'checkin' || m === 'weight') continue;
-        if (m === 'water') put(x.date, x.waterMl, x.updatedAt);
         if (m === 'sleep') put(x.date, sleepHours(x), x.updatedAt);
         if (m === 'mood') put(x.date, x.mood, x.updatedAt);
       }

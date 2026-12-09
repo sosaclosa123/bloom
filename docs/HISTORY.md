@@ -114,6 +114,12 @@ up to date when something important changes.
   Only this day / All days, all-day reminders, "Not done yet", past
   countdowns, all-day pop-up text with a fake clock; seeds data relative to
   the real today).
+- `phase4.cjs` (water + drinks, 3 food pills + old "Treat" line, Kitchen
+  waiting times saved, Wallet "Spent so far / Still to pay" + past-date goal;
+  PC + phone, EN/HE, light/dark, large text), `backup-web.cjs` (phone-layout
+  restore brings back deleted items + the visit document, Save has it).
+  Desktop: `backup-electron.cjs` (Save + weekly copy carry the document,
+  Restore through the real Settings buttons with stubbed file dialogs).
 
 ## Timeline (short)
 v0.1-0.2.x: core calendar, reminders + game mode, sync, auto-update, journal
@@ -125,4 +131,9 @@ backups (v0.2.47 at the time of writing), Android app (Capacitor, Nov 2026).
 Dec 2026 audit round: bugs (phase 1), true texts (phase 2), calendar
 (phase 3: repeat until, only this day / all days, all-day reminders at a
 time, "When it starts", "Not done yet" to-dos, past countdowns; then bell
-reminders got the same tools: every N, until, only this day / all days).
+reminders got the same tools: every N, until, only this day / all days),
+Health + Wallet (phase 4: food pills Meal / Snack / Drink + healthy dot,
+drinks count as water, IBD food = same + next day, 7,000 steps, "Spent so
+far / Still to pay", past goal date, kosher waiting times, Quick = 25 min,
+restore brings back deleted items, every backup carries visit documents,
+dead code removed: quick add, 125 unused texts).

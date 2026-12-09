@@ -33,9 +33,16 @@ vi.mock('@capacitor/filesystem', () => ({
       if (!files.delete(at(path, directory))) throw new Error('missing');
     },
     requestPermissions: async () => ({ publicStorage: 'denied' }),
-    rename: async ({ from, to }: { from: string; to: string }) => {
-      files.set(to, files.get(from)!);
-      files.delete(from);
+    appendFile: async ({ path, data, directory }: { path: string; data: string; directory?: string }) => {
+      if (directory === 'DOCUMENTS' && documentsBlocked) throw new Error('denied');
+      const k = at(path, directory);
+      files.set(k, (files.get(k) ?? '') + data);
+    },
+    rename: async ({ from, to, directory }: { from: string; to: string; directory?: string }) => {
+      const f = at(from, directory);
+      if (!files.has(f)) throw new Error('missing');
+      files.set(at(to, directory), files.get(f)!);
+      files.delete(f);
     },
     stat: async ({ path }: { path: string }) => {
       if (!files.has(path)) throw new Error('missing');
@@ -170,6 +177,10 @@ describe('createAndroid', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date'], now: new Date('2026-11-19T10:00') });
     documentsBlocked = false;
     for (let d = 1; d <= 9; d++) files.set(`DOCUMENTS:Bloom/bloom-backup-2026-10-${String(d).padStart(2, '0')}.json`, '{}');
+    // A doctor visit with a PDF (phone files hold data URLs).
+    const visit = { id: 'v1', createdAt: 1, updatedAt: 1, deletedAt: null, ownerId: 'local', visibility: 'private', kind: 'visit', date: '2026-11-18', doctor: 'Dr. Levi', notes: '', eventId: null, docs: [{ id: 'd1', fileName: 'doc1.pdf', name: 'Blood test.pdf' }] };
+    files.set('kv/snap.txt', JSON.stringify({ ...emptySnapshot(), health: [visit] }));
+    files.set('photos/doc1.pdf.txt', 'data:application/pdf;base64,JVBERi0x');
     files.set('DOCUMENTS:Bloom/my-notes.txt', 'mine');
     const p = await createAndroid(fakeWeb);
     await vi.advanceTimersByTimeAsync(16000);
@@ -177,6 +188,11 @@ describe('createAndroid', () => {
     expect(docs).toHaveLength(8);
     expect(docs.at(-1)).toBe('DOCUMENTS:Bloom/bloom-backup-2026-11-19.json');
     expect(files.has('DOCUMENTS:Bloom/my-notes.txt')).toBe(true);
+    // A real backup: the data + the visit's document, nothing half-written left.
+    const b = JSON.parse(files.get('DOCUMENTS:Bloom/bloom-backup-2026-11-19.json')!);
+    expect(b.health.map((h: { id: string }) => h.id)).toEqual(['v1']);
+    expect(b.photoFiles).toEqual({ 'doc1.pdf': 'JVBERi0x' });
+    expect([...files.keys()].some((k) => k.endsWith('.tmp') && k.startsWith('DOCUMENTS:'))).toBe(false);
     expect((await p.autoBackup!.get()).folder).toBe('Documents/Bloom');
     // Not again the same week.
     files.delete('DOCUMENTS:Bloom/bloom-backup-2026-11-19.json');

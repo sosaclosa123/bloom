@@ -174,22 +174,29 @@ describe('medication reminders', () => {
 });
 
 describe('food insights', () => {
-  it('compares symptom scores on days with and without a food', () => {
+  it('a food counts for the day it was eaten and the next day', () => {
+    // Dairy on days 1, 4, 7; the belly reacts the day after (2, 5, 8).
     const all: HealthItem[] = [];
     const dates: string[] = [];
     for (let i = 1; i <= 10; i++) {
       const date = `2026-01-${String(i).padStart(2, '0')}`;
       dates.push(date);
-      const dairy = i % 2 === 0;
+      const dairy = i % 3 === 1 && i < 10;
+      const sore = i % 3 === 2;
       all.push({ ...newMeta(), kind: 'food', date, time: '12:00', meal: 'lunch', text: '', tags: dairy ? ['dairy', 'gluten'] : ['gluten'] });
-      all.push({ ...newMeta(), kind: 'ibdday', date, wellbeing: dairy ? 3 : 0, pain: dairy ? 2 : 0, fatigue: 0, mass: 0, complications: [], liquidStools: 0, bleeding: 0, flare: 'none' });
+      all.push({ ...newMeta(), kind: 'ibdday', date, wellbeing: sore ? 3 : 0, pain: sore ? 2 : 0, fatigue: 0, mass: 0, complications: [], liquidStools: 0, bleeding: 0, flare: 'none' });
     }
     const r = foodInsights(all, prof({ ibdType: 'crohns' }), dates);
-    expect(r).toEqual([{ tag: 'dairy', withAvg: 5, withoutAvg: 0, withDays: 5, worse: true }]);
+    // With dairy (that day or the day before): 1, 2, 4, 5, 7, 8 -> 0,5,0,5,0,5. Without: 3, 6, 9, 10 -> 0.
+    // (Same day only would have said dairy days were the CALM ones.)
+    expect(r).toEqual([{ tag: 'dairy', withAvg: 2.5, withoutAvg: 0, withDays: 6, worse: true }]);
     // gluten is every day: nothing to compare with
     expect(r.find((x) => x.tag === 'gluten')).toBeUndefined();
     // Too little data: nothing.
     expect(foodInsights(all, prof({}), dates.slice(0, 4))).toEqual([]);
+    // A day with a score but no food that day or the day before doesn't count.
+    const gap = all.filter((x) => !(x.kind === 'food' && (x.date === '2026-01-09' || x.date === '2026-01-10')));
+    expect(foodInsights(gap, prof({ ibdType: 'crohns' }), dates)[0].withDays).toBe(6);
     const s = ibdScores(all, prof({}), ['2026-01-02', '2026-01-03', '2026-02-01']);
     expect(s.get('2026-01-02')).toEqual({ score: 5, level: 'mild', flare: 'mild' });
     expect(s.has('2026-02-01')).toBe(false);

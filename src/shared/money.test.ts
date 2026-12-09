@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newMeta, normalizeSnapshot } from './db';
 import {
   chargeDateIn,
+  goalDatePassed,
   goalMonthly,
   goalSaved,
   limitOf,
@@ -70,6 +71,19 @@ describe('wallet: spending vs. the monthly limit', () => {
     ]);
     expect(m.total).toBe(120.5 + 300 + 50 + 60);
     expect(monthSpending(items, 'shared', '2026-11').total).toBe(999);
+  });
+
+  it('spent so far vs. still to pay this month; the limit counts both (owner, Dec 2026)', () => {
+    // On 19 Nov: Netflix (30 Nov) is still to pay; the domain (2 Nov) and both purchases are spent.
+    const m = monthSpending(items, 'private', '2026-11', '2026-11-19');
+    expect([m.soFar, m.toPay, m.total]).toEqual([120.5 + 300 + 60, 50, 120.5 + 300 + 50 + 60]);
+    expect([m.spendSoFar, m.chargeSoFar]).toEqual([420.5, 60]);
+    // On its day it counts as spent; a past month is all spent.
+    expect(monthSpending(items, 'private', '2026-11', '2026-11-30').toPay).toBe(0);
+    expect(monthSpending(items, 'private', '2026-10', '2026-11-19').toPay).toBe(0);
+    // The year "so far" uses the same numbers: this month only up to today.
+    const y = yearSpending(items, 'private', 2026, '2026-11-19');
+    expect(y.byMonth[10]).toBe(m.soFar);
   });
 
   it('compares with the limit', () => {
@@ -232,6 +246,11 @@ describe('wallet: savings goals', () => {
       { by: 'Ido', amount: 200 },
     ]);
     expect(goalMonthly(house, 1000, new Date(2026, 10, 19))).toBe(Math.round((99000 / 24) * 100) / 100);
+    // Once the date has passed: no "put aside a month" figure, it says "Date passed · X to go".
+    expect(goalDatePassed(house, new Date(2028, 10, 1))).toBe(false);
+    expect(goalDatePassed(house, new Date(2028, 10, 2))).toBe(true);
+    expect(goalMonthly(house, 1000, new Date(2028, 10, 2))).toBeNull();
+    expect(goalMonthly(house, 100000, new Date(2028, 10, 2))).toBe(0); // reached: nothing to put aside
   });
 });
 

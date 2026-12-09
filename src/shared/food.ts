@@ -4,7 +4,7 @@
 //  - Online (if turned on): Open Food Facts products, also by barcode.
 // Values are per 100 g; a logged item stores its own grams and totals.
 
-import type { FoodLabel, HealthFood, HealthMyProduct, HealthRecipe, RecipeItem } from './types';
+import type { FoodPill, HealthFood, HealthMyProduct, HealthRecipe, RecipeItem } from './types';
 import { densityOf, ilFacts, markOf, nutriScore, redLabels, type Grade, type RedLabel } from './nutrition';
 import { nameKind, redMeatName } from './foodWords';
 export interface FoodProduct {
@@ -417,11 +417,37 @@ export const OFF_FIELDS = 'code,product_name,product_name_he,product_name_en,bra
 
 // ---------------------------------------------------------------- food pills + "My meals" (owner, Nov 2026)
 
-export const FOOD_LABELS: FoodLabel[] = ['meal', 'snack', 'drink', 'healthy', 'treat', 'fast'];
+/** The pills to pick from (owner, Dec 2026): what it is. How healthy = the dot. */
+export const FOOD_LABELS: FoodPill[] = ['meal', 'snack', 'drink'];
 
-/** The pill on a food's line; older items get one from what they were logged as. */
-export function labelOf(f: Pick<HealthFood, 'label' | 'meal' | 'snack'>): FoodLabel {
-  return f.label ?? (f.meal === 'drink' ? 'drink' : f.snack || f.meal === 'snack' ? 'snack' : 'meal');
+/**
+ * The pill on a food's line (or a saved meal). Lines from before Dec 2026 may
+ * still say Healthy / Treat / Fast food: a treat shows as Snack, the others as
+ * Meal, and their healthy part becomes the dot (`lineMark`). Older items get
+ * one from what they were logged as.
+ */
+export function labelOf(f: Partial<Pick<HealthFood, 'label' | 'meal' | 'snack'>>): FoodPill {
+  const l = f.label;
+  if (l === 'meal' || l === 'snack' || l === 'drink') return l;
+  if (l === 'treat') return 'snack';
+  if (l === 'healthy' || l === 'fast') return 'meal';
+  return f.meal === 'drink' ? 'drink' : f.snack || f.meal === 'snack' ? 'snack' : 'meal';
+}
+
+/** Your own healthy mark for one line: set on the line, or from an old Healthy (green) / Treat or Fast food (orange) pill. */
+export function lineMark(f: Pick<HealthFood, 'label' | 'mark'>): 'healthy' | 'less' | null {
+  if (f.mark) return f.mark;
+  return f.label === 'healthy' ? 'healthy' : f.label === 'treat' || f.label === 'fast' ? 'less' : null;
+}
+
+/**
+ * ml of a Food line that counts toward the water goal (owner, Dec 2026): the
+ * goal is EFSA's amount for ALL drinks, so tea, coffee, juice, milk… logged
+ * with the Drink pill count; alcohol doesn't. (Water itself is added on Today.)
+ */
+export function drinkMl(f: Partial<Pick<HealthFood, 'label' | 'meal' | 'snack' | 'tags' | 'ml' | 'grams'>>): number {
+  if (labelOf(f) !== 'drink' || f.tags?.includes('alcohol')) return 0;
+  return Math.max(0, Math.round(f.ml ?? f.grams ?? 0));
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -510,12 +536,12 @@ export function voteDelta(from: 'healthy' | 'less' | null | undefined, to: 'heal
 }
 
 /**
- * Healthy / less healthy for a food line: your own choice wins, then what
- * Bloom users chose for that food (majority), then the automatic grade
- * (A/B healthy, D/E less, C none).
+ * Healthy / less healthy for a food line: your own choice wins (for that
+ * food, then for that line), then what Bloom users chose for that food
+ * (majority), then the automatic grade (A/B healthy, D/E less, C none).
  */
 export function healthMark(
-  f: Pick<HealthFood, 'grade' | 'per100' | 'productId' | 'product' | 'text' | 'meal' | 'ml'>,
+  f: Pick<HealthFood, 'grade' | 'per100' | 'productId' | 'product' | 'text' | 'meal' | 'ml'> & Partial<Pick<HealthFood, 'label' | 'mark'>>,
   prefs: { key: string; healthy?: 'healthy' | 'less' | null }[],
   votes?: Map<string, Votes> | null,
 ): { mark: 'healthy' | 'less' | null; auto: Grade | null; own: boolean; voted: 'healthy' | 'less' | null } {
@@ -524,6 +550,9 @@ export function healthMark(
   const mine = prefs.find((p) => p.key === key && p.healthy);
   const voted = votedMark(votes?.get(key));
   if (mine) return { mark: mine.healthy!, auto, own: true, voted };
+  // Then your mark on this very line (kept from an old Healthy / Treat / Fast food pill).
+  const line = lineMark(f);
+  if (line) return { mark: line, auto, own: true, voted };
   return { mark: voted ?? markOf(auto), auto, own: false, voted };
 }
 

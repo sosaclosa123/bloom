@@ -1,5 +1,6 @@
 // Health extras (pure logic): day facts, streaks, monthly summary, personal
 // mini-goals, 7-day challenges, the sticker book and water nudges.
+import { drinkMl } from './food';
 import { bathroomStats, dayNum, dosesOn, fromDayNum, healthOf, ibdDayScore, ibdScores, isFlareDay, profileOf, sleepFromTimes, waterGoal } from './health';
 import type { HealthBathroom, HealthBody, HealthCheckin, HealthIbdDay, HealthMedTaken, HealthProfile } from './types';
 import type { HealthChallenge, HealthGoal, HealthItem, ISODate } from './types';
@@ -9,7 +10,10 @@ import type { HealthChallenge, HealthGoal, HealthItem, ISODate } from './types';
 export interface DayFacts {
   date: ISODate;
   any: boolean; // anything logged in Health that day
+  /** Everything drunk: water from Today + drinks from Food (not alcohol). */
   waterMl: number;
+  /** The part of waterMl that came from drinks logged in Food. */
+  drinksMl: number;
   waterGoalMl: number;
   waterMet: boolean;
   /** Doses planned that day, and all of them ticked. */
@@ -37,13 +41,15 @@ interface HealthIndex {
   bathroom: Map<ISODate, HealthBathroom[]>;
   taken: Map<ISODate, HealthMedTaken[]>;
   food: Set<ISODate>;
+  /** ml of drinks logged in Food per date (they count toward the water goal). */
+  drinks: Map<ISODate, number>;
   meds: ReturnType<typeof healthOf<'med'>>;
 }
 const cache = new WeakMap<HealthItem[], HealthIndex>();
 function indexOf(all: HealthItem[]): HealthIndex {
   let ix = cache.get(all);
   if (ix) return ix;
-  ix = { profile: profileOf(all), checkin: new Map(), body: new Map(), ibdday: new Map(), bathroom: new Map(), taken: new Map(), food: new Set(), meds: healthOf(all, 'med') };
+  ix = { profile: profileOf(all), checkin: new Map(), body: new Map(), ibdday: new Map(), bathroom: new Map(), taken: new Map(), food: new Set(), drinks: new Map(), meds: healthOf(all, 'med') };
   const newest = <T extends { updatedAt: number }>(m: Map<ISODate, T>, d: ISODate, x: T) => {
     const cur = m.get(d);
     if (!cur || x.updatedAt > cur.updatedAt) m.set(d, x);
@@ -55,7 +61,11 @@ function indexOf(all: HealthItem[]): HealthIndex {
     else if (x.kind === 'ibdday') newest(ix.ibdday, x.date, x);
     else if (x.kind === 'bathroom') ix.bathroom.set(x.date, [...(ix.bathroom.get(x.date) ?? []), x]);
     else if (x.kind === 'taken') ix.taken.set(x.date, [...(ix.taken.get(x.date) ?? []), x]);
-    else if (x.kind === 'food') ix.food.add(x.date);
+    else if (x.kind === 'food') {
+      ix.food.add(x.date);
+      const ml = drinkMl(x);
+      if (ml) ix.drinks.set(x.date, (ix.drinks.get(x.date) ?? 0) + ml);
+    }
   }
   cache.set(all, ix);
   return ix;
@@ -69,6 +79,23 @@ export function ibdOn(all: HealthItem[], date: ISODate) {
   return r.any ? { ...r, flare: isFlareDay(day, r.level) } : null;
 }
 
+/** What was drunk on a date: water (Today) + drinks from Food (not alcohol). */
+export function dayWater(all: HealthItem[], date: ISODate): { water: number; drinks: number; total: number } {
+  const ix = indexOf(all);
+  const water = ix.checkin.get(date)?.waterMl ?? 0;
+  const drinks = ix.drinks.get(date) ?? 0;
+  return { water, drinks, total: water + drinks };
+}
+
+/** Every date with something drunk, and the total (for the water line chart). */
+export function waterTotals(all: HealthItem[]): Map<ISODate, number> {
+  const ix = indexOf(all);
+  const out = new Map<ISODate, number>();
+  for (const [d, c] of ix.checkin) if (c.waterMl > 0) out.set(d, c.waterMl);
+  for (const [d, ml] of ix.drinks) out.set(d, (out.get(d) ?? 0) + ml);
+  return out;
+}
+
 /** Everything the streaks, challenges and badges look at, per date. */
 export function dayFacts(all: HealthItem[], date: ISODate, ibd: boolean): DayFacts {
   const ix = indexOf(all);
@@ -79,16 +106,18 @@ export function dayFacts(all: HealthItem[], date: ISODate, ibd: boolean): DayFac
   const doses = dosesOn(ix.meds, ix.taken.get(date) ?? [], date);
   const sleepH = sleepHours(c);
   const food = ix.food.has(date);
-  const waterMl = c?.waterMl ?? 0;
+  const drinksMl = ix.drinks.get(date) ?? 0;
+  const waterMl = (c?.waterMl ?? 0) + drinksMl;
   return {
     date,
     any: !!c || !!b || food || stats.total > 0 || doses.some((d) => d.taken),
     waterMl,
+    drinksMl,
     waterGoalMl: goal,
     waterMet: waterMl > 0 && waterMl >= goal,
     doses: doses.length,
     medsAll: doses.length > 0 && doses.every((d) => d.taken),
-    checkinFull: !!c && c.waterMl > 0 && c.mood != null && sleepH != null && c.energy != null && c.stress != null,
+    checkinFull: !!c && waterMl > 0 && c.mood != null && sleepH != null && c.energy != null && c.stress != null,
     sleepH,
     mood: c?.mood ?? null,
     exerciseMin: b?.exerciseMin ?? 0,
@@ -325,7 +354,7 @@ export function badges(all: HealthItem[], today: ISODate, ibd: boolean, weekStar
       if ((f.sleepH ?? 0) >= 7) bump('sleep', date);
       run('sleepStreak', (f.sleepH ?? 0) >= 7, date);
       if (f.exerciseMin >= 30) bump('move', date);
-      if (f.steps >= 10000) bump('steps', date);
+      if (f.steps >= 7000) bump('steps', date); // same as the 7-day challenge (owner: most benefit by ~7,000 a day)
       if (f.weighed) bump('weigh', date);
       if ((f.mood ?? 0) >= 4) bump('mood', date);
       if (f.wake && f.wake < '07:00') bump('early', date);

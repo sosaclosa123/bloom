@@ -73,18 +73,33 @@ export function cancelledIn(items: MoneyItem[], vis: Visibility, month: string):
 export interface MonthSpending {
   spends: MoneySpend[];
   charges: Charge[];
+  /** Everything in the month (what the monthly limit counts). */
   total: number;
   spendTotal: number;
   chargeTotal: number;
+  /**
+   * Owner (Dec 2026): "Spent so far" = bought or charged up to today;
+   * "Still to pay" = payments (or purchases) dated later this month.
+   * Without `today` everything counts as spent.
+   */
+  soFar: number;
+  toPay: number;
+  spendSoFar: number;
+  chargeSoFar: number;
 }
-export function monthSpending(items: MoneyItem[], vis: Visibility, month: string): MonthSpending {
+export function monthSpending(items: MoneyItem[], vis: Visibility, month: string, today?: ISODate): MonthSpending {
   const spends = spendsOf(items, vis)
     .filter((s) => monthKey(s.date) === month)
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
   const charges = chargesIn(items, vis, month);
   const spendTotal = round(spends.reduce((s, x) => s + x.amount, 0));
   const chargeTotal = round(charges.reduce((s, x) => s + x.rec.amount, 0));
-  return { spends, charges, spendTotal, chargeTotal, total: round(spendTotal + chargeTotal) };
+  const paid = (date: ISODate) => !today || date <= today;
+  const spendSoFar = round(spends.filter((x) => paid(x.date)).reduce((s, x) => s + x.amount, 0));
+  const chargeSoFar = round(charges.filter((x) => paid(x.date)).reduce((s, x) => s + x.rec.amount, 0));
+  const total = round(spendTotal + chargeTotal);
+  const soFar = round(spendSoFar + chargeSoFar);
+  return { spends, charges, spendTotal, chargeTotal, total, soFar, toPay: round(total - soFar), spendSoFar, chargeSoFar };
 }
 
 export interface LimitStatus {
@@ -227,7 +242,11 @@ export interface YearSpending {
   spendTotal: number;
   chargeTotal: number;
 }
-/** A year's spending. For the current year, months after this one don't count yet ("so far"). */
+/**
+ * A year's spending. For the current year only what was really spent so far
+ * counts: months after this one don't, and this month only up to today (the
+ * same number as the month's "Spent so far").
+ */
 export function yearSpending(items: MoneyItem[], vis: Visibility, year: number, today: ISODate): YearSpending {
   const byMonth: number[] = [];
   let spendTotal = 0;
@@ -239,11 +258,11 @@ export function yearSpending(items: MoneyItem[], vis: Visibility, year: number, 
       byMonth.push(0);
       continue;
     }
-    // Same numbers as each month's own total, so the two always agree.
-    const ms = monthSpending(items, vis, key);
-    spendTotal += ms.spendTotal;
-    chargeTotal += ms.chargeTotal;
-    byMonth.push(ms.total);
+    // Same numbers as each month's own card, so the two always agree.
+    const ms = monthSpending(items, vis, key, today);
+    spendTotal += ms.spendSoFar;
+    chargeTotal += ms.chargeSoFar;
+    byMonth.push(ms.soFar);
   }
   return { year, byMonth, spendTotal: round(spendTotal), chargeTotal: round(chargeTotal), total: round(spendTotal + chargeTotal) };
 }
@@ -259,14 +278,21 @@ export function savedByPerson(items: MoneyItem[], goal: MoneyGoal): { by: string
   return [...m.entries()].map(([by, amount]) => ({ by, amount: round(amount) })).sort((a, b) => b.amount - a.amount);
 }
 
-/** How much to put aside each month to reach the goal by its date (null without a date). */
+/** How much to put aside each month to reach the goal by its date (null without a date, or once the date has passed). */
 export function goalMonthly(goal: MoneyGoal, saved: number, today: Date): number | null {
   if (!goal.targetDate) return null;
   const left = goal.target - saved;
   if (left <= 0) return 0;
+  if (goalDatePassed(goal, today)) return null;
   const [y, m] = goal.targetDate.split('-').map(Number);
   const months = (y - today.getFullYear()) * 12 + (m - 1 - today.getMonth());
   return round(left / Math.max(1, months));
+}
+
+/** The goal's date is before today (owner, Dec 2026: then it says "Date passed · X to go"). */
+export function goalDatePassed(goal: MoneyGoal, today: Date): boolean {
+  if (!goal.targetDate) return false;
+  return goal.targetDate < `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 }
 
 export const round = (n: number) => Math.round(n * 100) / 100;

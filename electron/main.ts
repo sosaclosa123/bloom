@@ -17,12 +17,13 @@ import {
 import { copyFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { COLLECTIONS, merge, newMeta, normalizeSnapshot, remove, updateSettings, upsert, uuid } from '../src/shared/db';
+import { COLLECTIONS, merge, newMeta, normalizeSnapshot, remove, restoreBackup, updateSettings, upsert, uuid } from '../src/shared/db';
+import { backupFilesIn } from '../src/shared/backup';
 import { seriesOf, stackAlerts } from '../src/shared/alerts';
 import { dayDiff, parseLocal } from '../src/shared/dates';
 import type { CollectionName, Collections, FiredAlert, HealthCheckin, HealthMedTaken, PhotoRef, RecordOf, Settings, Snapshot, SoundMeta } from '../src/shared/types';
 import { gameDetectionStatus, isGaming, setOwnWindowCheck } from './gameMode';
-import { AutoBackup } from './autoBackup';
+import { AutoBackup, backupJson } from './autoBackup';
 import { Scheduler, type DeliveryReason } from './scheduler';
 import { FileStore, StateFile } from './store';
 import { checkNow, initUpdater, installNow, updateState } from './updater';
@@ -554,22 +555,7 @@ function registerIpc() {
       filters: [{ name: 'Bloom backup', extensions: ['json'] }],
     });
     if (res.canceled || !res.filePath) return false;
-    const snap = store.get();
-    const soundFiles: Record<string, string> = {};
-    for (const s of snap.sounds) {
-      const f = join(store.soundsDir, s.fileName);
-      if (!s.deletedAt && existsSync(f)) soundFiles[s.fileName] = readFileSync(f).toString('base64');
-    }
-    const photoFiles: Record<string, string> = {};
-    const visitDocs = snap.health.flatMap((h) => (h.kind === 'visit' && !h.deletedAt ? (h.docs ?? []) : []));
-    for (const j of [...snap.journal, { deletedAt: null, photos: visitDocs }]) {
-      if (j.deletedAt) continue;
-      for (const p of j.photos) {
-        const f = join(store.photosDir, p.fileName);
-        if (existsSync(f)) photoFiles[p.fileName] = readFileSync(f).toString('base64');
-      }
-    }
-    writeFileSync(res.filePath, JSON.stringify({ ...snap, soundFiles, photoFiles }), 'utf8');
+    writeFileSync(res.filePath, backupJson(store), 'utf8');
     return true;
   });
 
@@ -584,15 +570,10 @@ function registerIpc() {
       const raw = JSON.parse(readFileSync(res.filePaths[0], 'utf8'));
       if (!raw || typeof raw !== 'object' || !Array.isArray(raw.events)) return 'invalid';
       const incoming = normalizeSnapshot(raw);
-      const files = (raw.soundFiles ?? {}) as Record<string, string>;
-      for (const [name, b64] of Object.entries(files)) {
-        if (SAFE_NAME.test(name)) writeFileSync(join(store.soundsDir, name), Buffer.from(b64, 'base64'));
-      }
-      for (const [name, b64] of Object.entries((raw.photoFiles ?? {}) as Record<string, string>)) {
-        if (SAFE_NAME.test(name)) writeFileSync(join(store.photosDir, name), Buffer.from(b64, 'base64'));
-      }
-      const local = store.get();
-      store.set({ ...merge(local, incoming), settings: local.settings });
+      for (const [name, b64] of Object.entries(backupFilesIn(raw, 'soundFiles'))) writeFileSync(join(store.soundsDir, name), Buffer.from(b64, 'base64'));
+      for (const [name, b64] of Object.entries(backupFilesIn(raw, 'photoFiles'))) writeFileSync(join(store.photosDir, name), Buffer.from(b64, 'base64'));
+      // Brings back what was deleted since the backup; newer changes and settings stay.
+      store.set(restoreBackup(store.get(), incoming));
       return 'merged';
     } catch {
       return 'invalid';

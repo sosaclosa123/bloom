@@ -155,6 +155,32 @@ export function merge(local: Snapshot, incoming: Snapshot): Snapshot {
   return out;
 }
 
+/**
+ * Restoring a backup (owner, Dec 2026): everything in the backup comes back,
+ * also what was deleted here after the backup was made. A brought-back record
+ * gets a new save time, so it also comes back on the account (sync) instead
+ * of being deleted again by the online copy. A newer version here is kept,
+ * things added after the backup stay, a restore never deletes anything
+ * (deletions inside the backup are ignored) and this device's settings stay.
+ */
+export function restoreBackup(local: Snapshot, backup: Snapshot, now = Date.now()): Snapshot {
+  const out: Snapshot = { ...local, settings: local.settings };
+  for (const c of COLLECTIONS) {
+    const map = new Map<string, SyncMeta>();
+    for (const x of local[c] as SyncMeta[]) map.set(x.id, x);
+    for (const x0 of backup[c] as SyncMeta[]) {
+      if (x0.deletedAt) continue;
+      const x = c === 'health' ? asPrivateHealth(x0 as HealthItem) : x0;
+      const cur = map.get(x.id);
+      if (!cur) map.set(x.id, x);
+      else if (cur.deletedAt) map.set(x.id, { ...x, deletedAt: null, updatedAt: Math.max(now, (cur.updatedAt ?? 0) + 1, cur.deletedAt + 1) });
+      else if ((x.updatedAt ?? 0) > (cur.updatedAt ?? 0)) map.set(x.id, x);
+    }
+    (out as unknown as Collections)[c] = [...map.values()] as never;
+  }
+  return out;
+}
+
 /** Removes tombstones older than `maxAgeDays` to keep the file small. */
 export function compact(snap: Snapshot, maxAgeDays = 90): Snapshot {
   const cutoff = Date.now() - maxAgeDays * 86400000;

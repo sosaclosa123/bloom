@@ -10,7 +10,7 @@ import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/loc
 import { formatDuration, formatInDays, localeFor, translate, type StringKey } from '../i18n/strings';
 import { dayDiff, parseLocal } from '../shared/dates';
 import { alertsDueBetween, seriesOf } from '../shared/alerts';
-import { autoBackupDue, autoBackupName, backupsToDelete, type AutoBackupState } from '../shared/backup';
+import { autoBackupDue, autoBackupName, backupFileNames, backupPieces, backupsToDelete, dataUrlBase64, type AutoBackupState } from '../shared/backup';
 import type { FiredAlert, Language, Snapshot } from '../shared/types';
 import type { KV, PhotoStore, PlatformAPI, UpdateState, WebOptions } from './api';
 
@@ -349,6 +349,24 @@ export async function createAndroid(makeWeb: (o: WebOptions) => PlatformAPI): Pr
     }
   };
 
+  /**
+   * One backup file (the same as the PC's): all the data plus the documents of
+   * doctor visits and journal photos (`photoFiles`, base64). Written one file
+   * at a time, so big PDFs never sit in memory all together.
+   */
+  const writeBackup = async (path: string, directory: Directory) => {
+    const s = await base.load();
+    await Filesystem.writeFile({ path, data: backupPieces.head(JSON.stringify(s)), directory, encoding: Encoding.UTF8, recursive: true });
+    let first = true;
+    for (const name of backupFileNames(s)) {
+      const b64 = dataUrlBase64((await filePhotos.get(name)) ?? '');
+      if (!b64) continue;
+      await Filesystem.appendFile({ path, data: backupPieces.file(name, b64, first), directory, encoding: Encoding.UTF8 });
+      first = false;
+    }
+    await Filesystem.appendFile({ path, data: backupPieces.tail, directory, encoding: Encoding.UTF8 });
+  };
+
   // ---- weekly automatic backup (owner: on by default, can be turned off)
   // Documents/Bloom (stays if the app is removed); if Android doesn't allow
   // that, the app's own folder (Android/data/app.bloom.calendar/files/Bloom).
@@ -360,8 +378,11 @@ export async function createAndroid(makeWeb: (o: WebOptions) => PlatformAPI): Pr
   const bkState = (): AutoBackupState => ({ folder: bkOn() ? bkWhere : null, last: Number(kv.getItem(BK_LAST)) || null, error: bkError });
   const bkEmit = () => bkListeners.forEach((l) => l(bkState()));
   const writeIn = async (directory: Directory) => {
-    const data = JSON.stringify(await base.load());
-    await Filesystem.writeFile({ path: `Bloom/${autoBackupName(new Date())}`, data, directory, encoding: Encoding.UTF8, recursive: true });
+    const path = `Bloom/${autoBackupName(new Date())}`;
+    // Written next to it first, so a half-written file never looks like a backup.
+    await writeBackup(`${path}.tmp`, directory);
+    await Filesystem.deleteFile({ path, directory }).catch(() => {});
+    await Filesystem.rename({ from: `${path}.tmp`, to: path, directory });
     const { files } = await Filesystem.readdir({ path: 'Bloom', directory });
     for (const name of backupsToDelete(files.map((f) => f.name))) await Filesystem.deleteFile({ path: `Bloom/${name}`, directory }).catch(() => {});
   };
@@ -436,9 +457,8 @@ export async function createAndroid(makeWeb: (o: WebOptions) => PlatformAPI): Pr
       }
     },
     exportBackup: async () => {
-      const s = await base.load();
       const name = `bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      await Filesystem.writeFile({ path: `open/${name}`, data: JSON.stringify(s, null, 1), directory: Directory.Cache, encoding: Encoding.UTF8, recursive: true });
+      await writeBackup(`open/${name}`, Directory.Cache);
       const { uri } = await Filesystem.getUri({ path: `open/${name}`, directory: Directory.Cache });
       await Native.shareFile({ path: uri, mime: 'application/json', title: tr('exportBackup') });
       return true;

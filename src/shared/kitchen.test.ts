@@ -136,6 +136,11 @@ describe('Kitchen suggestions (rules, no AI)', () => {
     const dairy = day([{ text: 'Yogurt', time: '10:00', tags: ['dairy'] }]).foods;
     expect(kosherClock(dairy, at('10:15')).noMeatUntil).toBe(at('10:30').getTime());
     expect(kosherClock(dairy, at('10:31')).noMeatUntil).toBeNull();
+    // Each person's own custom (Taste): 1 / 3 / 6 h after meat; rinse only / 30 min / 1 h after dairy.
+    expect(kosherClock(meat, at('15:00'), { meatWaitH: 3 }).noDairyUntil).toBe(at('16:00').getTime());
+    expect(kosherClock(meat, at('15:00'), { meatWaitH: 1 }).noDairyUntil).toBeNull();
+    expect(kosherClock(dairy, at('10:15'), { dairyWaitMin: 0 }).noMeatUntil).toBeNull();
+    expect(kosherClock(dairy, at('10:45'), { dairyWaitMin: 60 }).noMeatUntil).toBe(at('11:00').getTime());
     // No dairy dish is suggested 2 h after chicken.
     const s = suggest({ ...base, now: at('15:00'), today: day([{ text: 'Chicken breast', time: '13:00' }], 600, 40), taste: taste(), slot: 'snack' });
     expect(s.length).toBeGreaterThan(0);

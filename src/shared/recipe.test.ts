@@ -1,6 +1,6 @@
 // "My meals": a fixed meal's totals, changing an amount, eating N portions.
 import { describe, expect, it } from 'vitest';
-import { itemForGrams, labelOf, recipeFood, recipeTotals } from './food';
+import { drinkMl, foodKey, healthMark, itemForGrams, labelOf, lineMark, recipeFood, recipeTotals } from './food';
 import type { RecipeItem } from './types';
 
 const rice: RecipeItem = { text: 'Rice', grams: 100, kcal: 130, protein: 2.7, fat: 0.3, carbs: 28, sugars: 0.1, per100: { kcal: 130, protein: 2.7, fat: 0.3, carbs: 28, sugars: 0.1 }, source: 'il' };
@@ -30,6 +30,28 @@ describe('My meals', () => {
     expect(labelOf({ meal: 'drink' })).toBe('drink');
     expect(labelOf({ meal: 'lunch', snack: true })).toBe('snack');
     expect(labelOf({ meal: 'dinner' })).toBe('meal');
-    expect(labelOf({ meal: 'dinner', label: 'treat' })).toBe('treat');
+  });
+
+  it('pill = Meal / Snack / Drink; old Healthy / Treat / Fast food pills become the dot (owner, Dec 2026)', () => {
+    expect(labelOf({ meal: 'dinner', label: 'treat' })).toBe('snack');
+    expect(labelOf({ meal: 'lunch', label: 'fast' })).toBe('meal');
+    expect(labelOf({ meal: 'lunch', label: 'healthy' })).toBe('meal');
+    expect(lineMark({ label: 'healthy' })).toBe('healthy');
+    expect(lineMark({ label: 'treat' })).toBe('less');
+    expect(lineMark({ label: 'fast' })).toBe('less');
+    expect(lineMark({ label: 'meal' })).toBeNull();
+    expect(lineMark({ label: 'snack', mark: 'less' })).toBe('less');
+    // The dot: your choice for that food > this line's own mark > Bloom users > automatic grade.
+    const salad = { text: 'Salad', product: 'Salad', productId: 'il:1', grade: 'a' as const, per100: null, meal: 'lunch' as const, ml: null };
+    expect(healthMark({ ...salad, label: 'treat' }, []).mark).toBe('less');
+    expect(healthMark({ ...salad, label: 'treat' }, [{ key: foodKey(salad), healthy: 'healthy' }]).mark).toBe('healthy');
+    expect(healthMark({ ...salad, label: 'meal' }, []).mark).toBe('healthy');
+  });
+
+  it('drinks logged in Food count toward water; alcohol and food lines do not', () => {
+    expect(drinkMl({ label: 'drink', ml: 330, grams: 340, tags: [] })).toBe(330);
+    expect(drinkMl({ meal: 'drink', grams: 250, tags: ['caffeine'] })).toBe(250);
+    expect(drinkMl({ label: 'drink', ml: 500, tags: ['alcohol'] })).toBe(0);
+    expect(drinkMl({ label: 'meal', grams: 300, tags: [] })).toBe(0);
   });
 });

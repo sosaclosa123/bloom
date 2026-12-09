@@ -9,7 +9,7 @@ import type { StringKey } from '../i18n/strings';
 import { platform } from '../platform/api';
 import { newMeta } from '../shared/db';
 import { dosesOn, energyGoal, forDate, healthOf, latestWeight, sleepFromTimes, type WaterGoal } from '../shared/health';
-import { sleepHours } from '../shared/healthExtras';
+import { dayWater, sleepHours } from '../shared/healthExtras';
 import type { HealthCheckin, HealthFood, HealthMed, HealthMedTaken, HealthTest, HealthVisit, ISODate } from '../shared/types';
 import { Button, Icon, Modal, Segmented } from './common';
 import { MedEditor, TestEditor, VisitEditor } from './HealthCards';
@@ -46,7 +46,7 @@ export function TodayRings({ date, water }: { date: ISODate; water: WaterGoal })
   const foods = healthOf(all, 'food').filter((f) => f.date === date);
   const kcal = Math.round(foods.reduce((a, f) => a + (f.kcal ?? 0), 0));
   const protein = foods.reduce((a, f) => a + (f.protein ?? 0), 0);
-  const ml = forDate(all, 'checkin', date)?.waterMl ?? 0;
+  const ml = dayWater(all, date).total;
   const doses = dosesOn(healthOf(all, 'med'), healthOf(all, 'taken'), date);
   const taken = doses.filter((d) => d.taken).length;
   const g = energyGoal(profile, latestWeight(all, date), { ibd });
@@ -158,7 +158,10 @@ export function TodayList({ date, isToday, goal }: { date: ISODate; isToday: boo
   const visits = healthOf(all, 'visit').filter((x) => x.date === date);
   const empty = <span className="cl-empty">{t('hlTapToSet')}</span>;
   const scale = (v: number) => ({ value: v, label: String(v) });
-  const reached = cur.waterMl >= goal.ml;
+  // Drinks logged in Food (not alcohol) count too: the goal is for all drinks.
+  const drunk = dayWater(all, date);
+  const reached = drunk.total >= goal.ml;
+  const drinksTip = drunk.drinks > 0 ? t('hlWaterWithDrinks', { w: fmt(drunk.water), d: fmt(drunk.drinks) }) : undefined;
 
   return (
     <section className="cl-card">
@@ -181,8 +184,8 @@ export function TodayList({ date, isToday, goal }: { date: ISODate; isToday: boo
                   <Icon name="chevronRight" size={13} className="cl-down" />
                 </button>
               </span>
-              <span className="cl-water-total" dir="auto">
-                {fmt(cur.waterMl)}
+              <span className="cl-water-total" dir="auto" title={drinksTip}>
+                {fmt(drunk.total)}
               </span>
             </span>
           }
@@ -205,6 +208,7 @@ export function TodayList({ date, isToday, goal }: { date: ISODate; isToday: boo
                   {t('hlWaterUse')}
                 </Button>
               </div>
+              <span className="muted small cl-water-note">{drinksTip ?? t('hlWaterDrinksHint')}</span>
             </Popover>
           )}
         </Row>

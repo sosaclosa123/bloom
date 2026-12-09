@@ -8,6 +8,7 @@ import { parseISODate, toISODate } from '../shared/dates';
 import {
   depositsOf,
   formatMoney,
+  goalDatePassed,
   goalMonthly,
   goalSaved,
   goalsOf,
@@ -217,7 +218,8 @@ function LimitCard({ all, side, month }: { all: MoneyItem[]; side: Visibility; m
   const { t, save } = useBloom();
   const { fmt } = useMoney();
   const limit = limitOf(all, side);
-  const m = monthSpending(all, side, month);
+  const today = todayISO();
+  const m = monthSpending(all, side, month, today);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(0);
 
@@ -233,16 +235,19 @@ function LimitCard({ all, side, month }: { all: MoneyItem[]; side: Visibility; m
   const [y, mo] = month.split('-').map(Number);
   const isThisMonth = y === now.getFullYear() && mo === now.getMonth() + 1;
   const daysLeft = new Date(y, mo, 0).getDate() - now.getDate();
+  // The limit counts everything in the month, also payments still to come (owner, Dec 2026).
   const st = limit ? limitStatus(limit.amount, m.total) : null;
+  const upcoming = month >= today.slice(0, 7);
 
   return (
     <section className={`w-card wl-limit ${st?.state ?? ''}`}>
       <div className="wl-limit-main">
-        <span className="wl-limit-label">{t('wlSpentThisMonth')}</span>
+        <span className="wl-limit-label">{t(upcoming ? 'wlSpentSoFar' : 'wlSpentThisMonth')}</span>
         <span className="wl-limit-spent" dir="ltr">
-          {fmt(m.total)}
+          {fmt(m.soFar)}
         </span>
         {limit && !editing && <span className="wl-limit-of">{t('wlOf', { a: fmt(limit.amount) })}</span>}
+        {m.toPay > 0 && <span className="wl-limit-topay">{t('wlStillToPay', { a: fmt(m.toPay) })}</span>}
       </div>
 
       {editing ? (
@@ -641,6 +646,8 @@ function GoalTile({ goal, all, onEdit }: { goal: MoneyGoal; all: MoneyItem[]; on
       )}
       {saved >= goal.target && goal.target > 0 ? (
         <div className="wl-goal-hint done">{t('wlReached')}</div>
+      ) : goalDatePassed(goal, new Date()) ? (
+        <div className="wl-goal-hint late">{t('wlGoalPassed', { a: fmt(Math.max(0, goal.target - saved)) })}</div>
       ) : (
         monthlyNeed !== null &&
         goal.targetDate && (

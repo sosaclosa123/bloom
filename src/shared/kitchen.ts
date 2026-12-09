@@ -148,13 +148,27 @@ export function foodKosher(f: Pick<HealthFood, 'text' | 'product' | 'productId' 
   return k === null && dairyGroup ? 'dairy' : 'parve';
 }
 
+/**
+ * Kosher waiting (owner, Dec 2026: customs differ, each person picks in Taste).
+ * After meat before dairy: 6 h (most), 3 h or 1 h (some communities).
+ * After dairy before meat: rinse the mouth / eat something parve (Shulchan
+ * Aruch YD 89:2, no wait), many wait 30 min or 1 h. Defaults: 6 h and 30 min.
+ */
 export const MEAT_WAIT_MIN = 6 * 60;
 export const DAIRY_WAIT_MIN = 30;
+export const MEAT_WAITS_H = [1, 3, 6] as const;
+export const DAIRY_WAITS_MIN = [0, 30, 60] as const;
 
 const atOf = (date: string, time: string) => new Date(`${date}T${/^\d\d:\d\d/.test(time) ? time.slice(0, 5) : '12:00'}:00`).getTime();
 
 /** What can't be eaten right now and until when (ms), from today's and yesterday's food log. */
-export function kosherClock(foods: Pick<HealthFood, 'date' | 'time' | 'text' | 'product' | 'productId' | 'tags' | 'deletedAt'>[], now: Date) {
+export function kosherClock(
+  foods: Pick<HealthFood, 'date' | 'time' | 'text' | 'product' | 'productId' | 'tags' | 'deletedAt'>[],
+  now: Date,
+  waits?: { meatWaitH?: number | null; dairyWaitMin?: number | null },
+) {
+  const meatMin = (waits?.meatWaitH ?? MEAT_WAIT_MIN / 60) * 60;
+  const dairyMin = waits?.dairyWaitMin ?? DAIRY_WAIT_MIN;
   let meat = 0;
   let dairy = 0;
   for (const f of foods) {
@@ -166,8 +180,8 @@ export function kosherClock(foods: Pick<HealthFood, 'date' | 'time' | 'text' | '
     if (k === 'dairy') dairy = Math.max(dairy, at);
   }
   const t = now.getTime();
-  const noDairyUntil = meat && meat + MEAT_WAIT_MIN * 60_000 > t ? meat + MEAT_WAIT_MIN * 60_000 : null;
-  const noMeatUntil = dairy && dairy + DAIRY_WAIT_MIN * 60_000 > t ? dairy + DAIRY_WAIT_MIN * 60_000 : null;
+  const noDairyUntil = meat && meat + meatMin * 60_000 > t ? meat + meatMin * 60_000 : null;
+  const noMeatUntil = dairy && dairyMin > 0 && dairy + dairyMin * 60_000 > t ? dairy + dairyMin * 60_000 : null;
   return { noDairyUntil, noMeatUntil };
 }
 
@@ -184,6 +198,9 @@ export interface Taste {
   rated: Record<string, 1 | -1>;
   maxTime?: number | null;
   level?: 1 | 2 | 3 | null;
+  /** Kosher waiting: hours after meat, minutes after dairy (defaults 6 h / 30 min). */
+  meatWaitH?: number | null;
+  dairyWaitMin?: number | null;
 }
 
 /**
@@ -335,7 +352,7 @@ export function suggest(x: SuggestInput): Suggestion[] {
   const goals = x.goals ?? null;
   const kcalLeft = goals ? goals.kcal - today.kcal : null;
   const slot = x.slot ?? slotFor(now, kcalLeft);
-  const clock = kosherClock([...(x.yesterday ?? []), ...today.foods], now);
+  const clock = kosherClock([...(x.yesterday ?? []), ...today.foods], now, taste);
   const avoid = new Set([...taste.never, ...taste.allergies.flatMap((a) => ALLERGIES[a] ?? [])]);
   const friedToday = today.foods.some((f) => !f.deletedAt && ((f.tags ?? []).includes('fried') || FRIED_WORDS.test(`${f.text} ${f.product ?? ''}`)));
   const recent = x.recentRecipes ?? [];
@@ -426,7 +443,7 @@ export function suggest(x: SuggestInput): Suggestion[] {
       s += 1.5;
       why.push('liked');
     }
-    if (r.time <= 20) why.push('quick');
+    if (r.time <= 25) why.push('quick'); // same as the "Up to 25 min" chip
     if (x.crave) {
       why.unshift('crave');
       if (!fried) s += 3;
