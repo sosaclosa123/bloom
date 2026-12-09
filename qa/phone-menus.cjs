@@ -150,7 +150,7 @@ async function check(p, label, problems) {
     }
     await reset('health');
     await tryOpen('kitchen recipe', p.locator('.kt-actions .btn-primary'));
-    await tryOpen('kitchen cook mode', p.locator('.kt-view-foot .btn-primary'));
+    await tryOpen('kitchen cook mode', p.locator('.kt-view .modal-foot .btn-primary'));
     htab = null;
     await ctx.close();
   }

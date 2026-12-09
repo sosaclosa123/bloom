@@ -9562,16 +9562,6 @@ button.hl-pill:hover {
 .kt-kosher-tag.parve {
   background: var(--ev-mint-bg);
 }
-.kt-batch {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 6px;
-}
-.kt-batch .hl-num input {
-  width: 56px;
-}
 .kt-nut {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -9656,30 +9646,446 @@ button.hl-pill:hover {
   font-size: var(--fs-sm);
   white-space: nowrap;
 }
-.kt-ing-never {
+/* ---- Recipe window (owner approved demo 1, Dec 2026) ---- */
+.kt-cooked,
+.kt-notme {
+  border-radius: var(--radius-pill);
+  padding: 1px 8px;
+  font-size: var(--fs-xs);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.kt-notme {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.kt-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ev-butter-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.kt-note > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kt-note .icon {
+  flex: none;
+  margin-top: 2px;
+}
+.kt-note.edit {
+  flex-direction: column;
+  align-items: stretch;
+  cursor: default;
+}
+.kt-note textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.kt-note-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 2px 0;
   border: 0;
   background: none;
-  color: var(--text-faint);
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
   cursor: pointer;
-  opacity: 0.6;
 }
-.kt-ing-never:hover {
-  opacity: 1;
-  color: var(--danger);
-  background: var(--danger-soft);
+.kt-note-add:hover {
+  color: var(--text);
 }
-.kt-never-ask {
+.kt-tabs {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  width: 100%;
+  gap: 4px 8px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.kt-tabs [role='tablist'] {
+  display: flex;
+  gap: 2px;
+}
+.kt-tabs [role='tab'] {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
   font-size: var(--fs-sm);
+  padding: 8px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kt-tabs [role='tab'].on {
+  color: var(--accent-text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.kt-meals {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.kt-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+.kt-stepper button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+.kt-stepper button:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+.kt-stepper b {
+  min-width: 22px;
+  text-align: center;
+  font-family: 'Outfit', var(--font-sans);
+  color: var(--text);
+}
+.kt-ing2 li {
+  gap: 2px;
+  padding: 2px 0;
+}
+.kt-ing-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+  cursor: pointer;
+}
+.kt-ing-main input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.kt-ing-art {
+  flex: none;
+}
+.kt-ing-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.kt-ing2 .kt-ing-name {
+  flex: 1;
+}
+.kt-ing2 li.have .kt-ing-name {
+  color: var(--text-muted);
+}
+.kt-ing-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.kt-ing-btn:hover,
+.kt-ing-btn[aria-expanded='true'] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+/* Narrow windows and phones: the amount goes under the name. */
+@media (max-width: 520px) {
+  .kt-ing-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .kt-ing2 .kt-ing-amt {
+    font-size: var(--fs-xs);
+    white-space: normal;
+  }
+}
+.phone .kt-ing-text {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.phone .kt-ing2 .kt-ing-amt {
+  font-size: var(--fs-xs);
+  white-space: normal;
+}
+.kt-ing-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.kt-shop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.kt-shop-btn:hover {
+  background: var(--surface-hover);
+}
+.kt-on-list,
+.kt-have-all {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: auto;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.kt-have-all {
+  color: var(--status-free);
+}
+.kt-link {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.kt-no-steps {
+  list-style: none;
+  margin-inline-start: -22px;
+}
+/* Buttons pinned at the bottom: ♥ · ⋯ · Plan … I ate it · Cook it */
+.kt-view .modal-foot {
+  gap: 6px;
+  padding: 10px 14px 12px;
+  flex-wrap: wrap;
+}
+/* "I ate it" + "Cook it" sit at the end; on the phone they share the row
+   (or a row of their own when the icons leave too little room). */
+.kt-foot-main {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+.phone .kt-foot-main > .btn {
+  flex: 1 1 0;
+  justify-content: center;
+}
+.kt-bar-ic {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.kt-bar-ic:hover,
+.kt-bar-ic[aria-expanded='true'] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.kt-bar-ic.on {
+  color: var(--danger);
+}
+.kt-bar-ic.on svg {
+  fill: currentColor;
+}
+@media (max-width: 420px) {
+  .kt-bar-plan .kt-lbl {
+    display: none;
+  }
+}
+.phone .kt-bar-plan .kt-lbl {
+  display: none;
+}
+/* Small panels next to a button (ⓘ, ⋯, Plan, I ate it); drawn over everything. */
+.kt-float {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md, 0 10px 30px rgba(0, 0, 0, 0.14));
+  animation: hl-pop-in 160ms var(--ease, ease);
+}
+.kt-float p {
+  margin: 0;
+}
+.kt-float hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.kt-menu {
+  min-width: 210px;
+  padding: 6px;
+  gap: 0;
+}
+.kt-menu-h {
+  margin: 4px 6px 2px !important;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.kt-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.kt-menu-item:hover {
+  background: var(--surface-hover);
+}
+.kt-menu-item.danger {
+  color: var(--danger);
+}
+.kt-menu-note {
+  margin: 4px 8px !important;
+}
+.kt-menu-row {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kt-never-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  font-size: var(--fs-sm);
+}
+.kt-info {
+  width: 300px;
+}
+.kt-info-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kt-info-head > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.kt-info-head b {
+  overflow-wrap: anywhere;
+}
+.kt-info p {
+  font-size: var(--fs-sm);
+}
+.kt-info .kt-menu-h {
+  margin: 6px 0 2px !important;
+}
+.kt-info .kt-chips,
+.kt-plan-pop .kt-chips {
+  margin: 0;
+}
+.kt-info .kt-chip {
+  padding: 3px 10px 3px 6px;
+}
+.kt-info .kt-src {
+  font-size: var(--fs-xs);
+}
+.kt-plan-pop {
+  width: 300px;
+}
+.kt-ate-pop {
+  width: 290px;
+}
+.kt-shop-for {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.kt-chip-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: start;
 }
 .kt-steps {
   margin: 0;
@@ -9701,46 +10107,6 @@ button.hl-pill:hover {
   padding: 0 7px;
   white-space: nowrap;
 }
-.kt-view-foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-.kt-rate {
-  display: inline-flex;
-  gap: 4px;
-}
-.kt-rate button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  border-radius: var(--radius-pill);
-  padding: 3px 10px;
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.kt-rate button.on {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--text);
-}
-.kt-rate button.on.bad {
-  background: var(--danger-soft);
-  border-color: var(--danger);
-}
-.kt-plan-wrap {
-  position: relative;
-  display: inline-flex;
-}
-.kt-plan-days {
-  margin-top: 10px;
-}
 .kt-plan-pick button {
   border: 0;
   background: none;
@@ -9753,11 +10119,6 @@ button.hl-pill:hover {
 }
 .kt-plan-pick button:hover {
   background: var(--surface-hover);
-}
-.kt-my-actions {
-  display: flex;
-  gap: 6px;
-  margin: 10px 0 0;
 }
 .kt-my-row {
   display: flex;
@@ -9926,6 +10287,12 @@ button.hl-pill:hover {
   color: var(--accent-text);
   background: var(--accent-soft);
   border-color: var(--accent);
+}
+/* A long amount ("10½ × potato · 1890 g") wraps instead of running off a small phone. */
+.kt-shop-list .kt-ing-amt {
+  max-width: 48%;
+  white-space: normal;
+  text-align: end;
 }
 .kt-out-pill {
   font-size: var(--fs-xs);
@@ -10441,17 +10808,223 @@ button.cl-main:hover,
   filter: blur(0.35px);
 }
 
-/* Recipes: one scrolling row of category chips + count and sort (owner, Dec 2026) */
-.kt-cats {
+/* Recipes: category chips (several at once) on one line, ⌄ shows the rest;
+   count + sort; tiles 3 per row, 2 on the phone (owner, Dec 2026). */
+.kt-cats-wrap {
   display: flex;
+  align-items: flex-start;
   gap: 6px;
-  overflow-x: auto;
-  padding: 2px 0 6px;
-  margin: 8px 0 2px;
-  scrollbar-width: thin;
+  margin: 8px 0 4px;
+}
+.kt-cats {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  /* one line of chips (+ room for the focus ring) */
+  max-height: calc(1.4em + 16px);
+  overflow: hidden;
+  padding: 3px;
+  margin: -3px;
+}
+.kt-cats-wrap.open .kt-cats {
+  max-height: none;
 }
 .kt-cats .kt-chip {
   flex: none;
+  font-size: 1em;
+  line-height: 1.4;
+}
+.kt-cats .kt-chip-hide {
+  visibility: hidden;
+}
+.kt-more-chips {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: calc(1.4em + 10px);
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.kt-more-chips:hover {
+  color: var(--text);
+}
+.kt-more-chips.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.kt-taste-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.kt-empty .kt-taste-on {
+  justify-content: center;
+  margin: 0 0 8px;
+}
+.kt-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+@media (max-width: 560px) {
+  .kt-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.phone .kt-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.kt-tile {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.kt-tile:hover {
+  border-color: var(--border);
+  background: var(--surface-hover);
+}
+.kt-tile-art {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  margin-bottom: 2px;
+}
+.kt-tile-name {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.kt-tile small {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.kt-tile-miss {
+  position: absolute;
+  top: 7px;
+  inset-inline-end: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.kt-tile-miss.ok {
+  color: var(--chip-todo-text);
+}
+.kt-tile-heart {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  display: inline-grid;
+  color: var(--danger);
+}
+.kt-tile-heart svg {
+  fill: currentColor;
+}
+.kt-none {
+  margin: 8px 0 12px;
+}
+/* Search results: why each one showed up (owner, demo E). */
+.kt-found {
+  display: flex;
+  flex-direction: column;
+  margin: 6px 0 12px;
+}
+.kt-found-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.kt-found-row:last-child {
+  border-bottom: 0;
+}
+.kt-found-row:hover {
+  background: var(--surface-hover);
+}
+.kt-found-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.kt-found-text b {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.kt-found-text small {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+.kt-why-pill {
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--chip-note-bg);
+  color: var(--chip-note-text);
+  font-size: var(--fs-xs);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.kt-found mark {
+  border-radius: 3px;
+  padding: 0 1px;
+  background: var(--chip-note-bg);
+  color: inherit;
+}
+.kt-why-pill mark {
+  background: color-mix(in srgb, var(--chip-note-text) 22%, transparent);
+}
+/* Text only for screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 .kt-sortbar {
   display: flex;

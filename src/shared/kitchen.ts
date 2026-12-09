@@ -4,9 +4,10 @@ import type { Ingredient, Kosher } from '../data/ingredients';
 import type { Recipe } from '../data/recipes';
 import type { FoodsIL } from './food';
 import type { Cuisine, Meal } from '../data/recipes';
-import type { HealthFood } from './types';
+import type { HealthFood, SyncMeta } from './types';
 import { nutriScore, markOf } from './nutrition';
 import { nameKind } from './foodWords';
+import { dayDiff, parseISODate } from './dates';
 
 export interface Nutrients {
   kcal: number;
@@ -188,9 +189,12 @@ export function kosherClock(
 // ---------------------------------------------------------------- taste + swaps
 
 export interface Taste {
+  /** Only these kitchens (none picked = all). */
   cuisines: Cuisine[];
-  /** 0 mild, 1 some, 2 hot */
+  /** Old single spice choice (no longer used: see `spices`). */
   spice: 0 | 1 | 2;
+  /** Only these spice levels: 0 mild, 1 well spiced, 2 hot (none picked = any). */
+  spices?: (0 | 1 | 2)[];
   /** Ingredient ids never to suggest ("never tofu"). */
   never: string[];
   /** Allergy / avoid groups (ALLERGIES). */
@@ -234,9 +238,16 @@ const LITTLE = new Set<string>(['spice', 'herb']);
  * with no swap is just left out. null = no way to make it.
  */
 export function applySwaps(r: Recipe, avoid: Set<string>, ing: Map<string, Ingredient>): { recipe: Recipe; swapped: [string, string | null][] } | null {
-  if (!r.ing.some(([id]) => avoid.has(id))) return { recipe: r, swapped: [] };
+  const x = swapAvoided(r, avoid, ing);
+  return x.blocked.length ? null : { recipe: x.recipe, swapped: x.swapped };
+}
+
+/** Like applySwaps, but an avoided ingredient with no working swap stays in and is listed in `blocked`. */
+export function swapAvoided(r: Recipe, avoid: Set<string>, ing: Map<string, Ingredient>): { recipe: Recipe; swapped: [string, string | null][]; blocked: string[] } {
+  if (!r.ing.some(([id]) => avoid.has(id))) return { recipe: r, swapped: [], blocked: [] };
   const out: [string, number][] = [];
   const swapped: [string, string | null][] = [];
+  const blocked: string[] = [];
   for (const [id, g] of r.ing) {
     if (!avoid.has(id)) {
       out.push([id, g]);
@@ -248,16 +259,178 @@ export function applySwaps(r: Recipe, avoid: Set<string>, ing: Map<string, Ingre
       out.push([alt, g]);
       swapped.push([id, alt]);
     } else if (i && LITTLE.has(i.group)) swapped.push([id, null]);
-    else return null;
+    else {
+      out.push([id, g]);
+      blocked.push(id);
+    }
   }
-  return { recipe: { ...r, ing: out }, swapped };
+  return { recipe: { ...r, ing: out }, swapped, blocked };
 }
 
-/** 0 mild / 1 well spiced / 2 hot. */
+/** What one person avoids: the never list + every ingredient of their allergies. */
+export const avoidOf = (t: Pick<Taste, 'never' | 'allergies'>) => new Set([...t.never, ...t.allergies.flatMap((a) => ALLERGIES[a] ?? [])]);
+
+/**
+ * Swaps that work for one ingredient of this dish (recipe window ⋯ > Swap
+ * for…): its known swaps that aren't avoided, aren't in the dish already and
+ * keep the dish kosher.
+ */
+export function swapChoices(r: Pick<Recipe, 'ing'>, id: string, ing: Map<string, Ingredient>, avoid: Set<string> = new Set()): string[] {
+  const g = r.ing.find(([x]) => x === id)?.[1] ?? 0;
+  const rest = r.ing.filter(([x]) => x !== id);
+  return (ing.get(id)?.swaps ?? []).filter((s) => ing.has(s) && !avoid.has(s) && !rest.some(([x]) => x === s) && !kosherProblem({ ing: [...rest, [s, g]] }, ing));
+}
+
+/** The dish with my own swaps (one that would break kosher or double an ingredient is skipped). */
+export function withMySwaps(r: Recipe, sw: Record<string, string> | undefined, ing: Map<string, Ingredient>): Recipe {
+  if (!sw) return r;
+  let out = r.ing;
+  for (const [from, to] of Object.entries(sw)) {
+    const idx = out.findIndex(([x]) => x === from);
+    if (!ing.has(to) || idx < 0 || out.some(([x]) => x === to)) continue;
+    const next = out.map((p, j) => (j === idx ? ([to, p[1]] as [string, number]) : p));
+    if (kosherProblem({ ing: next }, ing)) continue;
+    out = next;
+  }
+  return out === r.ing ? r : { ...r, ing: out };
+}
+
+/** Meals to make of a dish: my number for it, else the old "batch cooking" number, else the recipe's own (1-20). */
+export function mealsOf(k: { meals?: Record<string, number>; batch?: boolean; batchMeals?: number }, r: Pick<Recipe, 'id' | 'servings'>) {
+  const n = k.meals?.[r.id] ?? (k.batch && k.batchMeals ? k.batchMeals : r.servings);
+  return Math.min(20, Math.max(1, Math.round(n)));
+}
+
+export interface MyVersion {
+  /** Ready to cook: swaps done, amounts for my number of meals. */
+  recipe: Recipe;
+  /** Never / allergy swaps (null = just left out, a spice or herb). */
+  swapped: [string, string | null][];
+  /** My own swaps: [in the recipe, what I use]. */
+  mine: [string, string][];
+  /** Avoided ingredients with no working swap (still in the dish). */
+  blocked: string[];
+}
+
+/** The dish as this person makes it: own swaps, then never / allergy swaps, then their number of meals. */
+export function myVersion(r: Recipe, x: { swapIn?: Record<string, string>; avoid: Set<string>; meals: number }, ing: Map<string, Ingredient>): MyVersion {
+  const own = withMySwaps(r, x.swapIn, ing);
+  const mine = r.ing.map(([id], j) => [id, own.ing[j][0]] as [string, string]).filter(([a, b]) => a !== b);
+  const sw = swapAvoided(own, x.avoid, ing);
+  return { recipe: scaleRecipe(sw.recipe, x.meals), swapped: sw.swapped, mine, blocked: sw.blocked };
+}
+
+/** Leftovers keep 3-4 days in the fridge (USDA FSIS, "Leftovers and Food Safety"). */
+export const LEFTOVER_DAYS = 3;
+
+/**
+ * How many times a dish was made: each day Cook mode was finished, plus days
+ * it was eaten from the Kitchen ("I ate it" / My meals) - except eating it
+ * again within 3 days of the last time it was made, which is leftovers, not
+ * a new pot.
+ */
+export function cookedDays(id: string, cooked: string[] | undefined, foods: Pick<HealthFood, 'productId' | 'date' | 'deletedAt'>[]): number {
+  const made = new Set(cooked ?? []);
+  const days = new Set(made);
+  for (const f of foods) if (!f.deletedAt && f.productId === `kitchen:${id}`) days.add(f.date);
+  let n = 0;
+  let last: string | null = null;
+  for (const d of [...days].sort()) {
+    if (!made.has(d) && last && dayDiff(parseISODate(last), parseISODate(d)) <= LEFTOVER_DAYS) continue;
+    n++;
+    last = d;
+  }
+  return n;
+}
+
+/**
+ * The shopping list's dishes: each planned one from today on (as many times
+ * as it's planned) + dishes added from their window that aren't planned.
+ */
+export function shopDishes(plan: Record<string, string[]>, shopFor: Record<string, string> | undefined, today: string): string[] {
+  const planned = Object.entries(plan)
+    .filter(([d]) => d >= today)
+    .flatMap(([, ids]) => ids);
+  return [...planned, ...Object.keys(shopFor ?? {}).filter((id) => !planned.includes(id))];
+}
+
+/** Added-from-the-window dishes still wanted: dropped 14 days after being added. */
+export function freshShopFor(shopFor: Record<string, string> | undefined, today: string): Record<string, string> {
+  const from = new Date(`${today}T12:00`);
+  from.setDate(from.getDate() - 14);
+  const min = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`;
+  return Object.fromEntries(Object.entries(shopFor ?? {}).filter(([, d]) => d >= min));
+}
+
+/**
+ * A Food line for `portions` meals of a home-made dish (Cook mode's end and
+ * "I ate it"). A home-made portion is an estimate (the pot is shared by eye),
+ * so it is never "exact".
+ */
+export function recipeFood(db: FoodsIL, r: Recipe, ing: Map<string, Ingredient>, portions: number, now: Date, name: string): Omit<HealthFood, Exclude<keyof SyncMeta, 'visibility'>> {
+  const n = sumNutrients(db, r.ing, ing);
+  const k = portions / r.servings;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const kosher = kosherOf(r, ing);
+  const h = now.getHours();
+  const snack = r.meal.every((m) => m === 'snack') || slotFor(now) === 'snack';
+  const per100 = (v: number) => (n.grams ? r1((v / n.grams) * 100) : 0);
+  const pad = (x: number) => String(x).padStart(2, '0');
+  const tags = [
+    ...(r.tags?.includes('fried') || r.method === 'fry' ? ['fried'] : []),
+    ...(kosher === 'dairy' ? ['dairy'] : []),
+    ...(r.ing.some(([id]) => ing.get(id)?.group === 'meat') ? ['redmeat'] : []),
+    ...(n.grams && (n.fiber / n.grams) * 100 >= 6 ? ['fiber'] : []),
+  ];
+  const one = recipeNutrition(db, r, ing).serving;
+  return {
+    visibility: 'private',
+    kind: 'food',
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    time: `${pad(h)}:${pad(now.getMinutes())}`,
+    meal: snack ? 'snack' : h < 11 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner',
+    snack,
+    label: snack ? 'snack' : 'meal',
+    text: name,
+    tags,
+    grams: Math.round((n.grams / r.servings) * portions),
+    kcal: Math.round(n.kcal * k),
+    protein: r1(n.protein * k),
+    fat: r1(n.fat * k),
+    carbs: r1(n.carbs * k),
+    sugars: r1(n.sugars * k),
+    fiber: r1(n.fiber * k),
+    satFat: r1(n.satFat * k),
+    sodium: Math.round(n.sodium * k),
+    per100: { kcal: per100(n.kcal), protein: per100(n.protein), fat: per100(n.fat), carbs: per100(n.carbs), sugars: per100(n.sugars), fiber: per100(n.fiber), satFat: per100(n.satFat), sodium: per100(n.sodium) },
+    source: 'recipe',
+    productId: `kitchen:${r.id}`,
+    exact: false,
+    grade: dishGrade(one, plantGrams(r, ing) / r.servings),
+    red: [],
+    kosher,
+  };
+}
+
+/**
+ * 0 mild / 1 well spiced / 2 hot. Hot = chili heat; hawaij (cumin, black
+ * pepper, turmeric, cardamom) is aromatic, so it's "well spiced".
+ */
 export function spiceOf(r: Pick<Recipe, 'ing'>): 0 | 1 | 2 {
   const ids = new Set(r.ing.map(([id]) => id));
-  if (ids.has('chili') || ids.has('chili-flakes') || ids.has('hawaij')) return 2;
-  return ['paprika', 'cumin', 'baharat', 'zaatar', 'turmeric', 'sumac', 'ginger', 'garlic'].some((x) => ids.has(x)) ? 1 : 0;
+  if (ids.has('chili') || ids.has('chili-flakes')) return 2;
+  return ['paprika', 'cumin', 'baharat', 'zaatar', 'turmeric', 'sumac', 'ginger', 'garlic', 'hawaij'].some((x) => ids.has(x)) ? 1 : 0;
+}
+
+/**
+ * Taste is a real filter (owner, Dec 2026): picked kitchens and spice levels
+ * show ONLY those dishes; nothing picked = everything.
+ */
+export function tasteOK(r: Pick<Recipe, 'cuisine' | 'ing'> & { id?: string }, t: Pick<Taste, 'cuisines' | 'spices'>): boolean {
+  // My own recipes have no kitchen of their own, so only the spice level counts for them.
+  if (t.cuisines.length && !r.id?.startsWith('my:') && !t.cuisines.includes(r.cuisine)) return false;
+  if (t.spices?.length && !t.spices.includes(spiceOf(r))) return false;
+  return true;
 }
 
 /** The dish's main protein (for variety): poultry, meat, fish, egg, dairy, legume or none. */
@@ -346,6 +519,11 @@ const STAPLE_IDS = new Set(['olive-oil', 'canola-oil', 'salt', 'sugar', 'flour',
  */
 export const isStaple = (i: Ingredient | undefined) => !!i && ((i.group === 'spice' && i.id !== 'ginger') || STAPLE_IDS.has(i.id));
 
+/** How many of a dish's ingredients aren't at home (staples count as at home unless marked "ran out"). */
+export function missingCount(r: Pick<Recipe, 'ing'>, have: string[], out: string[], ing: Map<string, Ingredient>): number {
+  return r.ing.filter(([id]) => (isStaple(ing.get(id)) ? out.includes(id) : !have.includes(id))).length;
+}
+
 /** All recipes that can be suggested now, best first, each with its reasons. */
 export function suggest(x: SuggestInput): Suggestion[] {
   const { ing, db, now, today, taste } = x;
@@ -384,6 +562,7 @@ export function suggest(x: SuggestInput): Suggestion[] {
     const sw = applySwaps(base, avoid, ing);
     if (!sw) continue;
     const r = sw.recipe;
+    if (!tasteOK(r, taste)) continue;
     const kosher = kosherOf(r, ing);
     if (kosher === 'dairy' && clock.noDairyUntil) continue;
     if (kosher === 'meat' && clock.noMeatUntil) continue;
@@ -437,8 +616,6 @@ export function suggest(x: SuggestInput): Suggestion[] {
       s += 1.5;
       why.push('taste');
     }
-    const sp = spiceOf(r);
-    s -= Math.abs(sp - taste.spice) * 0.7;
     if (taste.rated[base.id] === 1) {
       s += 1.5;
       why.push('liked');

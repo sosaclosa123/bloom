@@ -5,191 +5,50 @@
 // buttons: Recipes, Plan, Shopping, Taste, each opening its own window.
 // Logic: src/shared/kitchen.ts (tested). Data: src/data/recipes.ts +
 // ingredients.ts (lazy chunks, with the MoH food database).
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { StringKey } from '../i18n/strings';
-import { newMeta } from '../shared/db';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { translate, type StringKey } from '../i18n/strings';
+import { markParts, searchWords, whyMatched, whyRank, type SearchField, type SearchWhy } from '../shared/recipeSearch';
 import { addDays, toISODate } from '../shared/dates';
 import type { Ingredient } from '../data/ingredients';
-import type { Cuisine, Recipe } from '../data/recipes';
-import type { FoodsIL } from '../shared/food';
-import { energyGoal, healthOf, latestWeight, macroGoals } from '../shared/health';
+import type { Recipe } from '../data/recipes';
+import { healthOf } from '../shared/health';
 import {
   ALLERGIES,
-  dishGrade,
-  isStaple,
-  kitchenAmount,
+  avoidOf,
+  cookedDays,
   DAIRY_WAITS_MIN,
+  freshShopFor,
+  isStaple,
   kosherClock,
   kosherOf,
-  kosherProblem,
   mainProtein,
+  mealsOf,
   MEAT_WAITS_H,
-  plantGrams,
+  missingCount,
+  myVersion,
   planWeek,
   recipeNutrition,
-  scaleRecipe,
+  shopDishes,
   shoppingNeeds,
   slotFor,
+  spiceOf,
   suggest,
-  sumNutrients,
+  tasteOK,
+  withMySwaps,
   type Slot,
   type Suggestion,
-  type Taste,
   type Why,
 } from '../shared/kitchen';
-import { markOf } from '../shared/nutrition';
-import type { HealthFood, HealthKitchen, HealthMyRecipe } from '../shared/types';
-import { Button, Icon, IconButton, Modal, Segmented, Toggle } from './common';
-import { DISH_ART } from './dishArt';
-import { loadFoodsIL } from './HealthFood';
-import { NumBox, Pills, Popover, Tip, useHealth } from './healthUi';
+import { Button, Icon, IconButton, Modal, Segmented } from './common';
+import { Popover, Tip, useHealth } from './healthUi';
+import { IngArt } from './ingArt';
+import { amountLabel, CUISINES, dayName, DishArt, hhmm, type KitchenState, type Lib, MarkDot, mealsText, myToRecipe, readPref, swapText, tasteOf, useDay, useKitchen, useLib, useNames, writePref } from './kitchenCore';
+import { IngredientSearch, MyRecipeEditor, RecipeView } from './KitchenRecipe';
 import { StickerArt } from './Stickers';
 import { useBloom } from './store';
 
-// ---------------------------------------------------------------- data
-
-interface Lib {
-  recipes: Recipe[];
-  ing: Map<string, Ingredient>;
-  list: Ingredient[];
-  db: FoodsIL;
-}
-let libP: Promise<Lib> | null = null;
-const loadLib = () =>
-  (libP ??= Promise.all([import('../data/recipes'), import('../data/ingredients'), loadFoodsIL()]).then(([r, i, db]) => ({
-    recipes: r.RECIPES,
-    ing: i.INGREDIENT,
-    list: i.INGREDIENTS,
-    db,
-  })));
-function useLib() {
-  const [lib, setLib] = useState<Lib | null>(null);
-  useEffect(() => {
-    void loadLib().then(setLib);
-  }, []);
-  return lib;
-}
-
-type KitchenState = Omit<HealthKitchen, keyof import('../shared/types').SyncMeta | 'kind'>;
-const DEFAULT_K: KitchenState = {
-  cuisines: [],
-  spice: 1,
-  never: [],
-  allergies: [],
-  rated: {},
-  maxTime: null,
-  level: null,
-  batch: false,
-  batchMeals: 4,
-  plan: {},
-  have: [],
-  out: [],
-  setup: false,
-};
-
-/** The taste profile for the suggestion engine. "Up to 20 min" from before = 25 ("Quick" is 25 min everywhere). */
-function tasteOf(k: KitchenState): Taste {
-  return {
-    cuisines: k.cuisines as Cuisine[],
-    spice: k.spice,
-    never: k.never,
-    allergies: k.allergies,
-    rated: k.rated,
-    maxTime: k.maxTime === 20 ? 25 : k.maxTime,
-    level: k.level,
-    meatWaitH: k.meatWaitH ?? null,
-    dairyWaitMin: k.dairyWaitMin ?? null,
-  };
-}
-
-/** The one Kitchen record (newest wins) and a saver. */
-function useKitchen() {
-  const { save } = useBloom();
-  const { all } = useHealth();
-  const rec = useMemo(() => healthOf(all, 'kitchen').sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null, [all]);
-  const k: KitchenState = { ...DEFAULT_K, ...(rec ?? {}) };
-  const latest = useRef(rec);
-  latest.current = rec;
-  const update = (patch: Partial<KitchenState>) => {
-    const base: HealthKitchen = latest.current ?? { ...newMeta(), visibility: 'private', kind: 'kitchen', ...DEFAULT_K };
-    const next = { ...base, ...patch, visibility: 'private' as const };
-    latest.current = next;
-    save('health', next);
-  };
-  return { k, update };
-}
-
-const myToRecipe = (m: HealthMyRecipe): Recipe => ({
-  id: `my:${m.id}`,
-  he: m.name,
-  en: m.name,
-  meal: m.meal.length ? m.meal : ['lunch', 'dinner'],
-  cuisine: 'home',
-  method: 'pan',
-  time: m.time,
-  level: m.level,
-  servings: Math.max(1, m.servings),
-  art: 'plate',
-  ing: m.ing,
-  steps: m.steps.filter((x) => x.trim()).map((x) => ({ he: x, en: x })),
-  tags: ['mine'],
-});
-
-const hhmm = (ms: number) => {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
-const nowTime = () => hhmm(Date.now());
-const mealFor = (h: number): HealthFood['meal'] => (h < 11 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner');
-
-/** What the suggestion engine needs from the Health records. */
-function useDay() {
-  const { all, profile, ibd } = useHealth();
-  const today = toISODate(new Date());
-  return useMemo(() => {
-    const foods = healthOf(all, 'food');
-    const yest = toISODate(addDays(new Date(), -1));
-    const week = toISODate(addDays(new Date(), -7));
-    const todays = foods.filter((f) => f.date === today);
-    const sum = (k: 'kcal' | 'protein' | 'fiber') => todays.reduce((a, f) => a + (f[k] ?? 0), 0);
-    const recent = foods
-      .filter((f) => f.productId?.startsWith('kitchen:') && f.date >= week)
-      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
-      .map((f) => f.productId!.slice(8));
-    const w = latestWeight(all, today);
-    const g = energyGoal(profile, w, { ibd });
-    const m = g ? macroGoals(g) : null;
-    return {
-      today: { kcal: sum('kcal'), protein: sum('protein'), fiber: sum('fiber'), foods: todays },
-      yesterday: foods.filter((f) => f.date === yest),
-      recent,
-      goals: m ? { kcal: m.kcal, protein: m.protein, fiber: m.fiber } : null,
-      weightKg: w,
-    };
-  }, [all, profile, ibd, today]);
-}
-
-function useNames() {
-  const { settings } = useBloom();
-  const he = settings.language === 'he';
-  return {
-    he,
-    rn: (r: Pick<Recipe, 'he' | 'en'>) => (he ? r.he : r.en),
-    iname: (i: Ingredient | undefined, id: string) => (i ? (he ? i.he : i.en) : id),
-  };
-}
-
-export function DishArt({ kind, size }: { kind: string; size: number }) {
-  const svg = DISH_ART[kind] ?? DISH_ART.plate;
-  return (
-    <svg viewBox="-4 -4 72 72" width={size} height={size} aria-hidden="true">
-      <g filter="url(#bloom-sticker)" dangerouslySetInnerHTML={{ __html: svg }} />
-    </svg>
-  );
-}
 
 const CRAVES = ['schnitzel', 'shawarma', 'burger', 'pizza', 'pasta', 'fries', 'falafel', 'sabich', 'sweet', 'chocolate'] as const;
-const CUISINES: Cuisine[] = ['israeli', 'middle-eastern', 'north-african', 'mediterranean', 'italian', 'asian', 'mexican', 'home'];
 
 // ---------------------------------------------------------------- the Kitchen tab
 
@@ -211,18 +70,23 @@ export function KitchenTab() {
   const [hist, setHist] = useState<Suggestion[]>([]);
   const [pos, setPos] = useState(0);
   const [win, setWin] = useState<null | 'recipes' | 'search' | 'plan' | 'shop' | 'taste' | 'crave' | 'fridge'>(null);
-  const [view, setView] = useState<Suggestion | Recipe | null>(null);
+  const [view, setView] = useState<Recipe | null>(null);
   const [why, setWhy] = useState(false);
   const mine = useMemo(() => healthOf(all, 'myrecipe').map(myToRecipe), [all]);
   const recipes = useMemo(() => (lib ? [...lib.recipes, ...mine] : []), [lib, mine]);
+  const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
+  // Suggestions use my own swaps (recipe window ⋯ > Swap for…); never / allergy swaps are done by suggest().
+  const swapsKey = JSON.stringify(k.swapIn ?? {});
+  const mySwapped = useMemo(() => (lib ? recipes.map((r) => withMySwaps(r, k.swapIn?.[r.id], lib.ing)) : []), [lib, recipes, swapsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openSug = (x: { recipe: Recipe }) => setView(byId.get(x.recipe.id) ?? x.recipe);
   const taste = tasteOf(k);
   const list = useMemo(
     () =>
       lib
-        ? suggest({ recipes, ing: lib.ing, db: lib.db, now, today: day.today, yesterday: day.yesterday, recentRecipes: day.recent, goals: day.goals, weightKg: day.weightKg, taste, crave, fridge })
+        ? suggest({ recipes: mySwapped, ing: lib.ing, db: lib.db, now, today: day.today, yesterday: day.yesterday, recentRecipes: day.recent, goals: day.goals, weightKg: day.weightKg, taste, crave, fridge })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lib, recipes, now, day, JSON.stringify(taste), crave, fridge],
+    [lib, mySwapped, now, day, JSON.stringify(taste), crave, fridge],
   );
   useEffect(() => {
     setHist([]);
@@ -267,7 +131,7 @@ export function KitchenTab() {
           </p>
           {cur ? (
             <>
-              <button type="button" className="kt-art" onClick={() => setView(cur)} aria-label={rn(cur.recipe)}>
+              <button type="button" className="kt-art" onClick={() => openSug(cur)} aria-label={rn(cur.recipe)}>
                 <DishArt kind={cur.recipe.art} size={120} />
               </button>
               <h2 className="kt-name">{rn(cur.recipe)}</h2>
@@ -282,7 +146,7 @@ export function KitchenTab() {
                 <Button variant="ghost" icon="chevronLeft" className="kt-back" disabled={pos === 0} onClick={back} aria-label={t('ktBack')} title={t('ktBack')}>
                   <span className="kt-lbl">{t('ktBack')}</span>
                 </Button>
-                <Button variant="primary" onClick={() => setView(cur)}>
+                <Button variant="primary" onClick={() => openSug(cur)}>
                   {t('ktCookIt')}
                 </Button>
                 <Button variant="ghost" className="kt-other" disabled={list.length < 2} onClick={other} aria-label={t('ktOther')} title={t('ktOther')}>
@@ -311,6 +175,7 @@ export function KitchenTab() {
           ) : (
             <div className="kt-empty">
               <p>{t('ktNothing')}</p>
+              <TasteChips />
               <Button size="sm" variant="ghost" onClick={() => setWin('taste')}>
                 {t('ktTaste')}
               </Button>
@@ -368,397 +233,16 @@ export function KitchenTab() {
       {win === 'taste' && <TasteWindow lib={lib} onClose={() => setWin(null)} />}
       {(win === 'recipes' || win === 'search') && <RecipesWindow lib={lib} recipes={recipes} search={win === 'search'} onOpen={(r) => setView(r)} onClose={() => setWin(null)} />}
       {win === 'plan' && <PlanWindow lib={lib} recipes={recipes} onOpen={(r) => setView(r)} onClose={() => setWin(null)} />}
-      {win === 'shop' && <ShoppingWindow lib={lib} recipes={recipes} onClose={() => setWin(null)} />}
-      {view && <RecipeView lib={lib} item={view} onClose={() => setView(null)} />}
+      {win === 'shop' && <ShoppingWindow lib={lib} recipes={recipes} onOpen={(r) => setView(r)} onClose={() => setWin(null)} />}
+      {view && <RecipeView lib={lib} recipe={view} onClose={() => setView(null)} />}
     </div>
   );
-}
-
-function MarkDot({ grade }: { grade: Suggestion['grade'] }) {
-  const { t } = useBloom();
-  const m = markOf(grade);
-  if (!m) return null;
-  return <span className={`hl-dot ${m}`} role="img" aria-label={t(m === 'healthy' ? 'hlMarkHealthy' : 'hlMarkLess')} title={t(m === 'healthy' ? 'hlMarkHealthy' : 'hlMarkLess')} />;
 }
 
 function whyText(t: ReturnType<typeof useBloom>['t'], w: Why, clock: ReturnType<typeof kosherClock>) {
   if (w === 'noDairy' && clock.noDairyUntil) return t('ktWhy_noDairy', { t: hhmm(clock.noDairyUntil) });
   if (w === 'noMeat' && clock.noMeatUntil) return t('ktWhy_noMeat', { t: hhmm(clock.noMeatUntil) });
   return t(`ktWhy_${w}` as StringKey);
-}
-
-function swapText(t: ReturnType<typeof useBloom>['t'], swapped: [string, string | null][], ing: Map<string, Ingredient>, locale: string) {
-  const he = locale.startsWith('he');
-  const nm = (id: string) => (ing.get(id) ? (he ? ing.get(id)!.he : ing.get(id)!.en) : id);
-  return swapped.map(([a, b]) => (b ? t('ktSwapped', { a: nm(a), b: nm(b) }) : t('ktLeftOut', { a: nm(a) }))).join(' · ');
-}
-
-// ---------------------------------------------------------------- recipe window
-
-function RecipeView({ lib, item, onClose }: { lib: Lib; item: Suggestion | Recipe; onClose: () => void }) {
-  const { t, locale } = useBloom();
-  const { k, update } = useKitchen();
-  const { rn, iname } = useNames();
-  const sug = 'recipe' in item ? item : null;
-  const base = sug ? sug.recipe : (item as Recipe);
-  const [cook, setCook] = useState(false);
-  const [never, setNever] = useState<string | null>(null);
-  const [planOpen, setPlanOpen] = useState(false);
-  const meals = k.batch ? Math.max(1, k.batchMeals) : base.servings;
-  const r = scaleRecipe(base, meals);
-  const { serving } = recipeNutrition(lib.db, r, lib.ing);
-  const grade = dishGrade(serving, plantGrams(r, lib.ing) / r.servings);
-  const kosher = kosherOf(r, lib.ing);
-  const rated = k.rated[base.id];
-  const rate = (v: 1 | -1) => {
-    const next = { ...k.rated };
-    if (next[base.id] === v) delete next[base.id];
-    else next[base.id] = v;
-    update({ rated: next });
-  };
-  if (cook) return <CookMode lib={lib} recipe={r} grade={grade} onClose={onClose} />;
-  return (
-    <Modal title={rn(base)} onClose={onClose} width={560} className="kt-view">
-      <div className="kt-view-head">
-        <DishArt kind={base.art} size={76} />
-        <div>
-          <p className="kt-meta">
-            {t('ktMin', { n: base.time })} · {t(`ktLevel_${base.level}` as StringKey)} · <span className={`kt-kosher-tag ${kosher}`}>{t(`ktKosher_${kosher}` as StringKey)}</span>
-            <MarkDot grade={grade} />
-          </p>
-          <div className="kt-batch">
-            <Toggle checked={k.batch} onChange={(v) => update({ batch: v })} label={t('ktBatch')} />
-            {k.batch ? (
-              <NumBox value={k.batchMeals} onChange={(v) => v && update({ batchMeals: Math.min(20, Math.max(1, Math.round(v))) })} min={1} max={20} step={1} label={t('ktMeals')} unit={t('ktMeals')} />
-            ) : (
-              <span className="muted small">{t('ktServings', { n: base.servings })}</span>
-            )}
-          </div>
-        </div>
-      </div>
-      <NutGrid n={serving} />
-      <p className="muted small kt-per">{t('ktPerServing')}</p>
-      {sug && sug.swapped.length > 0 && <p className="kt-swaps small">{swapText(t, sug.swapped, lib.ing, locale)}</p>}
-      <h3 className="kt-h">{t('ktIngredients')}</h3>
-      <ul className="kt-ing">
-        {r.ing.map(([id, g]) => {
-          const i = lib.ing.get(id);
-          return (
-            <li key={id}>
-              {never === id ? (
-                <span className="kt-never-ask">
-                  {t('ktNeverAsk', { x: iname(i, id) })}
-                  <Button size="sm" variant="danger" onClick={() => (update({ never: [...new Set([...k.never, id])] }), setNever(null))}>
-                    {t('ktNeverYes')}
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setNever(null)}>
-                    {t('cancel')}
-                  </Button>
-                </span>
-              ) : (
-                <>
-                  <span className="kt-ing-name">{iname(i, id)}</span>
-                  <span className="kt-ing-amt">{amountLabel(t, i, g, locale)}</span>
-                  <button type="button" className="kt-ing-never" aria-label={t('ktNeverBtn', { x: iname(i, id) })} title={t('ktNeverBtn', { x: iname(i, id) })} onClick={() => setNever(id)}>
-                    <Icon name="close" size={12} />
-                  </button>
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <h3 className="kt-h">{t('ktSteps')}</h3>
-      <ol className="kt-steps">
-        {r.steps.map((s, i) => (
-          <li key={i}>
-            {locale.startsWith('he') ? s.he : s.en}
-            {s.min ? (
-              <span className="kt-timer-tag">
-                <Icon name="clock" size={12} /> {t('ktMin', { n: s.min })}
-              </span>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-      <div className="kt-view-foot">
-        <span className="kt-rate">
-          <button type="button" className={rated === 1 ? 'on' : ''} aria-pressed={rated === 1} onClick={() => rate(1)}>
-            <Icon name="heart" size={15} /> {t('ktLike')}
-          </button>
-          <button type="button" className={rated === -1 ? 'on bad' : ''} aria-pressed={rated === -1} onClick={() => rate(-1)}>
-            {t('ktNotForMe')}
-          </button>
-        </span>
-        <span className="spacer" />
-        <span className="kt-plan-wrap">
-          <Button size="sm" variant="ghost" icon="calendar" onClick={() => setPlanOpen((o) => !o)}>
-            {t('ktAddPlan')}
-          </Button>
-        </span>
-        <Button variant="primary" icon="play" onClick={() => setCook(true)}>
-          {t('ktStart')}
-        </Button>
-      </div>
-      {planOpen && (
-        <div className="kt-chips kt-plan-days" role="group" aria-label={t('ktAddPlan')}>
-          {Array.from({ length: 7 }, (_, d) => toISODate(addDays(new Date(), d))).map((d) => {
-            const has = (k.plan[d] ?? []).includes(base.id);
-            return (
-              <button
-                type="button"
-                key={d}
-                className={`kt-chip ${has ? 'on' : ''}`}
-                aria-pressed={has}
-                onClick={() => update({ plan: { ...k.plan, [d]: has ? (k.plan[d] ?? []).filter((x) => x !== base.id) : [...(k.plan[d] ?? []), base.id] } })}
-              >
-                {dayName(t, d, locale)}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {base.id.startsWith('my:') && <MyRecipeActions id={base.id.slice(3)} lib={lib} onDone={onClose} />}
-    </Modal>
-  );
-}
-
-function MyRecipeActions({ id, lib, onDone }: { id: string; lib: Lib; onDone: () => void }) {
-  const { t, save } = useBloom();
-  const { all } = useHealth();
-  const [edit, setEdit] = useState(false);
-  const m = healthOf(all, 'myrecipe').find((x) => x.id === id);
-  if (!m) return null;
-  return (
-    <p className="kt-my-actions">
-      <Button size="sm" variant="ghost" icon="pen" onClick={() => setEdit(true)}>
-        {t('ktEdit')}
-      </Button>
-      <Button size="sm" variant="ghost" icon="trash" onClick={() => (save('health', { ...m, deletedAt: Date.now() }), onDone())}>
-        {t('delete')}
-      </Button>
-      {edit && <MyRecipeEditor lib={lib} item={m} onClose={() => (setEdit(false), onDone())} />}
-    </p>
-  );
-}
-
-function NutGrid({ n, sugars }: { n: { kcal: number; protein: number; carbs: number; fat: number; fiber: number; sugars: number }; sugars?: boolean }) {
-  const { t, locale } = useBloom();
-  const f = (v: number) => Math.round(v).toLocaleString(locale);
-  const cells: [number, StringKey][] = [
-    [n.kcal, 'ktKcalShort'],
-    [n.protein, 'ktProteinShort'],
-    [n.carbs, 'ktCarbsShort'],
-    ...(sugars ? ([[n.sugars, 'ktSugarsShort']] as [number, StringKey][]) : []),
-    [n.fat, 'ktFatShort'],
-    [n.fiber, 'ktFiberShort'],
-  ];
-  return (
-    <div className={`kt-nut ${sugars ? 'six' : ''}`} aria-label={t('ktPerServing')}>
-      {cells.map(([v, k]) => (
-        <span key={k}>
-          <b>{f(v)}</b>
-          {t(k)}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-const dayName = (t: ReturnType<typeof useBloom>['t'], d: string, locale: string) =>
-  d === toISODate(new Date()) ? t('today') : d === toISODate(addDays(new Date(), 1)) ? t('ktTomorrow') : new Date(`${d}T12:00`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' });
-
-function amountLabel(t: ReturnType<typeof useBloom>['t'], i: Ingredient | undefined, g: number, locale: string) {
-  const a = kitchenAmount(i, g);
-  const num = (x: number) => {
-    const whole = Math.floor(x);
-    const frac = x - whole;
-    const f = frac === 0.25 ? '¼' : frac === 0.5 ? '½' : frac === 0.75 ? '¾' : frac ? String(Math.round(frac * 100) / 100).slice(1) : '';
-    return `${whole || !f ? whole.toLocaleString(locale) : ''}${f}`;
-  };
-  if (a.unit === 'piece') {
-    const word = locale.startsWith('he') ? i?.pieceHe : i?.pieceEn;
-    return `${num(a.n)} × ${word ?? ''} · ${t('hlGrams', { n: a.grams })}`;
-  }
-  if (a.unit === 'tsp' || a.unit === 'tbsp') return `${num(a.n)} ${t(a.unit === 'tsp' ? 'ktTsp' : 'ktTbsp')}`;
-  if (a.unit === 'ml') return t('hlMl', { n: a.n.toLocaleString(locale) });
-  return t('hlGrams', { n: a.n.toLocaleString(locale) });
-}
-
-// ---------------------------------------------------------------- cook mode
-
-function beep() {
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    [0, 0.35, 0.7].forEach((at) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = 880;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
-      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + at + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.28);
-      o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + at);
-      o.stop(ctx.currentTime + at + 0.3);
-    });
-    setTimeout(() => void ctx.close(), 1500);
-    navigator.vibrate?.([200, 100, 200]);
-  } catch {
-    /* no sound */
-  }
-}
-
-function CookMode({ lib, recipe, grade, onClose }: { lib: Lib; recipe: Recipe; grade: Suggestion['grade']; onClose: () => void }) {
-  const { t, locale, save } = useBloom();
-  const { rn, iname } = useNames();
-  // Step -1 = "get ready" (ingredients), steps.length = done / log it.
-  const [step, setStep] = useState(-1);
-  const [left, setLeft] = useState<number | null>(null);
-  const [running, setRunning] = useState(false);
-  const [portions, setPortions] = useState<number>(1);
-  const [logged, setLogged] = useState(false);
-  const s = step >= 0 && step < recipe.steps.length ? recipe.steps[step] : null;
-  useEffect(() => {
-    setRunning(false);
-    setLeft(s?.min ? s.min * 60 : null);
-  }, [step, s?.min]);
-  useEffect(() => {
-    if (!running) return;
-    const end = Date.now() + (left ?? 0) * 1000;
-    const i = setInterval(() => {
-      const l = Math.max(0, Math.round((end - Date.now()) / 1000));
-      setLeft(l);
-      if (l === 0) {
-        setRunning(false);
-        beep();
-      }
-    }, 250);
-    return () => clearInterval(i);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running]);
-  const log = () => {
-    const n = sumNutrients(lib.db, recipe.ing, lib.ing);
-    const per = n.grams / recipe.servings;
-    const k = portions / recipe.servings;
-    const r1 = (v: number) => Math.round(v * 10) / 10;
-    const kosher = kosherOf(recipe, lib.ing);
-    const h = new Date().getHours();
-    const snack = recipe.meal.every((m) => m === 'snack') || slotFor(new Date()) === 'snack';
-    const per100 = (v: number) => (n.grams ? r1((v / n.grams) * 100) : 0);
-    const tags = [
-      ...(recipe.tags?.includes('fried') ? ['fried'] : []),
-      ...(kosher === 'dairy' ? ['dairy'] : []),
-      ...(recipe.ing.some(([id]) => lib.ing.get(id)?.group === 'meat') ? ['redmeat'] : []),
-      ...(n.grams && (n.fiber / n.grams) * 100 >= 6 ? ['fiber'] : []),
-    ];
-    const food: HealthFood = {
-      ...newMeta(),
-      visibility: 'private',
-      kind: 'food',
-      date: toISODate(new Date()),
-      time: nowTime(),
-      meal: snack ? 'snack' : mealFor(h),
-      snack,
-      label: snack ? 'snack' : 'meal',
-      text: rn(recipe),
-      tags,
-      grams: Math.round(per * portions),
-      kcal: Math.round(n.kcal * k),
-      protein: r1(n.protein * k),
-      fat: r1(n.fat * k),
-      carbs: r1(n.carbs * k),
-      sugars: r1(n.sugars * k),
-      fiber: r1(n.fiber * k),
-      satFat: r1(n.satFat * k),
-      sodium: Math.round(n.sodium * k),
-      per100: { kcal: per100(n.kcal), protein: per100(n.protein), fat: per100(n.fat), carbs: per100(n.carbs), sugars: per100(n.sugars), fiber: per100(n.fiber), satFat: per100(n.satFat), sodium: per100(n.sodium) },
-      source: 'recipe',
-      productId: `kitchen:${recipe.id}`,
-      // A home-made portion is an estimate (the pot is shared by eye).
-      exact: false,
-      grade,
-      red: [],
-      kosher,
-    };
-    save('health', food);
-    setLogged(true);
-  };
-  const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-  return (
-    <Modal title={rn(recipe)} onClose={onClose} width={640} className="kt-cook">
-      <div className="kt-cook-dots" aria-hidden="true">
-        {[-1, ...recipe.steps.map((_, i) => i)].map((i) => (
-          <i key={i} className={i === step ? 'on' : i < step ? 'done' : ''} />
-        ))}
-      </div>
-      {step === -1 && (
-        <div className="kt-cook-body">
-          <h3>{t('ktGetReady')}</h3>
-          <ul className="kt-ing kt-ing-check">
-            {recipe.ing.map(([id, g]) => (
-              <li key={id}>
-                <label>
-                  <input type="checkbox" />
-                  <span className="kt-ing-name">{iname(lib.ing.get(id), id)}</span>
-                  <span className="kt-ing-amt">{amountLabel(t, lib.ing.get(id), g, locale)}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {s && (
-        <div className="kt-cook-body">
-          <p className="kt-cook-n">{t('ktStepN', { n: step + 1, of: recipe.steps.length })}</p>
-          <p className="kt-cook-text">{locale.startsWith('he') ? s.he : s.en}</p>
-          {left != null && (
-            <div className={`kt-cook-timer ${left === 0 ? 'end' : ''}`}>
-              <b>{fmt(left)}</b>
-              <Button size="sm" variant={running ? 'ghost' : 'primary'} icon={running ? 'clock' : 'play'} onClick={() => setRunning((x) => !x)}>
-                {running ? t('ktPause') : left === 0 ? t('ktDoneTimer') : t('ktStartTimer')}
-              </Button>
-              <Button size="sm" variant="ghost" icon="repeat" onClick={() => (setRunning(false), setLeft((s.min ?? 0) * 60))}>
-                {t('ktReset')}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-      {step === recipe.steps.length && (
-        <div className="kt-cook-body kt-cook-end">
-          <StickerArt kind="done" size={56} />
-          {logged ? (
-            <p className="kt-cook-text">{t('ktLogged')}</p>
-          ) : (
-            <>
-              <p className="kt-cook-text">{t('ktBonAppetit')}</p>
-              <p className="muted small">{t('ktHowMuch')}</p>
-              <Pills value={portions} onChange={(v) => v && setPortions(v)} label={t('ktHowMuch')} options={[0.5, 1, 1.5, 2].map((v) => ({ value: v, label: t('ktPortions', { n: v.toLocaleString(locale) }) }))} />
-              <Button variant="primary" icon="plus" onClick={log}>
-                {t('ktLogFood')}
-              </Button>
-            </>
-          )}
-        </div>
-      )}
-      <div className="kt-cook-nav">
-        <Button variant="ghost" icon="chevronLeft" className="flip-rtl-icon" disabled={step === -1} onClick={() => setStep((x) => x - 1)}>
-          {t('prev')}
-        </Button>
-        <span className="spacer" />
-        {step < recipe.steps.length ? (
-          <Button variant="primary" onClick={() => setStep((x) => x + 1)}>
-            {step === -1 ? t('ktLetsCook') : step === recipe.steps.length - 1 ? t('ktFinish') : t('next')}
-          </Button>
-        ) : (
-          <Button variant="soft" onClick={onClose}>
-            {t('close')}
-          </Button>
-        )}
-      </div>
-    </Modal>
-  );
 }
 
 // ---------------------------------------------------------------- recipes list
@@ -783,30 +267,36 @@ function RecipeRow({ lib, r, onOpen, right }: { lib: Lib; r: Recipe; onOpen: () 
   );
 }
 
-const CATS = ['all', 'israeli', 'soups', 'salads', 'chicken', 'meat', 'fish', 'veg', 'breakfast', 'snacks', 'sweet', 'quick', 'easy', 'liked', 'mine'] as const;
+const CATS = ['israeli', 'soups', 'salads', 'chicken', 'meat', 'fish', 'veg', 'breakfast', 'snacks', 'sweet', 'quick', 'easy', 'liked', 'cooked', 'mine'] as const;
 type Cat = (typeof CATS)[number];
+/**
+ * Several chips at once (owner, Dec 2026). Chips of one group widen the list,
+ * different groups narrow it: "Chicken" + "Fish" = either one; "Soups" +
+ * "Chicken" = chicken soups; "Breakfast" + "Sweet" = sweet breakfasts.
+ */
+const CAT_GROUP: Record<Cat, string> = {
+  israeli: 'cuisine',
+  soups: 'dish',
+  salads: 'dish',
+  snacks: 'dish',
+  sweet: 'dish',
+  chicken: 'protein',
+  meat: 'protein',
+  fish: 'protein',
+  veg: 'protein',
+  breakfast: 'meal',
+  quick: 'quick',
+  easy: 'easy',
+  liked: 'me',
+  cooked: 'me',
+  mine: 'me',
+};
 const SORTS = ['az', 'quick', 'protein', 'light'] as const;
 type SortKey = (typeof SORTS)[number];
-const readPref = (key: string, fallback: string) => {
-  try {
-    return localStorage.getItem(key) || fallback;
-  } catch {
-    return fallback;
-  }
-};
-const writePref = (key: string, v: string) => {
-  try {
-    localStorage.setItem(key, v);
-  } catch {
-    /* per device, optional */
-  }
-};
-/** Which category a recipe is in (from its own data: kitchen, tags, main protein, meal, time). */
-function inCat(c: Cat, r: Recipe, lib: Lib, rated: Record<string, 1 | -1>) {
+
+function inCat(c: Cat, r: Recipe, lib: Lib, rated: Record<string, 1 | -1>, cooked: Set<string>) {
   const main = mainProtein(r, lib.ing);
   switch (c) {
-    case 'all':
-      return true;
     case 'israeli':
       return r.cuisine === 'israeli' || r.cuisine === 'middle-eastern' || r.cuisine === 'north-african';
     case 'soups':
@@ -833,72 +323,272 @@ function inCat(c: Cat, r: Recipe, lib: Lib, rated: Record<string, 1 | -1>) {
       return r.level === 1;
     case 'liked':
       return rated[r.id] === 1;
+    case 'cooked':
+      return cooked.has(r.id);
     case 'mine':
       return r.id.startsWith('my:');
   }
 }
 
-function RecipesWindow({ lib, recipes, search, onOpen, onClose }: { lib: Lib; recipes: Recipe[]; search?: boolean; onOpen: (r: Recipe) => void; onClose: () => void }) {
+function inCats(sel: Cat[], r: Recipe, lib: Lib, rated: Record<string, 1 | -1>, cooked: Set<string>) {
+  const groups = new Map<string, Cat[]>();
+  for (const c of sel) groups.set(CAT_GROUP[c], [...(groups.get(CAT_GROUP[c]) ?? []), c]);
+  return [...groups.values()].every((cs) => cs.some((c) => inCat(c, r, lib, rated, cooked)));
+}
+
+/** Picked categories, remembered on this device (the old single choice is kept). */
+function readCats(): Cat[] {
+  const raw = readPref('bloom-kt-cats', '') || readPref('bloom-kt-cat', '');
+  return raw.split(',').filter((c): c is Cat => (CATS as readonly string[]).includes(c));
+}
+
+/** The chips on one line; ⌄ shows the rest (owner: "show more chips" arrow). */
+function CatChips({ sel, onChange }: { sel: Cat[]; onChange: (s: Cat[]) => void }) {
   const { t } = useBloom();
-  const { rn } = useNames();
-  const { k } = useKitchen();
-  const [q, setQ] = useState('');
-  // Categories (owner, Dec 2026: chips row) + sort menu; both remembered on this device.
-  const [cat, setCat] = useState<Cat>(() => readPref('bloom-kt-cat', 'all') as Cat);
-  const [sort, setSort] = useState<SortKey>(() => readPref('bloom-kt-sort', 'az') as SortKey);
-  const pickCat = (c: Cat) => (setCat(c), writePref('bloom-kt-cat', c));
-  const pickSort = (v: SortKey) => (setSort(v), writePref('bloom-kt-sort', v));
-  const [create, setCreate] = useState(false);
-  // Search the whole recipe database: every word must match the name, an
-  // ingredient, the kitchen (Italian…), meat / dairy / parve, or the meal.
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const hay = useMemo(
-    () =>
-      new Map(
-        recipes.map((r) => [
-          r.id,
-          [
-            r.he,
-            r.en,
-            ...r.ing.map(([id]) => `${lib.ing.get(id)?.he} ${lib.ing.get(id)?.en}`),
-            t(`ktCu_${r.cuisine}` as StringKey),
-            t(`ktKosher_${kosherOf(r, lib.ing)}` as StringKey),
-            ...r.meal.map((m) => t(`ktF_${m}` as StringKey)),
-            ...(r.tags ?? []),
-            ...(r.crave ?? []).map((c) => t(`ktCrave_${c}` as StringKey)),
-          ]
-            .join(' ')
-            .toLowerCase(),
-        ]),
-      ),
-    [recipes, lib, t],
-  );
-  const shown = recipes.filter(
-    (r) =>
-      words.every((w) => hay.get(r.id)!.includes(w)) && inCat(cat, r, lib, k.rated),
-  );
-  const nut = useMemo(() => new Map(recipes.map((r) => [r.id, recipeNutrition(lib.db, r, lib.ing).serving])), [recipes, lib]);
-  const sorted = shown.slice().sort((a, b) =>
-    sort === 'quick' ? a.time - b.time || rn(a).localeCompare(rn(b))
-    : sort === 'protein' ? nut.get(b.id)!.protein - nut.get(a.id)!.protein
-    : sort === 'light' ? nut.get(a.id)!.kcal - nut.get(b.id)!.kcal
-    : rn(a).localeCompare(rn(b)),
-  );
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const chips = [...el.querySelectorAll<HTMLElement>('[data-cat]')];
+      const top = chips[0]?.offsetTop ?? 0;
+      const h = chips.filter((c) => c.offsetTop > top + 4).map((c) => c.dataset.cat!);
+      setHidden((old) => (old.join() === h.join() ? old : h));
+      // A picked chip that would be out of sight: start open.
+      if (first.current) {
+        first.current = false;
+        if (h.some((c) => (sel as string[]).includes(c))) setOpen(true);
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const hiddenOn = hidden.some((c) => (sel as string[]).includes(c));
+  const toggle = (c: Cat) => onChange(sel.includes(c) ? sel.filter((x) => x !== c) : [...sel, c]);
   return (
-    <Modal title={t('ktRecipes')} onClose={onClose} width={560} className="kt-win kt-recipes">
-      <div className="kt-search">
-        <Icon name="search" size={15} />
-        <input value={q} autoFocus={search} onChange={(e) => setQ(e.target.value)} placeholder={t('ktSearchRecipes')} aria-label={t('ktSearchRecipes')} />
-      </div>
-      <div className="kt-cats" role="radiogroup" aria-label={t('ktCategory')}>
+    <div className={`kt-cats-wrap ${open ? 'open' : ''}`}>
+      <div ref={box} className="kt-cats" role="group" aria-label={t('ktCategory')}>
+        <button type="button" data-cat="all" aria-pressed={sel.length === 0} className={`kt-chip ${sel.length === 0 ? 'on' : ''}`} onClick={() => onChange([])}>
+          {t('ktCat_all')}
+        </button>
         {CATS.map((c) => (
-          <button type="button" key={c} role="radio" aria-checked={cat === c} className={`kt-chip ${cat === c ? 'on' : ''}`} onClick={() => pickCat(c)}>
+          <button
+            type="button"
+            key={c}
+            data-cat={c}
+            aria-pressed={sel.includes(c)}
+            className={`kt-chip ${sel.includes(c) ? 'on' : ''} ${!open && hidden.includes(c) ? 'kt-chip-hide' : ''}`}
+            onClick={() => toggle(c)}
+          >
             {t(`ktCat_${c}` as StringKey)}
           </button>
         ))}
       </div>
+      {(hidden.length > 0 || open) && (
+        <button
+          type="button"
+          className={`kt-more-chips ${hiddenOn && !open ? 'on' : ''}`}
+          aria-expanded={open}
+          aria-label={open ? t('ktLessChips') : t('ktMoreChips', { n: hidden.length })}
+          title={open ? t('ktLessChips') : t('ktMoreChips', { n: hidden.length })}
+          onClick={() => setOpen(!open)}
+        >
+          {!open && <span>+{hidden.length}</span>}
+          <Icon name={open ? 'chevronUp' : 'chevronDown'} size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Taste filters in use (Taste window), each removable here (owner: taste = a real filter). */
+function TasteChips() {
+  const { t } = useBloom();
+  const { k, update } = useKitchen();
+  const sp = k.spices ?? [];
+  if (!k.cuisines.length && !sp.length) return null;
+  const chip = (key: string, label: string, remove: () => void) => (
+    <span key={key} className="kt-chip on">
+      {label}
+      <button type="button" aria-label={t('ktRemoveX', { x: label })} title={t('ktRemoveX', { x: label })} onClick={remove}>
+        <Icon name="close" size={11} />
+      </button>
+    </span>
+  );
+  return (
+    <div className="kt-taste-on">
+      <span className="muted small">{t('ktYourTaste')}</span>
+      {k.cuisines.map((c) => chip(c, t(`ktCu_${c}` as StringKey), () => update({ cuisines: k.cuisines.filter((x) => x !== c) })))}
+      {sp.map((v) => chip(`s${v}`, t(`ktSpice_${v}` as StringKey), () => update({ spices: sp.filter((x) => x !== v) })))}
+    </div>
+  );
+}
+
+/** A recipe tile (owner chose "B · tiles, 3 per row"; 2 on the phone). */
+function RecipeTile({ r, kcal, missing, liked, onOpen }: { r: Recipe; kcal: number; missing: number | null; liked: boolean; onOpen: () => void }) {
+  const { t, locale } = useBloom();
+  const { rn } = useNames();
+  return (
+    <button type="button" className="kt-tile" onClick={onOpen}>
+      <span className="kt-tile-art" aria-hidden="true">
+        <DishArt kind={r.art} size={64} />
+      </span>
+      <b className="kt-tile-name">{rn(r)}</b>
+      <small>
+        {t('ktMin', { n: r.time })} · {t('hlKcal', { n: Math.round(kcal).toLocaleString(locale) })}
+      </small>
+      {missing != null && (
+        <span className={`kt-tile-miss ${missing ? '' : 'ok'}`} title={missing ? (missing === 1 ? t('ktMissing1') : t('ktMissingN', { n: missing })) : t('ktHaveAll')}>
+          <Icon name={missing ? 'cart' : 'check'} size={11} />
+          {missing ? <span aria-hidden="true">{missing}</span> : null}
+          <span className="sr-only">{missing ? (missing === 1 ? t('ktMissing1') : t('ktMissingN', { n: missing })) : t('ktHaveAll')}</span>
+        </span>
+      )}
+      {liked && (
+        <span className="kt-tile-heart" title={t('ktCat_liked')}>
+          <Icon name="heart" size={12} />
+          <span className="sr-only">{t('ktCat_liked')}</span>
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** Dish tags that have a name in the app (search + why it matched). */
+const TAG_KEY: Record<string, StringKey> = { soup: 'ktCat_soups', salad: 'ktCat_salads', sweet: 'ktCat_sweet' };
+
+/** Text with the searched words highlighted. */
+function Marked({ text, words }: { text: string; words: string[] }) {
+  return (
+    <>
+      {markParts(text, words).map((p, i) => (p.m ? <mark key={i}>{p.s}</mark> : <span key={i}>{p.s}</span>))}
+    </>
+  );
+}
+
+/** A search result: picture, name (matched words marked), time · kcal and why it showed up (owner, demo E). */
+function FoundRow({ r, kcal, why, words, onOpen }: { r: Recipe; kcal: number; why: SearchWhy; words: string[]; onOpen: () => void }) {
+  const { t, locale } = useBloom();
+  const { rn } = useNames();
+  const parts: ReactNode[] = [];
+  if (why.name) parts.push(<span key="n">{t('ktInName')}</span>);
+  if (why.ing.length)
+    parts.push(
+      <span key="i">
+        {t('ktHas')}{' '}
+        {why.ing.map((x, i) => (
+          <span key={x}>
+            {i > 0 && ', '}
+            <Marked text={x} words={words} />
+          </span>
+        ))}
+      </span>,
+    );
+  for (const x of why.tags) parts.push(<span key={`t${x}`}>{x}</span>);
+  return (
+    <button type="button" className="kt-found-row" onClick={onOpen}>
+      <DishArt kind={r.art} size={44} />
+      <span className="kt-found-text">
+        <b>{why.name ? <Marked text={rn(r)} words={words} /> : rn(r)}</b>
+        <small>
+          {t('ktMin', { n: r.time })} · {t('hlKcal', { n: Math.round(kcal).toLocaleString(locale) })}
+        </small>
+        <span className="kt-why-pill">
+          {parts.map((p, i) => (
+            <span key={i}>
+              {i > 0 && ' · '}
+              {p}
+            </span>
+          ))}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function RecipesWindow({ lib, recipes, search, onOpen, onClose }: { lib: Lib; recipes: Recipe[]; search?: boolean; onOpen: (r: Recipe) => void; onClose: () => void }) {
+  const { t, locale } = useBloom();
+  const { rn, iname } = useNames();
+  const { k } = useKitchen();
+  const { all } = useHealth();
+  const [q, setQ] = useState('');
+  // Categories (several at once) + sort menu; both remembered on this device.
+  const [cats, setCats] = useState<Cat[]>(readCats);
+  const [sort, setSort] = useState<SortKey>(() => readPref('bloom-kt-sort', 'az') as SortKey);
+  const pickCats = (c: Cat[]) => (setCats(c), writePref('bloom-kt-cats', c.join(',')), writePref('bloom-kt-cat', ''));
+  const pickSort = (v: SortKey) => (setSort(v), writePref('bloom-kt-sort', v));
+  const [create, setCreate] = useState(false);
+  // Search the whole recipe database: every word must match the name, an
+  // ingredient, the kitchen (Italian…), meat / dairy / parve, the meal, the
+  // spice, soup / salad / sweet, a craving, quick or easy - in either language.
+  // Each result says why it showed up (owner, demo E).
+  const words = searchWords(q);
+  const fields = useMemo(() => {
+    const other = locale.startsWith('he') ? 'en' : 'he';
+    const both = (key: StringKey) => `${t(key)} ${translate(other, key)}`;
+    const tag = (key: StringKey, extra = ''): SearchField => ({ kind: 'tag', text: `${both(key)} ${extra}`, label: t(key) });
+    return new Map(
+      recipes.map((r): [string, SearchField[]] => {
+        const kosher = kosherOf(r, lib.ing);
+        const sp = spiceOf(r);
+        return [
+          r.id,
+          [
+            { kind: 'name', text: `${r.he} ${r.en}`, label: '' },
+            ...r.ing.map(([id]): SearchField => {
+              const i = lib.ing.get(id);
+              return { kind: 'ing', text: `${i?.he ?? ''} ${i?.en ?? id}`, label: iname(i, id) };
+            }),
+            tag(`ktCu_${r.cuisine}` as StringKey),
+            tag(`ktKosher_${kosher}` as StringKey),
+            ...r.meal.map((m) => tag(`ktF_${m}` as StringKey)),
+            tag(`ktSpice_${sp}` as StringKey, sp === 2 ? 'spicy חריפה חריפים פיקנטי' : ''),
+            ...(r.tags ?? []).flatMap((g) => (TAG_KEY[g] ? [tag(TAG_KEY[g])] : [])),
+            ...(r.crave ?? []).map((c) => tag(`ktCrave_${c}` as StringKey)),
+            ...(r.time <= 25 ? [tag('ktCat_quick', 'quick מהיר')] : []),
+            ...(r.level === 1 ? [tag('ktCat_easy')] : []),
+          ],
+        ];
+      }),
+    );
+  }, [recipes, lib, t, locale, iname]);
+  // "Cooked before": Cook mode finished or eaten from the Kitchen.
+  const foods = healthOf(all, 'food');
+  const cooked = useMemo(() => new Set(recipes.filter((r) => cookedDays(r.id, k.cooked?.[r.id], foods) > 0).map((r) => r.id)), [recipes, k.cooked, foods]);
+  const taste = { cuisines: k.cuisines as Recipe['cuisine'][], spices: k.spices ?? [] };
+  const whys = new Map<string, SearchWhy>();
+  if (words.length)
+    for (const r of recipes) {
+      const w = whyMatched(fields.get(r.id)!, words);
+      if (w) whys.set(r.id, w);
+    }
+  const shown = recipes.filter((r) => tasteOK(r, taste) && (!words.length || whys.has(r.id)) && inCats(cats, r, lib, k.rated, cooked));
+  const nut = useMemo(() => new Map(recipes.map((r) => [r.id, recipeNutrition(lib.db, r, lib.ing).serving])), [recipes, lib]);
+  const sorted = shown.slice().sort((a, b) =>
+    words.length && whyRank(whys.get(a.id)!) !== whyRank(whys.get(b.id)!) ? whyRank(whys.get(a.id)!) - whyRank(whys.get(b.id)!)
+    : sort === 'quick' ? a.time - b.time || rn(a).localeCompare(rn(b))
+    : sort === 'protein' ? nut.get(b.id)!.protein - nut.get(a.id)!.protein
+    : sort === 'light' ? nut.get(a.id)!.kcal - nut.get(b.id)!.kcal
+    : rn(a).localeCompare(rn(b)),
+  );
+  // Missing count on each tile, once something was ticked "I have it".
+  const pantry = k.have.length > 0;
+  return (
+    <Modal title={t('ktRecipes')} onClose={onClose} width={600} className="kt-win kt-recipes">
+      <div className="kt-search">
+        <Icon name="search" size={15} />
+        <input value={q} autoFocus={search} onChange={(e) => setQ(e.target.value)} placeholder={t('ktSearchRecipes')} aria-label={t('ktSearchRecipes')} />
+      </div>
+      <TasteChips />
+      <CatChips sel={cats} onChange={pickCats} />
       <div className="kt-sortbar">
-        <span className="muted small">{t('ktCount', { n: sorted.length })}</span>
+        <span className="muted small">{sorted.length === 1 ? t('ktCountOne') : t('ktCount', { n: sorted.length })}</span>
         <span className="spacer" />
         <label className="kt-sort">
           <span className="muted small">{t('ktSort')}</span>
@@ -911,130 +601,24 @@ function RecipesWindow({ lib, recipes, search, onOpen, onClose }: { lib: Lib; re
           </select>
         </label>
       </div>
-      <div className="kt-list">
-        {sorted.map((r) => (
-          <RecipeRow key={r.id} lib={lib} r={r} onOpen={() => onOpen(r)} />
-        ))}
-        {sorted.length === 0 && <p className="muted small">{t('ktNoRecipes')}</p>}
-      </div>
-      <Button variant="ghost" icon="plus" onClick={() => setCreate(true)}>
-        {t('ktMyRecipeNew')}
-      </Button>
-      {create && <MyRecipeEditor lib={lib} onClose={() => setCreate(false)} />}
-    </Modal>
-  );
-}
-
-// ---------------------------------------------------------------- my recipe editor
-
-function IngredientSearch({ lib, onPick, placeholder, exclude = [] }: { lib: Lib; onPick: (i: Ingredient) => void; placeholder: string; exclude?: string[] }) {
-  const [q, setQ] = useState('');
-  const { iname } = useNames();
-  const w = q.trim().toLowerCase();
-  const hits = w ? lib.list.filter((i) => !exclude.includes(i.id) && `${i.he} ${i.en}`.toLowerCase().includes(w)).slice(0, 8) : [];
-  return (
-    <div className="kt-ing-search">
-      <div className="kt-search">
-        <Icon name="search" size={15} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
-      </div>
-      {hits.length > 0 && (
-        <div className="kt-hits">
-          {hits.map((i) => (
-            <button type="button" key={i.id} onClick={() => (onPick(i), setQ(''))}>
-              {iname(i, i.id)}
-            </button>
+      {words.length ? (
+        <div className="kt-found">
+          {sorted.map((r) => (
+            <FoundRow key={r.id} r={r} kcal={nut.get(r.id)!.kcal} why={whys.get(r.id)!} words={words} onOpen={() => onOpen(r)} />
+          ))}
+        </div>
+      ) : (
+        <div className="kt-tiles">
+          {sorted.map((r) => (
+            <RecipeTile key={r.id} r={r} kcal={nut.get(r.id)!.kcal} missing={pantry ? missingCount(r, k.have, k.out, lib.ing) : null} liked={k.rated[r.id] === 1} onOpen={() => onOpen(r)} />
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function MyRecipeEditor({ lib, item, onClose }: { lib: Lib; item?: HealthMyRecipe; onClose: () => void }) {
-  const { t, save } = useBloom();
-  const { iname } = useNames();
-  const [name, setName] = useState(item?.name ?? '');
-  const [servings, setServings] = useState(item?.servings ?? 2);
-  const [time, setTime] = useState(item?.time ?? 30);
-  const [level, setLevel] = useState<1 | 2 | 3>(item?.level ?? 1);
-  const [meal, setMeal] = useState<HealthMyRecipe['meal']>(item?.meal ?? ['lunch', 'dinner']);
-  const [ing, setIng] = useState<[string, number][]>(item?.ing ?? []);
-  const [steps, setSteps] = useState((item?.steps ?? []).join('\n'));
-  const n = sumNutrients(lib.db, ing, lib.ing);
-  const per = (v: number) => Math.round(v / Math.max(1, servings));
-  const problem = kosherProblem({ ing }, lib.ing);
-  const ok = name.trim() && ing.length > 0 && problem !== 'meat+dairy';
-  const doSave = () => {
-    if (!ok) return;
-    save('health', {
-      ...(item ?? { ...newMeta(), kind: 'myrecipe' as const }),
-      visibility: 'private',
-      name: name.trim(),
-      servings: Math.max(1, servings),
-      time: Math.max(1, time),
-      level,
-      meal,
-      ing,
-      steps: steps.split('\n').map((x) => x.trim()).filter(Boolean),
-    } as HealthMyRecipe);
-    onClose();
-  };
-  return (
-    <Modal
-      title={item ? t('ktMyRecipeEdit') : t('ktMyRecipeNew')}
-      onClose={onClose}
-      width={540}
-      className="kt-win kt-my"
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button variant="primary" disabled={!ok} onClick={doSave}>
-            {t('save')}
-          </Button>
-        </>
-      }
-    >
-      <label className="field">
-        <span className="field-label">{t('ktRecipeName')}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <div className="kt-my-row">
-        <NumBox value={servings} onChange={(v) => v && setServings(Math.round(v))} min={1} max={20} step={1} label={t('ktServingsLabel')} unit={t('ktMeals')} />
-        <NumBox value={time} onChange={(v) => v && setTime(Math.round(v))} min={1} max={600} step={5} label={t('ktTime')} unit={t('ktMinShort')} />
-      </div>
-      <Segmented value={level} onChange={(v) => setLevel(v)} label={t('ktLevel')} options={([1, 2, 3] as const).map((v) => ({ value: v, label: t(`ktLevel_${v}` as StringKey) }))} />
-      <div className="kt-chips">
-        {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((m) => (
-          <button type="button" key={m} className={`kt-chip ${meal.includes(m) ? 'on' : ''}`} aria-pressed={meal.includes(m)} onClick={() => setMeal(meal.includes(m) ? meal.filter((x) => x !== m) : [...meal, m])}>
-            {t(`ktF_${m}` as StringKey)}
-          </button>
-        ))}
-      </div>
-      <h3 className="kt-h">{t('ktIngredients')}</h3>
-      <ul className="kt-ing">
-        {ing.map(([id, g], idx) => (
-          <li key={id}>
-            <span className="kt-ing-name">{iname(lib.ing.get(id), id)}</span>
-            <NumBox value={g} onChange={(v) => setIng(ing.map((x, j) => (j === idx ? [id, Math.max(0, v ?? 0)] : x)))} min={0} max={5000} step={5} label={iname(lib.ing.get(id), id)} unit={t('ktG')} />
-            <IconButton icon="trash" label={t('delete')} onClick={() => setIng(ing.filter((_, j) => j !== idx))} />
-          </li>
-        ))}
-      </ul>
-      <IngredientSearch lib={lib} placeholder={t('ktAddIngredient')} exclude={ing.map(([id]) => id)} onPick={(i) => setIng([...ing, [i.id, i.piece ?? 100]])} />
-      {problem === 'meat+dairy' && <p className="kt-warn small">{t('ktMeatDairy')}</p>}
-      {ing.length > 0 && (
-        <>
-          <NutGrid n={{ ...n, kcal: per(n.kcal), protein: per(n.protein), carbs: per(n.carbs), fat: per(n.fat), fiber: per(n.fiber), sugars: per(n.sugars) }} sugars />
-          <p className="muted small kt-per">{t('ktPerServing')}</p>
-        </>
-      )}
-      <label className="field">
-        <span className="field-label">{t('ktStepsHint')}</span>
-        <textarea rows={5} value={steps} onChange={(e) => setSteps(e.target.value)} />
-      </label>
+      {sorted.length === 0 && <p className="muted small kt-none">{t('ktNoRecipes')}</p>}
+      <Button variant="ghost" icon="plus" className="kt-my-new" onClick={() => setCreate(true)}>
+        {t('ktMyRecipeNew')}
+      </Button>
+      {create && <MyRecipeEditor lib={lib} onClose={() => setCreate(false)} />}
     </Modal>
   );
 }
@@ -1049,11 +633,16 @@ function TasteWindow({ lib, onClose }: { lib: Lib; onClose: () => void }) {
     if (!k.setup) update({ setup: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const toggle = (list: string[], x: string) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+  const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+  const sp = k.spices ?? [];
   return (
     <Modal title={t('ktTaste')} onClose={onClose} width={520} className="kt-win kt-taste">
+      {/* Real filters (owner, Dec 2026): picked = only these; "All" / "Any" = no filter. */}
       <h3 className="kt-h">{t('ktCuisines')}</h3>
       <div className="kt-chips">
+        <button type="button" className={`kt-chip ${k.cuisines.length ? '' : 'on'}`} aria-pressed={!k.cuisines.length} onClick={() => update({ cuisines: [] })}>
+          {t('ktCat_all')}
+        </button>
         {CUISINES.map((c) => (
           <button type="button" key={c} className={`kt-chip ${k.cuisines.includes(c) ? 'on' : ''}`} aria-pressed={k.cuisines.includes(c)} onClick={() => update({ cuisines: toggle(k.cuisines, c) })}>
             {t(`ktCu_${c}` as StringKey)}
@@ -1061,7 +650,16 @@ function TasteWindow({ lib, onClose }: { lib: Lib; onClose: () => void }) {
         ))}
       </div>
       <h3 className="kt-h">{t('ktSpice')}</h3>
-      <Segmented value={k.spice} onChange={(v) => update({ spice: v })} label={t('ktSpice')} options={([0, 1, 2] as const).map((v) => ({ value: v, label: t(`ktSpice_${v}` as StringKey) }))} />
+      <div className="kt-chips">
+        <button type="button" className={`kt-chip ${sp.length ? '' : 'on'}`} aria-pressed={!sp.length} onClick={() => update({ spices: [] })}>
+          {t('ktAny')}
+        </button>
+        {([0, 1, 2] as const).map((v) => (
+          <button type="button" key={v} className={`kt-chip ${sp.includes(v) ? 'on' : ''}`} aria-pressed={sp.includes(v)} onClick={() => update({ spices: toggle(sp, v) })}>
+            {t(`ktSpice_${v}` as StringKey)}
+          </button>
+        ))}
+      </div>
       <h3 className="kt-h">{t('ktAvoid')}</h3>
       <div className="kt-chips">
         {Object.keys(ALLERGIES).map((a) => (
@@ -1179,7 +777,7 @@ function PlanWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: Reci
   const byId = new Map(recipes.map((r) => [r.id, r]));
   const taste = tasteOf(k);
   // Fill empty days with a varied dinner each (planWeek in kitchen.ts).
-  const fill = () => update({ plan: planWeek({ recipes, ing: lib.ing, db: lib.db, goals: day.goals, weightKg: day.weightKg, taste }, days, k.plan) });
+  const fill = () => update({ plan: planWeek({ recipes: recipes.map((r) => withMySwaps(r, k.swapIn?.[r.id], lib.ing)), ing: lib.ing, db: lib.db, goals: day.goals, weightKg: day.weightKg, taste }, days, k.plan) });
   // Old days drop off the plan.
   useEffect(() => {
     const old = Object.keys(k.plan).filter((d) => d < days[0]);
@@ -1233,17 +831,27 @@ function PlanWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: Reci
 
 // ---------------------------------------------------------------- shopping + pantry
 
-function ShoppingWindow({ lib, recipes, onClose }: { lib: Lib; recipes: Recipe[]; onClose: () => void }) {
+function ShoppingWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: Recipe[]; onOpen: (r: Recipe) => void; onClose: () => void }) {
   const { t, locale } = useBloom();
   const { k, update } = useKitchen();
-  const { iname } = useNames();
+  const { iname, rn } = useNames();
   const [homeOpen, setHomeOpen] = useState(false);
   const today = toISODate(new Date());
   const byId = new Map(recipes.map((r) => [r.id, r]));
-  const planned = Object.entries(k.plan)
-    .filter(([d]) => d >= today)
-    .flatMap(([, ids]) => ids.map((id) => byId.get(id)).filter((r): r is Recipe => !!r))
-    .map((r) => (k.batch ? scaleRecipe(r, Math.max(1, k.batchMeals)) : r));
+  const avoid = avoidOf(k);
+  // Dishes added from their window drop off after 14 days (or once cooked / eaten).
+  useEffect(() => {
+    const fresh = freshShopFor(k.shopFor, today);
+    if (Object.keys(fresh).length !== Object.keys(k.shopFor ?? {}).length) update({ shopFor: fresh });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const planned = shopDishes(k.plan, k.shopFor, today)
+    .map((id) => byId.get(id))
+    .filter((r): r is Recipe => !!r)
+    .map((r) => myVersion(r, { swapIn: k.swapIn?.[r.id], avoid, meals: mealsOf(k, r) }, lib.ing).recipe);
+  const added = Object.keys(k.shopFor ?? {})
+    .map((id) => byId.get(id))
+    .filter((r): r is Recipe => !!r);
   const needs = shoppingNeeds(planned);
   // To buy: planned and not at home (staples count as at home unless marked out), plus everything marked out.
   const toBuy = [...new Set([...[...needs.keys()].filter((id) => !k.have.includes(id) && !isStaple(lib.ing.get(id))), ...k.out])];
@@ -1253,6 +861,25 @@ function ShoppingWindow({ lib, recipes, onClose }: { lib: Lib; recipes: Recipe[]
   return (
     <Modal title={t('ktShopping')} onClose={onClose} width={520} className="kt-win kt-shop">
       {planned.length === 0 && k.out.length === 0 && <p className="muted small">{t('ktShopEmpty')}</p>}
+      {added.length > 0 && (
+        <div className="kt-shop-for">
+          <span className="muted small">{t('ktShopFor')}</span>
+          {added.map((r) => {
+            const shopFor = { ...(k.shopFor ?? {}) };
+            delete shopFor[r.id];
+            return (
+              <span key={r.id} className="kt-chip">
+                <button type="button" className="kt-chip-open" onClick={() => onOpen(r)}>
+                  {rn(r)} · {mealsText(t, mealsOf(k, r), locale)}
+                </button>
+                <button type="button" aria-label={t('ktTakeOffX', { x: rn(r) })} title={t('ktTakeOffX', { x: rn(r) })} onClick={() => update({ shopFor })}>
+                  <Icon name="close" size={11} />
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
       {aisles.map((a) => {
         const items = toBuy.filter((id) => (lib.ing.get(id)?.aisle ?? 'dry') === a);
         if (!items.length) return null;
@@ -1268,9 +895,10 @@ function ShoppingWindow({ lib, recipes, onClose }: { lib: Lib; recipes: Recipe[]
                     <button type="button" className="kt-tick" aria-label={t('ktBought', { x: iname(i, id) })} title={t('ktBought', { x: iname(i, id) })} onClick={() => bought(id)}>
                       <Icon name="check" size={13} />
                     </button>
+                    <IngArt id={id} group={i?.group} size={24} />
                     <span className="kt-ing-name">{iname(i, id)}</span>
                     {k.out.includes(id) && <span className="kt-out-pill">{t('ktOut')}</span>}
-                    <span className="kt-ing-amt">{g ? amountLabel(t, i, g, locale) : ''}</span>
+                    <span className="kt-ing-amt">{g ? amountLabel(t, i, g, locale, true) : ''}</span>
                   </li>
                 );
               })}

@@ -539,7 +539,40 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         main page: pick Breakfast/Lunch/Dinner -> one idea card per picked
         meal (‹ Back / Other › each, remembered per device), day total;
         craving / fridge / search move into Recipes.
+        Progress (Dec 9):
+        [x] 5a recipe window: `src/ui/KitchenRecipe.tsx` (RecipeView, CookMode,
+            MyRecipeEditor), shared bits `kitchenCore.tsx` (FloatPanel = pop-up
+            panel that stays inside the window, Stepper, mealsText), ingredient
+            stickers `ingArt.tsx` (all 170). Per recipe in the kitchen record:
+            `meals`, `notes`, `swapIn` (my swaps), `cooked` (Cook-mode days),
+            `shopFor` (added to Shopping; 14 days / until cooked or eaten).
+            Logic (kitchen.ts, tested): `myVersion` (my swaps -> never/allergy
+            swaps -> my meals), `swapChoices` (kosher-safe), `cookedDays`
+            (eating again within 3 days = leftovers, USDA 3-4 days),
+            `shopDishes`, `recipeFood` (I ate it). QA `qa/run.sh
+            recipe-window.cjs` (PC + phone, EN/HE, light/dark, 320-1280).
+        [x] 5b own Kitchen recipes in Food > My meals (chips + window; + Eat =
+            one meal with my swaps; name opens the recipe window).
+            `loadFoodsIL` moved to `src/ui/foodsData.ts` (no import cycle).
+        [x] 5c tiles (`RecipeTile`, 3/row, 2 phone, missing-count badge once
+            something is ticked, ♥), chips several at once (`CAT_GROUP`: same
+            group = either, groups = both; "Cooked before"; remembered
+            `bloom-kt-cats`), ⌄ "+N" shows the rest (`CatChips` measures;
+            hidden chips = visibility hidden), Taste = real filter (`tasteOK`:
+            kitchens + spice levels `spices`, none = all; own recipes skip the
+            kitchen filter; hawaij = well spiced, not hot), "Your taste:"
+            removable chips in Recipes + empty idea card.
+        [x] 5d search shows WHY each dish matched (`src/shared/recipeSearch.ts`,
+            tested: name > ingredient > tag per word, matched words marked,
+            rows instead of tiles while searching, best matches first; EN + HE
+            words both work, geresh/apostrophes unified). The "Products"
+            switch (recipes that use a product) moves to phase 6, because it
+            needs that phase's brand list. Shopping amounts round pieces UP
+            (`amountLabel(..., buy)`) and wrap on small phones.
+        NEXT: 5e whole-day main page, 5f a picture per dish (201), 5g QA +
+        docs.
   - [ ] 6 Products: ⓘ = the product in the recipe + all main Israeli brands
+        + Recipes search "Dishes | Products" switch (moved here from 5d)
         (~60 packaged ingredients x 3-5 brands), detailed sticker drawn from
         the real pack (details must match, nothing cut), EXACT numbers
         checked against each product's package photos (label + ingredients),

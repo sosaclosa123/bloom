@@ -81,7 +81,7 @@ const ok = (x) => !/OFFSCREEN button\.kt-chip|hl-subtabs|pill-title|settings-tab
     await p.locator('.kt-search-link').click();
     await p.keyboard.type(lang === 'he' ? 'סלמון פרווה' : 'salmon parve');
     await shot('search');
-    const found = await p.locator('.kt-recipes .kt-row').count();
+    const found = await p.locator('.kt-recipes .kt-found-row').count();
     if (found < 2) problems.push(`${tag}: search "salmon parve" found ${found}`);
     await esc();
     // Craving schnitzel (fries already today) -> the baked one.
@@ -105,10 +105,10 @@ const ok = (x) => !/OFFSCREEN button\.kt-chip|hl-subtabs|pill-title|settings-tab
     // Recipe view + cook mode.
     await p.locator('.kt-actions .btn-primary').click();
     await shot('view');
-    await p.locator('.kt-view-foot .btn-ghost').click();
-    await p.locator('.kt-plan-days .kt-chip').nth(1).click();
+    await p.locator('.kt-view .modal-foot .kt-bar-plan').click();
+    await p.locator('.kt-plan-pop .kt-chip').nth(1).click();
     await shot('view-plan');
-    await p.locator('.kt-view .kt-view-foot .btn-primary').click();
+    await p.locator('.kt-view .modal-foot .btn-primary').click();
     await shot('cook-ready');
     await p.locator('.kt-cook .kt-cook-nav .btn-primary').click();
     await shot('cook-step');
@@ -137,17 +137,19 @@ const ok = (x) => !/OFFSCREEN button\.kt-chip|hl-subtabs|pill-title|settings-tab
     await shot('recipes');
     await p.locator('.kt-recipes input').fill('');
     // Category chips: every food category has recipes; sort works.
+    if (await p.locator('.kt-more-chips').count()) await p.locator('.kt-more-chips').click();
     const chips = p.locator('.kt-cats .kt-chip');
-    for (let i = 0; i < 13; i++) {
+    for (let i = 1; i < 13; i++) {
       await chips.nth(i).click();
       await p.waitForTimeout(80);
-      const n = await p.locator('.kt-recipes .kt-row').count();
+      const n = await p.locator('.kt-recipes .kt-tile').count();
       const name = await chips.nth(i).textContent();
       if (n < 3) problems.push(`${tag}: category "${name}" shows only ${n}`);
       if (i === 1) console.log(`   ${tag} Israeli: ${n}`);
+      await chips.nth(i).click();
     }
     await chips.nth(0).click();
-    console.log(`   ${tag} all: ${await p.locator('.kt-recipes .kt-row').count()}`);
+    console.log(`   ${tag} all: ${await p.locator('.kt-recipes .kt-tile').count()}`);
     await p.locator('.kt-sort select').selectOption('protein');
     await shot('recipes-cats');
     await chips.nth(4).click();

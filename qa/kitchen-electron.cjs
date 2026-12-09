@@ -33,7 +33,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     await w.waitForTimeout(500);
     await w.screenshot({ path: path.join(__dirname, 'shots', `kt-electron-${lang}.png`), timeout: 8000 }).catch(() => console.log(lang, '(screenshot skipped: no frame from the virtual screen)'));
     await w.locator('.kt-actions .btn-primary').click();
-    await w.locator('.kt-view-foot .btn-primary').click();
+    await w.locator('.kt-view .modal-foot .btn-primary').click();
     const steps = await w.locator('.kt-cook-dots i').count();
     for (let i = 0; i < steps; i++) {
       await w.locator('.kt-cook-nav .btn-primary').click();

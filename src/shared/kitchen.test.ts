@@ -101,7 +101,7 @@ describe('Kitchen recipes', () => {
   });
 });
 
-import { ALLERGIES, applySwaps, isStaple, foodKosher, kosherClock, scaleRecipe, slotFor, suggest, type DayIntake, type Taste } from './kitchen';
+import { ALLERGIES, applySwaps, isStaple, foodKosher, kosherClock, scaleRecipe, slotFor, spiceOf, suggest, tasteOK, type DayIntake, type Taste } from './kitchen';
 
 const taste = (t: Partial<Taste> = {}): Taste => ({ cuisines: [], spice: 1, never: [], allergies: [], rated: {}, ...t });
 const day = (foods: { text: string; time: string; kcal?: number; tags?: string[]; productId?: string }[] = [], kcal = 0, protein = 0, fiber = 0): DayIntake => ({
@@ -149,13 +149,33 @@ describe('Kitchen suggestions (rules, no AI)', () => {
     expect(m.every((x) => x.kosher !== 'meat')).toBe(true);
   });
   it("owner's example: craving schnitzel after fries -> the baked one, not fried", () => {
-    const s = suggest({ ...base, now: at('19:00'), today: day([{ text: "צ'יפס", time: '13:00', tags: ['fried'] }], 900, 30), taste: taste({ cuisines: ['middle-eastern'], spice: 2 }), crave: 'schnitzel' });
+    const s = suggest({ ...base, now: at('19:00'), today: day([{ text: "צ'יפס", time: '13:00', tags: ['fried'] }], 900, 30), taste: taste(), crave: 'schnitzel' });
     // A baked schnitzel (chicken or fish), never the fried one.
     expect(s[0].recipe.crave).toContain('schnitzel');
     expect(s[0].recipe.tags ?? []).not.toContain('fried');
     expect(s[0].why).toContain('crave');
     const fried = s.find((x) => x.recipe.id === 'classic-schnitzel');
     expect(fried ? fried.score : -99).toBeLessThan(s[0].score - 5);
+  });
+  it('taste is a real filter: picked kitchens / spice levels only; none = all (owner)', () => {
+    const ital = suggest({ ...base, now: at('19:00'), today: day([], 1100, 60), taste: taste({ cuisines: ['italian'] }), slot: 'dinner' });
+    expect(ital.length).toBeGreaterThan(0);
+    expect(ital.every((x) => x.recipe.cuisine === 'italian')).toBe(true);
+    const hot = suggest({ ...base, now: at('19:00'), today: day([], 1100, 60), taste: taste({ spices: [2] }), slot: 'dinner' });
+    expect(hot.length).toBeGreaterThan(0);
+    expect(hot.every((x) => spiceOf(x.recipe) === 2)).toBe(true);
+    const mild = suggest({ ...base, now: at('19:00'), today: day([], 1100, 60), taste: taste({ spices: [0, 1] }), slot: 'dinner' });
+    expect(mild.some((x) => spiceOf(x.recipe) === 2)).toBe(false);
+    const all = suggest({ ...base, now: at('19:00'), today: day([], 1100, 60), taste: taste(), slot: 'dinner' });
+    expect(new Set(all.map((x) => x.recipe.cuisine)).size).toBeGreaterThan(3);
+    expect(tasteOK({ cuisine: 'asian', ing: [['chili', 5]] }, { cuisines: ['asian'], spices: [2] })).toBe(true);
+    expect(tasteOK({ cuisine: 'asian', ing: [['chili', 5]] }, { cuisines: ['italian'], spices: [] })).toBe(false);
+    // My own recipes have no kitchen: only the spice level counts.
+    expect(tasteOK({ id: 'my:1', cuisine: 'home', ing: [] }, { cuisines: ['italian'], spices: [] })).toBe(true);
+    expect(tasteOK({ id: 'my:1', cuisine: 'home', ing: [['chili', 5]] }, { cuisines: [], spices: [0] })).toBe(false);
+    // Hot = chili heat; hawaij is aromatic (Yemenite soup = well spiced).
+    expect(spiceOf(RECIPES.find((r) => r.id === 'yemenite-soup')!)).toBe(1);
+    expect(spiceOf(RECIPES.find((r) => r.id === 'matbucha')!)).toBe(2);
   });
   it('protein behind at dinner -> a high-protein dinner, never over the calories left', () => {
     const s = suggest({ ...base, now: at('19:00'), today: day([], 1100, 30), taste: taste() });
@@ -252,5 +272,91 @@ describe('Week plan', () => {
     expect(mains.filter((m) => m === 'fish').length).toBeGreaterThanOrEqual(2);
     for (let i = 1; i < 7; i++) if (mains[i] !== 'none') expect(mains[i], `day ${i}`).not.toBe(mains[i - 1]);
     for (const id of ids) expect(recipeNutrition(DB, RECIPES.find((r) => r.id === id)!, INGREDIENT).serving.kcal, id).toBeLessThanOrEqual(Math.max(750, (goals?.kcal ?? 0) * 0.35 * 1.25));
+  });
+});
+
+import { avoidOf, cookedDays, freshShopFor, mealsOf, missingCount, myVersion, recipeFood, shopDishes, swapChoices, swapAvoided, withMySwaps } from './kitchen';
+describe('Recipe window (my version of a dish)', () => {
+  const sch = RECIPES.find((r) => r.id === 'oven-schnitzel')!;
+  const pan = RECIPES.find((r) => r.id === 'protein-pancakes')!;
+  it('swap choices keep the dish kosher, skip avoided and doubled ones', () => {
+    expect(swapChoices(sch, 'chicken-breast', INGREDIENT)).toEqual(['turkey-breast', 'chicken-thigh']);
+    expect(swapChoices(sch, 'chicken-breast', INGREDIENT, new Set(['turkey-breast']))).toEqual(['chicken-thigh']);
+    // Every offered swap of every recipe keeps it kosher.
+    for (const r of RECIPES)
+      for (const [id] of r.ing)
+        for (const s of swapChoices(r, id, INGREDIENT)) expect(kosherProblem(withMySwaps(r, { [id]: s }, INGREDIENT), INGREDIENT), `${r.id}: ${id} -> ${s}`).toBeNull();
+  });
+  it('my own swaps: applied, but never one that breaks kosher or doubles an ingredient', () => {
+    expect(withMySwaps(sch, { 'chicken-breast': 'turkey-breast' }, INGREDIENT).ing[0]).toEqual(['turkey-breast', 300]);
+    expect(withMySwaps(sch, { 'canola-oil': 'butter' }, INGREDIENT)).toBe(sch); // meat + dairy
+    expect(withMySwaps(sch, { 'chicken-breast': 'egg' }, INGREDIENT)).toBe(sch); // egg is in it already
+    expect(withMySwaps(sch, { 'chicken-breast': 'no-such-thing' }, INGREDIENT)).toBe(sch);
+  });
+  it('meals: my number, else old batch cooking, else the recipe (1-20)', () => {
+    expect(mealsOf({}, pan)).toBe(2);
+    expect(mealsOf({ meals: { 'protein-pancakes': 3 } }, pan)).toBe(3);
+    expect(mealsOf({ batch: true, batchMeals: 5 }, pan)).toBe(5);
+    expect(mealsOf({ batch: true, batchMeals: 5, meals: { 'protein-pancakes': 1 } }, pan)).toBe(1);
+    expect(mealsOf({ meals: { 'protein-pancakes': 40 } }, pan)).toBe(20);
+    expect(mealsOf({ meals: { 'protein-pancakes': 0 } }, pan)).toBe(1);
+  });
+  it('my version = own swaps, then never / allergies, then my meals', () => {
+    const v = myVersion(sch, { swapIn: { 'chicken-breast': 'turkey-breast' }, avoid: avoidOf({ never: ['paprika'], allergies: [] }), meals: 4 }, INGREDIENT);
+    expect(v.mine).toEqual([['chicken-breast', 'turkey-breast']]);
+    expect(v.swapped).toEqual([['paprika', null]]);
+    expect(v.blocked).toEqual([]);
+    expect(v.recipe.servings).toBe(4);
+    expect(v.recipe.ing.find(([id]) => id === 'turkey-breast')![1]).toBe(600);
+    expect(v.recipe.ing.some(([id]) => id === 'paprika')).toBe(false);
+    // Avoided with no swap: stays in, listed as blocked.
+    const maj = RECIPES.find((r) => r.id === 'majadra')!;
+    const b = myVersion(maj, { avoid: new Set(['lentils']), meals: maj.servings }, INGREDIENT);
+    expect(b.blocked).toEqual(['lentils']);
+    expect(b.recipe.ing.some(([id]) => id === 'lentils')).toBe(true);
+    expect(swapAvoided(maj, new Set(['lentils']), INGREDIENT).blocked).toEqual(['lentils']);
+    // Allergies count too (sesame on the schnitzel: no swap for a seed topping -> blocked, not hidden).
+    expect(avoidOf({ never: [], allergies: ['sesame'] }).has('tahini')).toBe(true);
+  });
+  it('cooked N times = days Cook mode was finished or the dish was eaten (deleted lines ignored)', () => {
+    const foods = [
+      { productId: 'kitchen:shakshuka', date: '2026-12-01', deletedAt: null },
+      { productId: 'kitchen:shakshuka', date: '2026-12-01', deletedAt: null },
+      { productId: 'kitchen:shakshuka', date: '2026-12-03', deletedAt: 5 },
+      { productId: 'kitchen:majadra', date: '2026-12-04', deletedAt: null },
+    ];
+    expect(cookedDays('shakshuka', ['2026-12-01', '2026-12-02'], foods)).toBe(2);
+    expect(cookedDays('shakshuka', undefined, [])).toBe(0);
+  });
+  it('eating it again within 3 days of making it = leftovers, not a new pot', () => {
+    const eat = (...dates: string[]) => dates.map((date) => ({ productId: 'kitchen:majadra', date, deletedAt: null }));
+    // Cooked Sunday (4 meals), leftovers Mon-Wed, made again the next Sunday.
+    expect(cookedDays('majadra', undefined, eat('2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-13'))).toBe(2);
+    // Day 4 after the last pot counts as a new one; across a month end too.
+    expect(cookedDays('majadra', undefined, eat('2026-11-29', '2026-12-03'))).toBe(2);
+    expect(cookedDays('majadra', undefined, eat('2026-11-29', '2026-12-02'))).toBe(1);
+    // Cook mode always counts, even the day after another pot.
+    expect(cookedDays('majadra', ['2026-12-07'], eat('2026-12-06', '2026-12-07', '2026-12-08'))).toBe(2);
+  });
+  it('missing count: not at home; staples count as at home unless they ran out', () => {
+    // oats, egg, cottage, banana, baking-powder (staple), cinnamon (staple), canola-oil (staple), strawberries, honey
+    expect(missingCount(pan, [], [], INGREDIENT)).toBe(6);
+    expect(missingCount(pan, ['oats', 'egg'], ['cinnamon'], INGREDIENT)).toBe(5);
+    expect(missingCount(pan, pan.ing.map(([id]) => id), [], INGREDIENT)).toBe(0);
+  });
+  it('shopping list dishes: planned from today (each time) + added ones not planned; old additions drop off', () => {
+    const plan = { '2026-12-08': ['a'], '2026-12-09': ['b'], '2026-12-10': ['b', 'c'] };
+    expect(shopDishes(plan, { c: '2026-12-09', d: '2026-12-09' }, '2026-12-09')).toEqual(['b', 'b', 'c', 'd']);
+    expect(freshShopFor({ x: '2026-11-25', y: '2026-11-24', z: '2026-12-09' }, '2026-12-09')).toEqual({ x: '2026-11-25', z: '2026-12-09' });
+  });
+  it('"I ate it": one meal of a 2-meal dish = half the dish, an estimate, with its kosher type', () => {
+    const now = new Date('2026-12-09T08:30:00');
+    const f = recipeFood(DB, pan, INGREDIENT, 1, now, 'Banana protein pancakes');
+    const all = recipeNutrition(DB, pan, INGREDIENT).total;
+    expect(f.kcal).toBe(Math.round(all.kcal / 2));
+    expect(f.grams).toBe(Math.round(all.grams / 2));
+    expect([f.date, f.time, f.meal, f.label, f.exact, f.kosher, f.productId, f.source]).toEqual(['2026-12-09', '08:30', 'breakfast', 'meal', false, 'dairy', 'kitchen:protein-pancakes', 'recipe']);
+    expect(recipeFood(DB, pan, INGREDIENT, 2, now, 'x').kcal).toBe(Math.round(all.kcal));
+    expect(recipeFood(DB, sch, INGREDIENT, 1, new Date('2026-12-09T19:00:00'), 'x').meal).toBe('dinner');
   });
 });

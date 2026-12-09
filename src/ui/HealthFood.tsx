@@ -18,16 +18,14 @@ import { EnergyNotes } from './HealthProfile';
 import { DaySummary } from './HealthDay';
 import { useBloom } from './store';
 import { StickerArt } from './Stickers';
+import { loadFoodsIL } from './foodsData';
+import { avoidOf, mealsOf, myVersion, recipeFood as kitchenFood, recipeNutrition } from '../shared/kitchen';
+import type { Recipe } from '../data/recipes';
+import { myToRecipe, useKitchen, useLib } from './kitchenCore';
+import { RecipeView } from './KitchenRecipe';
 
 const mealFor = (h: number): HealthFood['meal'] => (h < 11 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner');
 const OFF = 'https://world.openfoodfacts.org';
-
-let ilCache: Promise<FoodsIL> | null = null;
-/** The offline food list is loaded only when Food is opened (it's large). */
-export function loadFoodsIL(): Promise<FoodsIL> {
-  ilCache ??= import('../data/foods-il.json').then((m) => m.default as unknown as FoodsIL);
-  return ilCache;
-}
 
 let offILCache: Promise<FoodsOffIL> | null = null;
 /** Israeli supermarket products from Open Food Facts, built in (found offline and by barcode). */
@@ -80,7 +78,7 @@ export function FoodTab({ date, isToday }: { date: ISODate; isToday: boolean; go
     .filter((f) => f.date === date)
     .sort((a, b) => a.time.localeCompare(b.time) || a.createdAt - b.createdAt);
   const by = (k: Kind) => items.filter((f) => kindOf(f) === k);
-  const meals = healthOf(all, 'recipe').length;
+  const meals = healthOf(all, 'recipe').length + healthOf(all, 'myrecipe').length;
   const tool = (id: 'again' | 'meals', icon: ReactNode, label: string) => (
     <button type="button" className={`hl-tool ${extra === id ? 'on' : ''}`} aria-pressed={extra === id} aria-label={label} title={label} onClick={() => setExtra(extra === id ? null : id)}>
       {icon}
@@ -1909,30 +1907,85 @@ function useEatMeal(date: ISODate, isToday: boolean) {
   };
 }
 
+interface MealEntry {
+  key: string;
+  name: string;
+  pill: PillKind;
+  kcal: number;
+  protein: number | null;
+  grams: number | null;
+  /** foods in a saved meal / ingredients in a Kitchen recipe */
+  count: number;
+  eat: () => void;
+  /** a meal made here ("Create meal") */
+  saved?: HealthRecipe;
+  /** my own Kitchen recipe (opens the recipe window) */
+  kitchen?: Recipe;
+}
+
+/**
+ * "My meals" = meals made here + my own Kitchen recipes (owner: keep both,
+ * linked). A Kitchen recipe counts one meal of it, with my swaps.
+ */
+function useMyMeals(date: ISODate, isToday: boolean) {
+  const { t, save, toast } = useBloom();
+  const { all } = useHealth();
+  const lib = useLib(healthOf(all, 'myrecipe').length > 0);
+  const { k } = useKitchen();
+  const eatSaved = useEatMeal(date, isToday);
+  const saved: MealEntry[] = healthOf(all, 'recipe').map((r) => {
+    const tot = recipeTotals(r.items);
+    return { key: r.id, name: r.name, pill: labelOf({ label: r.label }), kcal: tot.kcal ?? 0, protein: tot.protein ?? null, grams: tot.grams ?? null, count: r.items.length, eat: () => eatSaved(r), saved: r };
+  });
+  const own: MealEntry[] = lib
+    ? healthOf(all, 'myrecipe').map((m) => {
+        const orig = myToRecipe(m);
+        const r = myVersion(orig, { swapIn: k.swapIn?.[orig.id], avoid: avoidOf(k), meals: mealsOf(k, orig) }, lib.ing).recipe;
+        const n = recipeNutrition(lib.db, r, lib.ing).serving;
+        return {
+          key: orig.id,
+          name: m.name,
+          pill: orig.meal.every((x) => x === 'snack') ? 'snack' : 'meal',
+          kcal: Math.round(n.kcal),
+          protein: n.protein,
+          grams: Math.round(n.grams),
+          count: r.ing.length,
+          kitchen: orig,
+          eat: () => {
+            const when = isToday ? new Date() : parseISODate(date);
+            if (!isToday) when.setHours(12);
+            const f = kitchenFood(lib.db, r, lib.ing, 1, when, m.name);
+            save('health', { ...newMeta(), ...f, date, time: isToday ? f.time : '' } as HealthFood);
+            toast(t('hlMealAdded', { n: m.name }));
+          },
+        };
+      })
+    : [];
+  return { list: [...saved, ...own].sort((a, b) => a.name.localeCompare(b.name)), lib };
+}
+
 /** One-tap chips under "Add food". */
 export function MyMealsChips({ date, isToday, onAdded }: { date: ISODate; isToday: boolean; onAdded?: () => void }) {
   const { t, locale } = useBloom();
-  const { all } = useHealth();
-  const meals = healthOf(all, 'recipe').sort((a, b) => a.name.localeCompare(b.name));
-  const eat = useEatMeal(date, isToday);
+  const { list } = useMyMeals(date, isToday);
   const [create, setCreate] = useState(false);
   return (
     <div className="hl-meal-chips">
       <span className="hl-goal-label">{t('hlMyMeals')}</span>
-      {meals.map((r) => (
+      {list.map((x) => (
         <button
           type="button"
-          key={r.id}
-          className={`hl-meal-chip lbl-${labelOf({ label: r.label })}`}
-          title={`${t('hlEat')}: ${r.name}`}
+          key={x.key}
+          className={`hl-meal-chip lbl-${x.pill}`}
+          title={`${t('hlEat')}: ${x.name}${x.kitchen ? ` (${t('hlFromKitchen')})` : ''}`}
           onClick={() => {
-            eat(r);
+            x.eat();
             onAdded?.();
           }}
         >
           <Icon name="plus" size={12} />
-          <bdi>{r.name}</bdi>
-          <b>{(recipeTotals(r.items).kcal ?? 0).toLocaleString(locale)}</b>
+          <bdi>{x.name}</bdi>
+          <b>{x.kcal.toLocaleString(locale)}</b>
         </button>
       ))}
       <button type="button" className="hl-meal-chip new" onClick={() => setCreate(true)}>
@@ -2022,13 +2075,12 @@ function RepeatMeal({ date }: { date: ISODate }) {
   );
 }
 
-/** The list of saved meals: eat, edit, create. */
+/** The list of saved meals (+ my own Kitchen recipes): eat, edit / open, create. */
 export function MyMealsCard({ date, isToday }: { date: ISODate; isToday: boolean }) {
   const { t, locale } = useBloom();
-  const { all } = useHealth();
-  const meals = healthOf(all, 'recipe').sort((a, b) => a.name.localeCompare(b.name));
-  const eat = useEatMeal(date, isToday);
+  const { list, lib } = useMyMeals(date, isToday);
   const [edit, setEdit] = useState<HealthRecipe | 'new' | null>(null);
+  const [view, setView] = useState<Recipe | null>(null);
   return (
     <section className="w-card hl-meals-card">
       <CardHead sticker="restaurant" title={t('hlMyMeals')}>
@@ -2036,32 +2088,35 @@ export function MyMealsCard({ date, isToday }: { date: ISODate; isToday: boolean
           + {t('hlCreateMeal')}
         </button>
       </CardHead>
-      {meals.length === 0 && <p className="empty-note">{t('hlNoMeals')}</p>}
+      {list.length === 0 && <p className="empty-note">{t('hlNoMeals')}</p>}
       <ul className="hl-meals-list">
-        {meals.map((r) => {
-          const tot = recipeTotals(r.items);
-          return (
-            <li key={r.id}>
-              <button type="button" className="hl-meals-name" title={t('hlEditMeal')} onClick={() => setEdit(r)}>
-                <span className={`hl-pill lbl-${labelOf({ label: r.label })}`}>{t(`hlLbl_${labelOf({ label: r.label })}` as StringKey)}</span>
-                <span>
-                  <bdi>{r.name}</bdi>
-                  <small>
-                    {t('hlMealFoods', { n: r.items.length })}
-                    {tot.grams ? ` · ${t('hlGrams', { n: Math.round(tot.grams).toLocaleString(locale) })}` : ''}
-                    {tot.protein != null ? ` · ${proteinText(tot.protein, t, locale)}` : ''}
-                  </small>
-                </span>
-              </button>
-              <b className="hl-meals-kcal">{(tot.kcal ?? 0).toLocaleString(locale)}</b>
-              <Button size="sm" variant="primary" icon="plus" onClick={() => eat(r)}>
-                {t('hlEat')}
-              </Button>
-            </li>
-          );
-        })}
+        {list.map((x) => (
+          <li key={x.key}>
+            <button
+              type="button"
+              className="hl-meals-name"
+              title={x.kitchen ? t('hlOpenRecipe') : t('hlEditMeal')}
+              onClick={() => (x.kitchen ? setView(x.kitchen) : x.saved && setEdit(x.saved))}
+            >
+              <span className={`hl-pill lbl-${x.pill}`}>{t(`hlLbl_${x.pill}` as StringKey)}</span>
+              <span>
+                <bdi>{x.name}</bdi>
+                <small>
+                  {x.kitchen ? `${t('hlFromKitchen')} · ${x.count === 1 ? t('hlMealIngsOne') : t('hlMealIngs', { n: x.count })}` : x.count === 1 ? t('hlMealFoodsOne') : t('hlMealFoods', { n: x.count })}
+                  {x.grams ? ` · ${t('hlGrams', { n: Math.round(x.grams).toLocaleString(locale) })}` : ''}
+                  {x.protein != null ? ` · ${proteinText(x.protein, t, locale)}` : ''}
+                </small>
+              </span>
+            </button>
+            <b className="hl-meals-kcal">{x.kcal.toLocaleString(locale)}</b>
+            <Button size="sm" variant="primary" icon="plus" onClick={x.eat}>
+              {t('hlEat')}
+            </Button>
+          </li>
+        ))}
       </ul>
       {edit && <RecipeEditor init={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
+      {view && lib && <RecipeView lib={lib} recipe={view} onClose={() => setView(null)} />}
     </section>
   );
 }

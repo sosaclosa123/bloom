@@ -487,8 +487,12 @@ export interface HealthChallenge extends SyncMeta {
  */
 export interface HealthKitchen extends SyncMeta {
   kind: 'kitchen';
+  /** Only these kitchens (none = all). */
   cuisines: string[];
+  /** Old single spice choice (not used any more). */
   spice: 0 | 1 | 2;
+  /** Only these spice levels (none = any): 0 mild, 1 well spiced, 2 hot. */
+  spices?: (0 | 1 | 2)[];
   never: string[];
   allergies: string[];
   rated: Record<string, 1 | -1>;
@@ -507,6 +511,16 @@ export interface HealthKitchen extends SyncMeta {
   /** Kosher waiting (owner, Dec 2026): hours after meat (1 / 3 / 6), minutes after dairy (0 / 30 / 60). Unset = 6 h / 30 min. */
   meatWaitH?: 1 | 3 | 6 | null;
   dairyWaitMin?: 0 | 30 | 60 | null;
+  /** Recipe window (owner, Dec 2026), per recipe id: meals to make (− / +; replaces `batch`). */
+  meals?: Record<string, number>;
+  /** My note per recipe. */
+  notes?: Record<string, string>;
+  /** My own swaps per recipe: ingredient -> what I use instead. */
+  swapIn?: Record<string, Record<string, string>>;
+  /** Days Cook mode was finished, per recipe (with "I ate it" days = "Cooked N×"). */
+  cooked?: Record<string, string[]>;
+  /** Recipes put on the shopping list from their window: recipe id -> day added (dropped after 14 days or once cooked / eaten). */
+  shopFor?: Record<string, string>;
 }
 
 /** Your own Kitchen recipe (nutrition from its ingredients). */

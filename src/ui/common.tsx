@@ -7,6 +7,8 @@ import { useBloom } from './store';
 const paths: Record<string, ReactNode> = {
   chevronLeft: <path d="M15 18l-6-6 6-6" />,
   chevronRight: <path d="M9 18l6-6-6-6" />,
+  chevronDown: <path d="M6 9l6 6 6-6" />,
+  chevronUp: <path d="M18 15l-6-6-6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   barcode: (
@@ -41,6 +43,26 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   check: <path d="M20 6L9 17l-5-5" />,
+  cart: (
+    <>
+      <path d="M3 4h2.2l2.3 10.6a2 2 0 0 0 2 1.6h7.3a2 2 0 0 0 1.9-1.4L21 8H6.1" />
+      <circle cx="10" cy="20" r="1.2" />
+      <circle cx="17" cy="20" r="1.2" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5.5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="18.5" cy="12" r="1" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5M12 7.6v.1" />
+    </>
+  ),
   checklist: (
     <>
       <path d="M10 6h10M10 12h10M10 18h10" />
