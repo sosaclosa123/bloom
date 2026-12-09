@@ -91,6 +91,10 @@ export interface Reminder extends SyncMeta {
   title: string;
   at: LocalDateTime;
   repeat: Repeat;
+  /** Same tools as events (owner, Dec 2026): every N, repeat until a day, days taken out ("Only this day"). */
+  repeatEvery?: number;
+  repeatUntil?: ISODate;
+  skipDates?: ISODate[];
   sound: string;
   note: string;
 }

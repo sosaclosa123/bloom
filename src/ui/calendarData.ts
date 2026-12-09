@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { addDays, parseISODate, startOfDay, toISODate } from '../shared/dates';
 import { holidaysBetween, type Holiday } from '../shared/holidays';
-import { expandEvents, occurrencesBetween, type EventOccurrence } from '../shared/recurrence';
+import { expandEvents, reminderOccurrencesBetween, type EventOccurrence } from '../shared/recurrence';
 import type { DayEntry, ISODate, Reminder } from '../shared/types';
 import { useAlive, useBloom } from './store';
 
@@ -46,7 +46,7 @@ export function useRangeData(from: Date, to: Date): RangeData {
   const remindersByDay = useMemo(() => {
     const map = new Map<ISODate, ReminderOccurrence[]>();
     for (const r of reminders) {
-      for (const at of occurrencesBetween(r.at, r.repeat, new Date(fromT), new Date(toT))) {
+      for (const at of reminderOccurrencesBetween(r, new Date(fromT), new Date(toT))) {
         const key = toISODate(at);
         const arr = map.get(key) ?? [];
         arr.push({ reminder: r, at });

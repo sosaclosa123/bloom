@@ -152,7 +152,10 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   All days" (repeat-rule changes never ask). All-day reminders = a day + a
   time ("On the day, 09:00"); "When it starts" for timed events. Scheduled
   keeps unticked to-dos of past days on top ("Not done yet"); passed one-time
-  countdowns fold into "Past".
+  countdowns fold into "Past". **Bell reminders work exactly the same**
+  (owner chose after a video demo): every N, until, the clicked day,
+  "This reminder repeats: Only this day / All days". Repeating reminders
+  stay OFF Scheduled (owner: "keep as is"); one-time ones show there.
 - **Stickers: nothing drawn on top of them** (owner, Dec 2026): no ⇄ badge,
   no hover lock. Tap a locked sticker = small "Unlock" bubble; unlock =
   tools (lock / rotate / delete). Bubble + tools float over the page
@@ -466,6 +469,16 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         "5 days ago" / "2 months ago", opens the editor). Tests:
         src/i18n/format.test.ts; QA `qa/run.sh calendar3.cjs` (PC + phone,
         EN/HE, light/dark, medium/large; checks saved data + cut text).
+        3f (owner approved video demo, Dec 9): bell reminders got the same
+        tools: `Reminder.repeatEvery/repeatUntil/skipDates`,
+        `reminderOccurrencesBetween` (recurrence.ts; alerts, calendar,
+        Android + Windows), reminder helpers in eventEdit.ts (`reminderAt`,
+        `detachReminderDay`, `reminderToAll`, `stopReminderRepeat`,
+        `skipReminderDay`, `firstReminderOccurrence`), `ReminderEditor`
+        opens the clicked day (`occAt`), shared `UntilField` / `RepeatAsk
+        what="reminder"`. Search lists + opens the first real day. Desktop
+        check: `xvfb-run -a node qa/calendar3-electron.cjs` (also: reminders
+        ring only on real days).
   - [ ] 4 Health/Wallet: Food pill = Meal / Snack / Drink only, healthy =
         the dot (old Healthy -> green, Treat / Fast food -> orange); drinks
         from Food count toward water (not alcohol); IBD Food & symptoms =

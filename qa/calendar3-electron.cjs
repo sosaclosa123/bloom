@@ -1,6 +1,7 @@
 // Phase 3 in the real desktop app (Electron): an all-day reminder pop-up says
-// "Tomorrow" (no 00:00), and "Only this day" on a repeating event is saved to
-// the data file. EN + HE. Usage: npm run build && xvfb-run -a node qa/calendar3-electron.cjs
+// "Tomorrow" (no 00:00), "Only this day" on a repeating event is saved to
+// the data file, and repeating bell reminders ring only on their real days
+// (every N, a day taken out, until a date). EN + HE. Usage: npm run build && xvfb-run -a node qa/calendar3-electron.cjs
 const { _electron } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 
@@ -24,6 +25,8 @@ async function run(lang, problems) {
   const meta = (id) => ({ id, createdAt: 1, updatedAt: 1, deletedAt: null, ownerId: 'local', visibility: 'private' });
   const ev = (id, title, start, end, x) => ({ ...meta(id), title, start, end, color: 'mint', notes: '', location: '', sound: 'builtin:chime', ...x });
   const tomorrowIsToday = ring.getDate() !== now.getDate(); // (just after midnight edge: skip)
+  const hhmm = `${pad(ring.getHours())}:${pad(ring.getMinutes())}`;
+  const rem = (id, title, from, x) => ({ ...meta(id), title, at: `${day(from)}T${hhmm}`, repeat: 'daily', sound: 'builtin:chime', note: '', ...x });
   fs.writeFileSync(
     path.join(ud, 'bloom-data.json'),
     JSON.stringify({
@@ -35,7 +38,12 @@ async function run(lang, problems) {
         ev('y1', 'Yoga', `${day(-14)}T18:00`, `${day(-14)}T19:00`, { allDay: false, repeat: 'weekly', remindBefore: [] }),
       ],
       days: [],
-      reminders: [],
+      reminders: [
+        rem('r1', 'Stretch', -2, { repeatEvery: 2 }), // every 2 days: rings today
+        rem('r2', 'Water plants', -1, { skipDates: [day(0)] }), // today taken out
+        rem('r3', 'Old one', -5, { repeatUntil: day(-1) }), // ended yesterday
+        rem('r4', 'Every 3', -1, { repeatEvery: 3 }), // yesterday, then in 2 days
+      ],
       countdowns: [],
       sounds: [],
       journal: [],
@@ -85,8 +93,13 @@ async function run(lang, problems) {
     }
     if (!pop) problems.push(`${lang}: no reminder pop-up`);
     else {
-      const meta = (await pop.locator('.alert-card .alert-meta').first().textContent()).trim();
+      await new Promise((r) => setTimeout(r, 1500));
+      const cards = await pop.locator('.alert-card').evaluateAll((els) => els.map((e) => [e.querySelector('.alert-title')?.textContent.trim(), e.querySelector('.alert-meta')?.textContent.trim()]));
+      const by = Object.fromEntries(cards);
+      const meta = by.Trip ?? '';
       if (!meta.startsWith(L.tomorrow) || /\d\d:\d\d/.test(meta)) problems.push(`${lang}: pop-up says "${meta}" (want ${L.tomorrow}, no clock time)`);
+      const titles = cards.map((c) => c[0]).sort().join(', ');
+      if (titles !== 'Stretch, Trip') problems.push(`${lang}: pop-up shows ${titles} (want Stretch, Trip)`);
       await pop.screenshot({ path: path.join(__dirname, 'shots', `c3e-popup-${lang}.png`) });
     }
   }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { dateOf, parseISODate } from '../shared/dates';
+import { firstOccurrence, firstReminderOccurrence } from '../shared/eventEdit';
 import type { ISODate } from '../shared/types';
 import { Icon } from './common';
 import { stripMarks } from './NoteRich';
@@ -38,10 +39,10 @@ export function Search({ onClose, onOpenDay, onOpenEventId, onOpenReminderId }: 
     const out: Result[] = [];
     for (const e of events)
       if (hit(e.title, e.notes, e.location))
-        out.push({ id: e.id, kind: 'event', title: e.title || '—', detail: e.location || e.notes, date: dateOf(e.start), open: () => onOpenEventId(e.id) });
+        out.push({ id: e.id, kind: 'event', title: e.title || '—', detail: e.location || e.notes, date: dateOf(firstOccurrence(e)), open: () => onOpenEventId(e.id) });
     for (const r of reminders)
       if (hit(r.title, r.note))
-        out.push({ id: r.id, kind: 'reminder', title: r.title || '—', detail: r.note, date: dateOf(r.at), open: () => onOpenReminderId(r.id) });
+        out.push({ id: r.id, kind: 'reminder', title: r.title || '—', detail: r.note, date: dateOf(firstReminderOccurrence(r)), open: () => onOpenReminderId(r.id) });
     for (const d of days) {
       if (d.headline && hit(d.headline)) out.push({ id: d.id + 'h', kind: 'day', title: d.headline, detail: '', date: d.date, open: () => onOpenDay(d.date) });
       for (const c of d.cards) {

@@ -1,7 +1,8 @@
 // Phase 3 calendar (owner, Dec 2026): "Repeat until", "Only this day / All
 // days" on save + delete, "When it starts", all-day reminders (a day + a
 // time), "Not done yet" to-dos on Scheduled, folded "Past" countdowns and the
-// all-day reminder text in the pop-up. PC + phone, EN + HE, medium (light) +
+// all-day reminder text in the pop-up; bell reminders with the same tools
+// (every N, until, only this day / all days). PC + phone, EN + HE, medium (light) +
 // large (dark). Checks the saved data and looks for cut / off-screen text.
 // Shots: qa/shots/c3-*. Usage: qa/run.sh calendar3.cjs
 const { chromium } = require('playwright');
@@ -70,8 +71,8 @@ const onScreen = (sel) => {
 };
 
 const W = {
-  en: { only: 'Only this day', all: 'All days', save: 'Save', del: 'Delete', undo: 'Undo', start: 'When it starts', notDone: 'Not done yet', ago5: '5 days ago', ago2m: '2 months ago', chips: ['On the day, 09:00', '1 day before, 09:00'], added: '1 day before, 18:00', more: '+2 more', tomorrow: 'Tomorrow', in5: 'In 5 days', noEnd: 'No end', aDate: 'A date' },
-  he: { only: 'רק ביום הזה', all: 'בכל הימים', save: 'שמירה', del: 'מחיקה', undo: 'ביטול', start: 'כשזה מתחיל', notDone: 'עוד לא בוצעו', ago5: 'לפני 5 ימים', ago2m: 'לפני חודשיים', chips: ['ביום עצמו, 09:00', 'יום לפני, 09:00'], added: 'יום לפני, 18:00', more: 'ועוד 2', tomorrow: 'מחר', in5: 'בעוד 5 ימים', noEnd: 'בלי סוף', aDate: 'תאריך' },
+  en: { only: 'Only this day', all: 'All days', save: 'Save', del: 'Delete', undo: 'Undo', start: 'When it starts', notDone: 'Not done yet', ago5: '5 days ago', ago2m: '2 months ago', chips: ['On the day, 09:00', '1 day before, 09:00'], added: '1 day before, 18:00', more: '+2 more', tomorrow: 'Tomorrow', in5: 'In 5 days', noEnd: 'No end', aDate: 'A date', askRem: 'This reminder repeats' },
+  he: { only: 'רק ביום הזה', all: 'בכל הימים', save: 'שמירה', del: 'מחיקה', undo: 'ביטול', start: 'כשזה מתחיל', notDone: 'עוד לא בוצעו', ago5: 'לפני 5 ימים', ago2m: 'לפני חודשיים', chips: ['ביום עצמו, 09:00', 'יום לפני, 09:00'], added: 'יום לפני, 18:00', more: 'ועוד 2', tomorrow: 'מחר', in5: 'בעוד 5 ימים', noEnd: 'בלי סוף', aDate: 'תאריך', askRem: 'התזכורת הזאת חוזרת' },
 };
 
 // Narrow with env: DEVS=pc LANGS=he SIZES=medium ALERT=0
@@ -103,7 +104,7 @@ function seedData(lang, size, extra = {}) {
     { ...m('k2'), title: 'Concert', date: iso(new Date(new Date().getFullYear(), new Date().getMonth() - 2, new Date().getDate() - 3)), emoji: '🎵', yearly: false },
     { ...m('k3'), title: 'Anniversary', date: day(20), emoji: '💗', yearly: true },
   ];
-  d.reminders = [];
+  d.reminders = [{ ...m('r1'), title: 'Pills', at: `${day(-14)}T08:30`, repeat: 'weekly', sound: 'builtin:chime', note: '' }];
   d.journal = [];
   d.settings = { ...d.settings, language: lang, theme: size === 'large' ? 'dark' : 'light', fontSize: size, ...extra };
   return d;
@@ -129,15 +130,15 @@ function seedData(lang, size, extra = {}) {
     p.setDefaultTimeout(6000);
     p.on('pageerror', (e) => report(tag, `page error ${e.message}`));
     await p.goto('http://localhost:4173/' + (phone ? '?phone' : ''));
-    const reset = async (tab) => {
+    const reset = async (tab, view = 'month') => {
       await p.evaluate(
-        ([d, tab]) => {
+        ([d, tab, view]) => {
           localStorage.clear();
           localStorage.setItem('bloom-data-v1', JSON.stringify(d));
           localStorage.setItem('bloom-tab', tab);
-          localStorage.setItem('bloom-view', 'month');
+          localStorage.setItem('bloom-view', view);
         },
-        [seedData(lang, size), tab],
+        [seedData(lang, size), tab, view],
       );
       await p.reload();
       await p.waitForTimeout(600);
@@ -349,6 +350,100 @@ function seedData(lang, size, extra = {}) {
       if (await p.locator('.repeat-ask').count()) report(tag, 'asked for a one-time event');
       const w1 = (await data()).events.find((e) => e.id === 'w1');
       if (JSON.stringify(w1.remindBefore) !== '[0,15]') report(tag, `start saved ${JSON.stringify(w1.remindBefore)}`);
+    });
+
+    // ---------------------------------------------------------- Reminders work like events (owner, Dec 2026)
+    // "Pills" rings weekly from 2 weeks ago at 08:30, so today is one of its days.
+    const openPills = async () => {
+      await reset('calendar');
+      // (the day number: the middle of the square may be an event pill, which opens that event)
+      await p.locator(`[data-date="${day(0)}"] .daynum`).first().click();
+      await p.waitForTimeout(500);
+      await p.locator('.item-row.reminder', { hasText: 'Pills' }).first().click();
+      await p.waitForTimeout(500);
+    };
+    const pills = async () => (await data()).reminders.filter((r) => !r.deletedAt);
+    await step('reminder only this day', async () => {
+      await openPills();
+      const shown = await p.locator('.modal input[type="date"]').first().inputValue();
+      if (shown !== day(0)) report(tag, `reminder opened ${shown}, want the clicked day ${day(0)}`);
+      const every = p.locator('.modal .repeat-every input');
+      if (!(await every.count())) report(tag, 'reminder has no "every N"');
+      if (!(await p.locator('.modal .repeat-until').count())) report(tag, 'reminder has no "until"');
+      await p.locator('.modal .repeat-until').scrollIntoViewIfNeeded();
+      await cut('.modal', 'reminder window');
+      for (const f of await p.evaluate(onScreen, '.modal')) report(tag, `reminder window ${f}`);
+      await shot('rem');
+      await p.locator('.modal .title-input').fill('Pills (late)');
+      await p.locator('.modal input[type="time"]').first().fill('10:00');
+      await clickText('.modal-foot button', L.save);
+      await p.waitForTimeout(400);
+      if (!(await p.locator('.repeat-ask').count())) return report(tag, 'no "this reminder repeats" question');
+      const title = (await p.locator('.repeat-ask .modal-head h2, .repeat-ask h2').first().textContent()).trim();
+      if (title !== L.askRem) report(tag, `reminder ask title "${title}"`);
+      await cut('.repeat-ask', 'reminder ask');
+      await clickText('.repeat-ask button', L.only);
+      await p.waitForTimeout(400);
+      const rs = await pills();
+      const r1 = rs.find((r) => r.id === 'r1');
+      const single = rs.find((r) => r.title === 'Pills (late)');
+      if (JSON.stringify(r1.skipDates) !== JSON.stringify([day(0)]) || r1.title !== 'Pills' || r1.at !== `${day(-14)}T08:30`) report(tag, `reminder series ${JSON.stringify([r1.skipDates, r1.title, r1.at])}`);
+      if (!single || single.repeat !== 'none' || single.at !== `${day(0)}T10:00` || 'skipDates' in single) report(tag, `reminder single ${JSON.stringify(single)}`);
+    });
+    await step('reminder all days', async () => {
+      await openPills();
+      await p.locator('.modal .title-input').fill('Vitamins');
+      await clickText('.modal-foot button', L.save);
+      await p.waitForTimeout(400);
+      await clickText('.repeat-ask button', L.all);
+      await p.waitForTimeout(400);
+      const rs = await pills();
+      if (rs.length !== 1 || rs[0].title !== 'Vitamins' || rs[0].at !== `${day(-14)}T08:30`) report(tag, `reminder all days ${JSON.stringify(rs.map((r) => [r.title, r.at]))}`);
+    });
+    await step('reminder every N + until (no question)', async () => {
+      await openPills();
+      await p.locator('.modal .repeat-every input').fill('2');
+      await p.locator('.repeat-until .segmented button').nth(1).click();
+      await p.waitForTimeout(150);
+      await p.locator('.repeat-until input[type="date"]').fill(day(30));
+      await clickText('.modal-foot button', L.save);
+      await p.waitForTimeout(400);
+      if (await p.locator('.repeat-ask').count()) report(tag, 'reminder asked for a repeat-rule change');
+      const r1 = (await pills()).find((r) => r.id === 'r1');
+      if (r1.repeatEvery !== 2 || r1.repeatUntil !== day(30) || r1.at !== `${day(-14)}T08:30`) report(tag, `reminder rules ${JSON.stringify([r1.repeatEvery, r1.repeatUntil, r1.at])}`);
+    });
+    await step('reminder delete one / all', async () => {
+      await openPills();
+      await clickText('.modal-foot button', L.del);
+      await p.waitForTimeout(300);
+      await clickText('.repeat-ask button', L.only);
+      await p.waitForTimeout(400);
+      let r1 = (await data()).reminders.find((r) => r.id === 'r1');
+      if (JSON.stringify(r1.skipDates) !== JSON.stringify([day(0)]) || r1.deletedAt) report(tag, `reminder delete one ${JSON.stringify(r1.skipDates)}`);
+      if ((await p.locator('.item-row.reminder', { hasText: 'Pills' }).count()) !== 0) report(tag, 'deleted day still shows the reminder');
+      await clickText('.toast button', L.undo);
+      await p.waitForTimeout(400);
+      r1 = (await data()).reminders.find((r) => r.id === 'r1');
+      if (r1.skipDates?.length) report(tag, `reminder undo left ${JSON.stringify(r1.skipDates)}`);
+      await openPills();
+      await clickText('.modal-foot button', L.del);
+      await p.waitForTimeout(300);
+      await clickText('.repeat-ask button', L.all);
+      await p.waitForTimeout(400);
+      r1 = (await data()).reminders.find((r) => r.id === 'r1');
+      if (!r1?.deletedAt) report(tag, 'reminder delete all days did not delete');
+    });
+    await step('reminder stops repeating from a day', async () => {
+      await openPills();
+      await p.locator('.modal select').first().selectOption('none');
+      await clickText('.modal-foot button', L.save);
+      await p.waitForTimeout(400);
+      if (await p.locator('.repeat-ask').count()) report(tag, 'asked when the reminder stopped repeating');
+      const rs = await pills();
+      const r1 = rs.find((r) => r.id === 'r1');
+      const one = rs.find((r) => r.id !== 'r1');
+      if (r1.repeat !== 'weekly' || r1.repeatUntil !== day(-1)) report(tag, `stop: series ${JSON.stringify([r1.repeat, r1.repeatUntil])}`);
+      if (!one || one.repeat !== 'none' || one.at !== `${day(0)}T08:30`) report(tag, `stop: one-time ${JSON.stringify(one)}`);
     });
     await ctx.close();
   }

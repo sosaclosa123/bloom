@@ -1,7 +1,7 @@
 // Works out which reminders become due in a time window.
 // Used by the desktop scheduler now, and by a phone/sync backend later.
 import { allDayRemind, toLocalDateTime } from './dates';
-import { eventOccurrencesBetween, occurrencesBetween } from './recurrence';
+import { eventOccurrencesBetween, reminderOccurrencesBetween } from './recurrence';
 import { alive } from './db';
 import { medDueOn, profileOf } from './health';
 import { behindPace, dayFacts, nudgePlan } from './healthExtras';
@@ -60,7 +60,7 @@ export function alertsDueBetween(data: AlertData, from: number, to: number): Fir
 
   for (const r of data.reminders) {
     if (r.deletedAt) continue;
-    for (const occ of occurrencesBetween(r.at, r.repeat, new Date(from + 1), new Date(to + 1))) {
+    for (const occ of reminderOccurrencesBetween(r, new Date(from + 1), new Date(to + 1))) {
       out.push({
         key: `${r.id}@${toLocalDateTime(occ)}`,
         sourceId: r.id,

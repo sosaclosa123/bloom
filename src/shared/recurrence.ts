@@ -2,7 +2,7 @@
 // Shared by the UI (to draw the calendar) and the reminder scheduler.
 import { HDate, months } from '@hebcal/core';
 import { addDays, addMonths, dateOf, daysInMonth, parseISODate, parseLocal, toISODate, toLocalDateTime } from './dates';
-import type { CalendarEvent, LocalDateTime, Repeat } from './types';
+import type { CalendarEvent, LocalDateTime, Reminder, Repeat } from './types';
 
 /** A safe "every N" value: a whole number from 1 to 99 (anything else = 1). */
 export const everyOf = (every: number | undefined) => (Number.isInteger(every) && every! >= 1 && every! <= 99 ? every! : 1);
@@ -106,6 +106,11 @@ export function eventOccurrencesBetween(
   const out = occurrencesBetween(ev.start, ev.repeat, from, end, durationMs, ev.repeatEvery);
   const skip = ev.repeat !== 'none' ? ev.skipDates : undefined;
   return skip?.length ? out.filter((d) => !skip.includes(toISODate(d))) : out;
+}
+
+/** A repeating reminder (the bell items) happens the same way as an event: every N, until, days taken out. */
+export function reminderOccurrencesBetween(r: Pick<Reminder, 'at' | 'repeat' | 'repeatEvery' | 'repeatUntil' | 'skipDates'>, from: Date, to: Date): Date[] {
+  return eventOccurrencesBetween({ start: r.at, repeat: r.repeat, repeatEvery: r.repeatEvery, repeatUntil: r.repeatUntil, skipDates: r.skipDates }, from, to);
 }
 
 export interface EventOccurrence {

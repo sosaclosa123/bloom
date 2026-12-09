@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isPhone, platform } from '../platform/api';
 import { addDays, addMonths, parseISODate, toISODate, toLocalDateTime } from '../shared/dates';
-import { firstOccurrence } from '../shared/eventEdit';
+import { firstOccurrence, firstReminderOccurrence } from '../shared/eventEdit';
 import { newMeta, personalDays } from '../shared/db';
 import { expandEvents, type EventOccurrence } from '../shared/recurrence';
 import type { CalendarEvent, Countdown, FiredAlert, HealthCheckin, ISODate, LocalDateTime, Reminder } from '../shared/types';
@@ -34,7 +34,7 @@ import { PHONE_ANIM_MS, PhoneDaySheet, useKeyboard, useSwipe } from './phone';
 
 type ModalState =
   | { kind: 'event'; ev: CalendarEvent; isNew: boolean; occ?: LocalDateTime }
-  | { kind: 'reminder'; r: Reminder; isNew: boolean }
+  | { kind: 'reminder'; r: Reminder; isNew: boolean; occ?: LocalDateTime }
   | { kind: 'countdown'; c: Countdown; isNew: boolean }
   | { kind: 'settings'; tab?: SettingsTab }
   | { kind: 'search' }
@@ -169,7 +169,7 @@ export function App() {
 
   // A repeating event opens on the day that was clicked.
   const openEvent = useCallback((o: EventOccurrence) => setModal({ kind: 'event', ev: o.event, isNew: false, occ: toLocalDateTime(o.start) }), []);
-  const openReminder = useCallback((r: ReminderOccurrence) => setModal({ kind: 'reminder', r: r.reminder, isNew: false }), []);
+  const openReminder = useCallback((r: ReminderOccurrence) => setModal({ kind: 'reminder', r: r.reminder, isNew: false, occ: toLocalDateTime(r.at) }), []);
   const createEvent = useCallback(
     (date: ISODate, time?: string) => setModal({ kind: 'event', ev: newEvent(date, settingsRef.current, time), isNew: true }),
     [],
@@ -410,7 +410,9 @@ export function App() {
       {modal?.kind === 'event' && (
         <EventEditor key={`${modal.ev.id}@${modal.occ ?? ''}`} initial={modal.ev} occStart={modal.occ} isNew={modal.isNew} onClose={() => setModal(null)} />
       )}
-      {modal?.kind === 'reminder' && <ReminderEditor key={modal.r.id} initial={modal.r} isNew={modal.isNew} onClose={() => setModal(null)} />}
+      {modal?.kind === 'reminder' && (
+        <ReminderEditor key={`${modal.r.id}@${modal.occ ?? ''}`} initial={modal.r} occAt={modal.occ} isNew={modal.isNew} onClose={() => setModal(null)} />
+      )}
       {modal?.kind === 'countdown' && <CountdownEditor key={modal.c.id} initial={modal.c} isNew={modal.isNew} onClose={() => setModal(null)} />}
       {stickerPick && (
         <StickerPicker
@@ -452,8 +454,9 @@ export function App() {
           onOpenReminderId={(id) => {
             const r = findReminder(id);
             if (r) {
-              showDay(r.at.slice(0, 10));
-              setModal({ kind: 'reminder', r, isNew: false });
+              const occ = firstReminderOccurrence(r);
+              showDay(occ.slice(0, 10));
+              setModal({ kind: 'reminder', r, isNew: false, occ });
             }
           }}
         />

@@ -2,7 +2,22 @@ import { useState, type ReactNode } from 'react';
 import { formatAllDayRemind, formatRemindBefore, type StringKey } from '../i18n/strings';
 import { addMonths, dateOf, parseISODate, parseLocal, timeOf, toISODate, toLocalDateTime } from '../shared/dates';
 import { uuid } from '../shared/db';
-import { applyToAll, atOccurrence, detachDay, eventChanged, seriesChanged, skipDay, stopRepeat } from '../shared/eventEdit';
+import {
+  applyToAll,
+  atOccurrence,
+  detachDay,
+  detachReminderDay,
+  eventChanged,
+  reminderAt,
+  reminderChanged,
+  reminderSeriesChanged,
+  reminderToAll,
+  seriesChanged,
+  skipDay,
+  skipReminderDay,
+  stopReminderRepeat,
+  stopRepeat,
+} from '../shared/eventEdit';
 import type { CalendarEvent, Countdown, ISODate, LocalDateTime, Repeat, Reminder } from '../shared/types';
 import { Button, Field, Icon, IconButton, Modal, Segmented, Toggle } from './common';
 import { EVENT_COLORS } from './drafts';
@@ -239,17 +254,52 @@ export function RemindersPicker({ value, onChange, allDay = false }: { value: nu
 // ------------------------------------------------------------------ event
 
 /** "Repeat until" starts a little ahead, by how often it repeats (any day can be picked). */
-function defaultUntil(e: CalendarEvent): ISODate {
-  const months = e.repeat === 'daily' || e.repeat === 'weekly' ? 3 : e.repeat === 'monthly' ? 12 : 60;
-  return toISODate(addMonths(parseISODate(dateOf(e.start)), months));
+function defaultUntil(repeat: Repeat, start: LocalDateTime): ISODate {
+  const months = repeat === 'daily' || repeat === 'weekly' ? 3 : repeat === 'monthly' ? 12 : 60;
+  return toISODate(addMonths(parseISODate(dateOf(start)), months));
 }
 
-/** A repeating event was changed / deleted: only the day that was opened, or every day? */
-function RepeatAsk({ kind, onPick, onCancel }: { kind: 'save' | 'delete'; onPick: (scope: 'one' | 'all') => void; onCancel: () => void }) {
+/** "Until": [No end | A date] + the date (events and reminders, owner Dec 2026). */
+function UntilField({ repeat, start, until, firstDay, onChange }: { repeat: Repeat; start: LocalDateTime; until?: ISODate; firstDay: ISODate; onChange: (until: ISODate | undefined) => void }) {
+  const { t } = useBloom();
+  return (
+    <Field label={t('repeatUntilLabel')}>
+      <div className="repeat-until">
+        <Segmented
+          label={t('repeatUntilLabel')}
+          value={until ? 'date' : 'none'}
+          options={[
+            { value: 'none', label: t('untilNoEnd') },
+            { value: 'date', label: t('untilPickDate') },
+          ]}
+          onChange={(v) => onChange(v === 'date' ? until ?? defaultUntil(repeat, start) : undefined)}
+        />
+        {until && (
+          <input
+            type="date"
+            value={until}
+            min={firstDay}
+            aria-label={t('repeatUntilLabel')}
+            onChange={(e) => e.target.value && onChange(e.target.value < firstDay ? firstDay : e.target.value)}
+          />
+        )}
+      </div>
+    </Field>
+  );
+}
+
+/** Sets or removes "repeat until" (never leaves an empty key behind, so sync stays clean). */
+function withUntil<T extends { repeatUntil?: ISODate }>(x: T, until: ISODate | undefined): T {
+  const { repeatUntil: _u, ...rest } = x;
+  return (until ? { ...rest, repeatUntil: until } : rest) as T;
+}
+
+/** A repeating event / reminder was changed or deleted: only the day that was opened, or every day? */
+function RepeatAsk({ kind, what = 'event', onPick, onCancel }: { kind: 'save' | 'delete'; what?: 'event' | 'reminder'; onPick: (scope: 'one' | 'all') => void; onCancel: () => void }) {
   const { t } = useBloom();
   return (
     <Modal
-      title={t('repeatAskTitle')}
+      title={t(what === 'reminder' ? 'repeatAskTitleRem' : 'repeatAskTitle')}
       onClose={onCancel}
       width={420}
       className="repeat-ask"
@@ -439,40 +489,14 @@ export function EventEditor({ initial, occStart, isNew, onClose }: { initial: Ca
 
         <MoreOptions open={ev.repeat !== 'none' || !!ev.notes}>
           <Field label={t('repeat')}>
-            <RepeatSelect
-              value={ev.repeat}
-              onChange={(repeat) =>
-                setEv(({ repeatUntil: _u, ...e }) => ({ ...e, repeat, ...(repeat !== 'none' && _u ? { repeatUntil: _u } : {}) }))
-              }
-            />
+            <RepeatSelect value={ev.repeat} onChange={(repeat) => setEv((e) => withUntil({ ...e, repeat }, repeat === 'none' ? undefined : e.repeatUntil))} />
             {ev.repeat !== 'none' && <RepeatEvery repeat={ev.repeat} value={ev.repeatEvery ?? 1} onChange={(repeatEvery) => set({ repeatEvery })} />}
             {ev.repeat === 'hebrewYearly' && (
               <span className="muted small">{t('hebrewRepeatHint', { d: hebrewDateLabel(parseLocal(ev.start), 'he') })}</span>
             )}
           </Field>
           {ev.repeat !== 'none' && (
-            <Field label={t('repeatUntilLabel')}>
-              <div className="repeat-until">
-                <Segmented
-                  label={t('repeatUntilLabel')}
-                  value={ev.repeatUntil ? 'date' : 'none'}
-                  options={[
-                    { value: 'none', label: t('untilNoEnd') },
-                    { value: 'date', label: t('untilPickDate') },
-                  ]}
-                  onChange={(v) => setEv(({ repeatUntil: _u, ...e }) => (v === 'date' ? { ...e, repeatUntil: _u ?? defaultUntil(e as CalendarEvent) } : e))}
-                />
-                {ev.repeatUntil && (
-                  <input
-                    type="date"
-                    value={ev.repeatUntil}
-                    min={firstDay}
-                    aria-label={t('repeatUntilLabel')}
-                    onChange={(e) => e.target.value && set({ repeatUntil: e.target.value < firstDay ? firstDay : e.target.value })}
-                  />
-                )}
-              </div>
-            </Field>
+            <UntilField repeat={ev.repeat} start={ev.start} until={ev.repeatUntil} firstDay={firstDay} onChange={(u) => setEv((e) => withUntil(e, u))} />
           )}
           <Field label={t('notes')}>
             <textarea dir="auto" className="notebook" rows={4} value={ev.notes} placeholder={t('notesPlaceholder')} onChange={(e) => set({ notes: e.target.value })} />
@@ -486,14 +510,59 @@ export function EventEditor({ initial, occStart, isNew, onClose }: { initial: Ca
 
 // ------------------------------------------------------------------ reminder
 
-export function ReminderEditor({ initial, isNew, onClose }: { initial: Reminder; isNew: boolean; onClose: () => void }) {
-  const { t, save, del } = useBloom();
-  const [r, setR] = useState(initial);
+/**
+ * The reminder window. Works like the event window (owner, Dec 2026): a
+ * repeating reminder opens on the day that was clicked (`occAt`); saving or
+ * deleting a change asks "Only this day / All days"; repeat-rule changes
+ * apply to every day; "Does not repeat" keeps the days before.
+ */
+export function ReminderEditor({ initial, occAt, isNew, onClose }: { initial: Reminder; occAt?: LocalDateTime; isNew: boolean; onClose: () => void }) {
+  const { t, save, del, toast, locale } = useBloom();
+  const repeats = !isNew && initial.repeat !== 'none';
+  const occ = repeats ? occAt ?? initial.at : initial.at;
+  const [shown] = useState(() => (repeats ? reminderAt(initial, occ) : initial));
+  const [r, setR] = useState(shown);
+  const [ask, setAsk] = useState<null | 'save' | 'delete'>(null);
   const set = (patch: Partial<Reminder>) => setR((x) => ({ ...x, ...patch }));
+  const edited = (): Reminder => ({ ...r, title: r.title.trim() });
+  const label = `${t('deleted')}: ${initial.title || '—'}`;
   const commit = () => {
-    save('reminders', { ...r, title: r.title.trim() });
+    const out = edited();
+    if (!repeats) save('reminders', out);
+    else if (!reminderChanged(shown, out)) {
+      // Nothing changed: nothing to save (the window shows one day of the series).
+    } else if (out.repeat === 'none') for (const x of stopReminderRepeat(initial, occ, out, uuid())) save('reminders', x.id === initial.id ? x : { ...x, createdAt: Date.now() });
+    else if (reminderSeriesChanged(initial, out)) save('reminders', reminderToAll(initial, occ, out));
+    else return setAsk('save');
     onClose();
   };
+  const saveScope = (scope: 'one' | 'all') => {
+    const out = edited();
+    if (scope === 'all') save('reminders', reminderToAll(initial, occ, out));
+    else {
+      const { series, single } = detachReminderDay(initial, occ, out, uuid());
+      save('reminders', series);
+      save('reminders', { ...single, createdAt: Date.now() });
+    }
+    onClose();
+  };
+  const remove = () => {
+    if (repeats) return setAsk('delete');
+    del('reminders', initial, label);
+    onClose();
+  };
+  const deleteScope = (scope: 'one' | 'all') => {
+    if (scope === 'all') del('reminders', initial, label);
+    else {
+      // Only this day: the series skips it (Undo brings the day back).
+      const day = dateOf(occ);
+      save('reminders', skipReminderDay(initial, day));
+      toast(`${label} · ${parseISODate(day).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}`, { label: t('undo'), run: () => save('reminders', initial) });
+    }
+    onClose();
+  };
+  // "Repeat until" can't be before the first day.
+  const firstDay = repeats ? dateOf(initial.at) : dateOf(r.at);
   return (
     <Modal
       title={isNew ? t('newReminder') : t('editReminder')}
@@ -502,14 +571,7 @@ export function ReminderEditor({ initial, isNew, onClose }: { initial: Reminder;
       footer={
         <>
           {!isNew && (
-            <Button
-              variant="danger"
-              icon="trash"
-              onClick={() => {
-                del('reminders', initial, `${t('deleted')}: ${initial.title || '—'}`);
-                onClose();
-              }}
-            >
+            <Button variant="danger" icon="trash" onClick={remove}>
               {t('delete')}
             </Button>
           )}
@@ -523,6 +585,7 @@ export function ReminderEditor({ initial, isNew, onClose }: { initial: Reminder;
         </>
       }
     >
+      {ask && <RepeatAsk kind={ask} what="reminder" onCancel={() => setAsk(null)} onPick={(scope) => (ask === 'save' ? saveScope(scope) : deleteScope(scope))} />}
       <form
         className="form"
         onSubmit={(e) => {
@@ -549,17 +612,18 @@ export function ReminderEditor({ initial, isNew, onClose }: { initial: Reminder;
         </div>
         <ShareToggle value={r.visibility} onChange={(visibility) => set({ visibility })} />
         <MoreOptions open={r.repeat !== 'none' || !!r.note}>
-        <div className="grid-2">
           <Field label={t('repeat')}>
-            <RepeatSelect value={r.repeat} onChange={(repeat) => set({ repeat })} />
+            <RepeatSelect value={r.repeat} onChange={(repeat) => setR((x) => withUntil({ ...x, repeat }, repeat === 'none' ? undefined : x.repeatUntil))} />
+            {r.repeat !== 'none' && <RepeatEvery repeat={r.repeat} value={r.repeatEvery ?? 1} onChange={(repeatEvery) => set({ repeatEvery })} />}
+            {r.repeat === 'hebrewYearly' && <span className="muted small">{t('hebrewRepeatHint', { d: hebrewDateLabel(parseLocal(r.at), 'he') })}</span>}
           </Field>
+          {r.repeat !== 'none' && <UntilField repeat={r.repeat} start={r.at} until={r.repeatUntil} firstDay={firstDay} onChange={(u) => setR((x) => withUntil(x, u))} />}
           <Field label={t('sound')}>
             <SoundSelect value={r.sound} onChange={(sound) => set({ sound })} />
           </Field>
-        </div>
-        <Field label={t('notes')}>
-          <textarea dir="auto" className="notebook" rows={3} value={r.note} placeholder={t('notesPlaceholder')} onChange={(e) => set({ note: e.target.value })} />
-        </Field>
+          <Field label={t('notes')}>
+            <textarea dir="auto" className="notebook" rows={3} value={r.note} placeholder={t('notesPlaceholder')} onChange={(e) => set({ note: e.target.value })} />
+          </Field>
         </MoreOptions>
         <button type="submit" hidden />
       </form>

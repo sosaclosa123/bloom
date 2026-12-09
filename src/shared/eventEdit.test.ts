@@ -1,8 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { newMeta } from './db';
-import { applyToAll, atOccurrence, detachDay, eventChanged, firstOccurrence, seriesChanged, skipDay, stopRepeat } from './eventEdit';
-import { expandEvents } from './recurrence';
-import type { CalendarEvent } from './types';
+import { alertsDueBetween } from './alerts';
+import {
+  applyToAll,
+  atOccurrence,
+  detachDay,
+  detachReminderDay,
+  eventChanged,
+  firstOccurrence,
+  firstReminderOccurrence,
+  reminderAt,
+  reminderChanged,
+  reminderSeriesChanged,
+  reminderToAll,
+  seriesChanged,
+  skipDay,
+  skipReminderDay,
+  stopReminderRepeat,
+  stopRepeat,
+} from './eventEdit';
+import { expandEvents, reminderOccurrencesBetween } from './recurrence';
+import type { CalendarEvent, Reminder } from './types';
 
 const yoga = (p: Partial<CalendarEvent> = {}): CalendarEvent => ({
   ...newMeta(),
@@ -123,5 +141,73 @@ describe('first real day', () => {
   it('skips a first day that was taken out', () => {
     expect(firstOccurrence(yoga())).toBe('2026-11-02T18:00');
     expect(firstOccurrence(skipDay(yoga(), '2026-11-02'))).toBe('2026-11-09T18:00');
+  });
+});
+
+// ------------------------------------------------------------------ reminders (owner, Dec 2026: same tools as events)
+const pills = (p: Partial<Reminder> = {}): Reminder => ({
+  ...newMeta(),
+  title: 'Pills',
+  at: '2026-11-02T08:30',
+  repeat: 'weekly',
+  sound: 'builtin:chime',
+  note: '',
+  ...p,
+});
+const ring = (rs: Reminder[]) =>
+  rs
+    .flatMap((r) => reminderOccurrencesBetween(r, new Date(2026, 10, 1), new Date(2026, 11, 1)).map((d) => ({ d, r })))
+    .sort((a, b) => a.d.getTime() - b.d.getTime())
+    .map(({ d, r }) => `${d.getDate()}/${d.getMonth() + 1} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} ${r.title}`);
+
+describe('repeating reminders', () => {
+  it('every 2 weeks, until a day (that day still counts), days taken out', () => {
+    expect(ring([pills({ repeatEvery: 2 })])).toEqual(['2/11 8:30 Pills', '16/11 8:30 Pills', '30/11 8:30 Pills']);
+    expect(ring([pills({ repeatUntil: '2026-11-16' })])).toEqual(['2/11 8:30 Pills', '9/11 8:30 Pills', '16/11 8:30 Pills']);
+    expect(ring([skipReminderDay(pills(), '2026-11-09')])).toEqual(['2/11 8:30 Pills', '16/11 8:30 Pills', '23/11 8:30 Pills', '30/11 8:30 Pills']);
+  });
+  it('only this day: save moves just that day, the rest stays', () => {
+    const s = pills();
+    const edited = { ...reminderAt(s, '2026-11-16T08:30'), at: '2026-11-16T10:00', title: 'Pills (late)' };
+    const { series, single } = detachReminderDay(s, '2026-11-16T08:30', edited, 'new');
+    expect(single).toMatchObject({ id: 'new', repeat: 'none', at: '2026-11-16T10:00' });
+    expect('skipDates' in single).toBe(false);
+    expect(ring([series, single])).toEqual(['2/11 8:30 Pills', '9/11 8:30 Pills', '16/11 10:00 Pills (late)', '23/11 8:30 Pills', '30/11 8:30 Pills']);
+  });
+  it('all days: a new time / day from any day moves every day; days taken out move too', () => {
+    const s = skipReminderDay(pills(), '2026-11-23');
+    const out = reminderToAll(s, '2026-11-16T08:30', { ...reminderAt(s, '2026-11-16T08:30'), at: '2026-11-17T09:00' });
+    expect(out).toMatchObject({ id: s.id, at: '2026-11-03T09:00', skipDates: ['2026-11-24'] });
+    expect(ring([out])).toEqual(['3/11 9:00 Pills', '10/11 9:00 Pills', '17/11 9:00 Pills']);
+  });
+  it('asks only for real changes; repeat rules apply to all days', () => {
+    const s = pills();
+    const shown = reminderAt(s, '2026-11-16T08:30');
+    expect(reminderChanged(shown, { ...shown })).toBe(false);
+    expect(reminderChanged(shown, { ...shown, repeatEvery: 1 })).toBe(false);
+    expect(reminderChanged(shown, { ...shown, note: 'with food' })).toBe(true);
+    expect(reminderSeriesChanged(s, { ...shown, note: 'with food' })).toBe(false);
+    expect(reminderSeriesChanged(s, { ...shown, repeatEvery: 3 })).toBe(true);
+    expect(reminderSeriesChanged(s, { ...shown, repeatUntil: '2026-12-31' })).toBe(true);
+  });
+  it('"Does not repeat" on a later day: the days before stay, that day becomes one-time', () => {
+    const s = pills();
+    const out = stopReminderRepeat(s, '2026-11-16T08:30', { ...reminderAt(s, '2026-11-16T08:30'), repeat: 'none' }, 'one');
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ id: s.id, repeat: 'weekly', repeatUntil: '2026-11-15' });
+    expect(out[1]).toMatchObject({ id: 'one', repeat: 'none', at: '2026-11-16T08:30' });
+    expect(ring(out)).toEqual(['2/11 8:30 Pills', '9/11 8:30 Pills', '16/11 8:30 Pills']);
+    // On the first day it simply stops repeating (no copy).
+    const first = stopReminderRepeat(s, s.at, { ...s, repeat: 'none' }, 'x');
+    expect(first).toEqual([expect.objectContaining({ id: s.id, repeat: 'none' })]);
+  });
+  it('first real day skips a first day that was taken out', () => {
+    expect(firstReminderOccurrence(skipReminderDay(pills(), '2026-11-02'))).toBe('2026-11-09T08:30');
+    expect(firstReminderOccurrence(pills())).toBe('2026-11-02T08:30');
+  });
+  it('rings only on real days (skip / until / every N)', () => {
+    const reminders = [pills({ repeatEvery: 2, repeatUntil: '2026-11-20', skipDates: ['2026-11-02'] })];
+    const due = alertsDueBetween({ events: [], reminders }, new Date(2026, 10, 1).getTime(), new Date(2026, 11, 31).getTime());
+    expect(due.map((a) => a.when)).toEqual(['2026-11-16T08:30']);
   });
 });

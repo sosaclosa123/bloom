@@ -68,6 +68,7 @@ up to date when something important changes.
 - Emojis -> sticker art everywhere (countdowns, wallet).
 - Scheduled: rejected boxed "pill window" sections and table layouts; wants
   the current row look; no separate Shared section (people icon is enough).
+  Repeating bell reminders stay off Scheduled (asked Dec 2026: "keep as is").
 - Palettes: no purple palettes; chose palette 3 (Earth & clay). Dark mode:
   rejected heavy gaps; chose thin darker lines (option A, shade of the day).
 - Wallet: removed accounts/budgets/transactions; layout C; cancel button
@@ -123,4 +124,5 @@ window-buttons fix, privacy fix for day info, Health tab + IBD, automatic
 backups (v0.2.47 at the time of writing), Android app (Capacitor, Nov 2026).
 Dec 2026 audit round: bugs (phase 1), true texts (phase 2), calendar
 (phase 3: repeat until, only this day / all days, all-day reminders at a
-time, "When it starts", "Not done yet" to-dos, past countdowns).
+time, "When it starts", "Not done yet" to-dos, past countdowns; then bell
+reminders got the same tools: every N, until, only this day / all days).
