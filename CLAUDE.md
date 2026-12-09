@@ -519,11 +519,13 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         (+ its test), `checkinFilled`, 125 unused texts (EN + HE; incl.
         old pill names, journal, quick add, old tiles) after checking every
         dynamic key (`t(\`prefix_${x}\`)` and prefixes passed as values).
-        QA passed: unit tests (258), `qa/run.sh phase4.cjs backup-web.cjs`,
-        desktop `backup-electron.cjs`. Re-run of the older checks
-        (health-redesign, kitchen, phone-wallet, texts, phone, phone-menus,
-        kitchen-electron, calendar3-electron) was running at this commit:
-        see the next commit / check before the check-in.
+        QA passed (all, Dec 9): unit tests (258), `qa/run.sh phase4.cjs
+        backup-web.cjs health-redesign.cjs kitchen.cjs phone-wallet.cjs
+        texts.cjs phone.cjs phone-menus.cjs`, desktop `backup-electron.cjs`,
+        `kitchen-electron.cjs`, `calendar3-electron.cjs`. Not testable here:
+        the phone's own backup writing (unit-tested with a fake file system;
+        check on the real phone; a test APK build via workflow_dispatch
+        before release). NEXT: phase 5 (Kitchen recipe window, demo 1).
   - [ ] 5 Kitchen: recipe window (demo 1): Ingredients | Steps tabs, Meals
         −/+ replaces the global batch switch, tick "I have it" + "Add N to
         Shopping", sticker per ingredient, ⓘ per ingredient, ⋯ = Swap for… /
