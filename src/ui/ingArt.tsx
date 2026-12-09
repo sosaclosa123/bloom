@@ -1,6 +1,6 @@
 // Ingredient stickers for the Kitchen (owner approved "demo 1", Dec 2026): a
 // small drawing next to every ingredient, in the same pastel sticker style as
-// stickerDesigns.ts / dishArt.ts (64×64, soft brown outline, shared sticker
+// stickerDesigns.ts / the dish pictures (64×64, soft brown outline, shared sticker
 // filter). Each ingredient has its own picture; anything new falls back to
 // its group's picture. Drawn for Bloom.
 import type { IngGroup } from '../data/ingredients';

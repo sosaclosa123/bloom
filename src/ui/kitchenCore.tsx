@@ -15,7 +15,6 @@ import { kitchenAmount, type Suggestion, type Taste } from '../shared/kitchen';
 import { markOf } from '../shared/nutrition';
 import type { HealthKitchen, HealthMyRecipe } from '../shared/types';
 import { Icon } from './common';
-import { DISH_ART } from './dishArt';
 import { loadFoodsIL } from './foodsData';
 import { useHealth } from './healthUi';
 import { useBloom } from './store';
@@ -29,13 +28,13 @@ export interface Lib {
   db: FoodsIL;
 }
 let libP: Promise<Lib> | null = null;
+/** Draws a dish (set once the library is loaded; every recipe on screen comes from it). */
+let picOf: ((r: Pick<Recipe, 'id' | 'art' | 'ing'>) => string) | null = null;
 const loadLib = () =>
-  (libP ??= Promise.all([import('../data/recipes'), import('../data/ingredients'), loadFoodsIL()]).then(([r, i, db]) => ({
-    recipes: r.RECIPES,
-    ing: i.INGREDIENT,
-    list: i.INGREDIENTS,
-    db,
-  })));
+  (libP ??= Promise.all([import('../data/recipes'), import('../data/ingredients'), loadFoodsIL(), import('../data/dishPics')]).then(([r, i, db, p]) => {
+    picOf = (x) => p.dishPic(x, i.INGREDIENT);
+    return { recipes: r.RECIPES, ing: i.INGREDIENT, list: i.INGREDIENTS, db };
+  }));
 /** Recipes + ingredients + the MoH food list (loaded once, when first needed; `on` = false waits). */
 export function useLib(on = true) {
   const [lib, setLib] = useState<Lib | null>(null);
@@ -154,13 +153,88 @@ export function useNames() {
   };
 }
 
-export function DishArt({ kind, size }: { kind: string; size: number }) {
-  const svg = DISH_ART[kind] ?? DISH_ART.plate;
-  return (
-    <svg viewBox="-4 -4 72 72" width={size} height={size} aria-hidden="true">
-      <g filter="url(#bloom-sticker)" dangerouslySetInnerHTML={{ __html: svg }} />
-    </svg>
-  );
+// The sticker edge + soft shadow: the same filter as #bloom-sticker (Stickers.tsx),
+// inside each picture because a picture is shown as an image.
+const STICKER_EDGE =
+  '<filter id="s" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="grow"/><feFlood flood-color="#fffdf9"/><feComposite in2="grow" operator="in" result="border"/><feGaussianBlur in="grow" stdDeviation="1.6" result="blur"/><feOffset in="blur" dx="0" dy="1.6" result="off"/><feFlood flood-color="#6b4f43" flood-opacity="0.28"/><feComposite in2="off" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="border"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+const picUrls = new Map<string, string>();
+function dishUrl(r: Pick<Recipe, 'id' | 'art' | 'ing'>): string {
+  const own = r.id.startsWith('my:');
+  const hit = own ? undefined : picUrls.get(r.id);
+  if (hit) return hit;
+  const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 132 102"><defs>${STICKER_EDGE}</defs><g filter="url(#s)">${picOf?.(r) ?? ''}</g></svg>`;
+  const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}`;
+  if (!own && picOf) picUrls.set(r.id, url);
+  return url;
+}
+
+// Lists (Recipes tiles, search rows) make a picture only when it comes near the
+// screen: 200 pictures at once took ~1 s more to open on a slow phone.
+const nearRoots = new WeakMap<Element, IntersectionObserver>();
+let nearPage: IntersectionObserver | null = null;
+const onNear = new WeakMap<Element, () => void>();
+function whenNear(el: Element, show: () => void): () => void {
+  const root = el.closest('.modal-body');
+  let io = root ? nearRoots.get(root) : nearPage;
+  if (!io) {
+    io = new IntersectionObserver(
+      (list, obs) => {
+        for (const e of list)
+          if (e.isIntersecting) {
+            obs.unobserve(e.target);
+            onNear.get(e.target)?.();
+          }
+      },
+      { root, rootMargin: '500px 0px' },
+    );
+    if (root) nearRoots.set(root, io);
+    else nearPage = io;
+  }
+  onNear.set(el, show);
+  io.observe(el);
+  // The rest are made a few at a time while the phone is idle (top to bottom),
+  // so scrolling later finds them ready.
+  const job = { show, dead: false };
+  idleJobs.push(job);
+  warmSoon();
+  const obs = io;
+  return () => {
+    job.dead = true;
+    obs.unobserve(el);
+  };
+}
+const idleJobs: { show: () => void; dead: boolean }[] = [];
+let warming = false;
+function warmSoon() {
+  if (warming) return;
+  warming = true;
+  const later = (fn: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 400 }) : setTimeout(fn, 60));
+  const step = () => {
+    let n = 0;
+    while (idleJobs.length && n < 4) {
+      const job = idleJobs.shift()!;
+      if (job.dead) continue;
+      job.show();
+      n++;
+    }
+    if (idleJobs.length) later(step);
+    else warming = false;
+  };
+  later(step);
+}
+
+/** The drawn picture of a dish (owner, Dec 2026: one per recipe, dishPics.ts;
+ *  own recipes get one built from their ingredients). `size` = height; 4:3 + the sticker edge.
+ *  Shown as an image: drawn once, so the 200 tiles of Recipes scroll smoothly on a phone.
+ *  `lazy` (long lists): made when it comes near the screen. */
+export function DishArt({ recipe, size, lazy = false }: { recipe: Pick<Recipe, 'id' | 'art' | 'ing'>; size: number; lazy?: boolean }) {
+  const [near, setNear] = useState(!lazy || typeof IntersectionObserver === 'undefined');
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => (near || !box.current ? undefined : whenNear(box.current, () => setNear(true))), [near]);
+  const url = useMemo(() => (near ? dishUrl(recipe) : ''), [near, recipe]);
+  const w = Math.round((size * 132) / 102);
+  if (!url) return <span ref={box} className="dish-art dish-art-wait" style={{ width: w, height: size }} aria-hidden="true" />;
+  return <img className="dish-art" src={url} width={w} height={size} alt="" aria-hidden="true" draggable={false} />;
 }
 
 

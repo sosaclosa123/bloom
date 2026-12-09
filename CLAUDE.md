@@ -586,7 +586,24 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             CSS: `.kt-ideas` (NOT `.kt-meals`: that is the recipe window's
             meals stepper). QA: kitchen.cjs (cards, Back/Other, reload, chips),
             phone-menus checks only the top window when windows stack.
-        NEXT: 5f a picture per dish (201), 5g QA + docs.
+        [x] 5f a drawn picture PER DISH (owner approved demo D, tiles "B"):
+            `src/data/dishPics.ts` = all 201 recipes, each drawn to look like
+            the real dish (its pan / pot / plate / pita / glass + the main
+            ingredients, e.g. cholent = dark pot + brown eggs), from the kit
+            `src/data/dishKit.ts` (120x90, outline #5b4636, flat fills + light
+            "shine", NO ids / gradients: many share a page; items drawn
+            around 0,0 and placed with `at`). Own recipes: built from their
+            ingredients (`autoPic`). Lazy chunk with the recipes (65 KB).
+            `DishArt` (kitchenCore) = an image (data URL with the sticker edge
+            inside; drawn once, so 200 tiles scroll smoothly); lists pass
+            `lazy` = made when within 500 px, the rest a few at a time while
+            idle (phone with CPU x4: open 0.6 s, scroll 44-58 fps; live SVG
+            was 32-44). Test dishPics.test.ts: every built-in recipe has its
+            own picture + well-formed. Drawing tool: `node qa/dish-sheet.cjs
+            [from] [to] [height]` (PICK=1,2 / DARK=1) -> qa/shots. Phase 7's
+            new recipes each need a picture (the test fails otherwise).
+            Old 14 generic drawings (src/ui/dishArt.ts) removed.
+        NEXT: 5g QA + docs (docs/HISTORY.md), then phase 6.
   - [ ] 6 Products: ⓘ = the product in the recipe + all main Israeli brands
         + Recipes search "Dishes | Products" switch (moved here from 5d)
         (~60 packaged ingredients x 3-5 brands), detailed sticker drawn from

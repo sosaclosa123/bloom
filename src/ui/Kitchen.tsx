@@ -270,7 +270,7 @@ export function KitchenTab() {
               {c.cur ? (
                 <>
                   <button type="button" className="kt-meal-art" tabIndex={-1} aria-hidden="true" onClick={() => openSug(c.cur!)}>
-                    <DishArt kind={c.cur.recipe.art} size={60} />
+                    <DishArt recipe={c.cur.recipe} size={60} />
                   </button>
                   <div className="kt-meal-text">
                     <p className="kt-meal-label">
@@ -390,7 +390,7 @@ function RecipeRow({ lib, r, onOpen, right }: { lib: Lib; r: Recipe; onOpen: () 
   return (
     <div className="kt-row">
       <button type="button" className="kt-row-main" onClick={onOpen}>
-        <DishArt kind={r.art} size={40} />
+        <DishArt recipe={r} size={40} lazy />
         <span>
           <b>{rn(r)}</b>
           <small>
@@ -573,7 +573,7 @@ function RecipeTile({ r, kcal, missing, liked, onOpen }: { r: Recipe; kcal: numb
   return (
     <button type="button" className="kt-tile" onClick={onOpen}>
       <span className="kt-tile-art" aria-hidden="true">
-        <DishArt kind={r.art} size={64} />
+        <DishArt recipe={r} size={80} lazy />
       </span>
       <b className="kt-tile-name">{rn(r)}</b>
       <small>
@@ -629,7 +629,7 @@ function FoundRow({ r, kcal, why, words, onOpen }: { r: Recipe; kcal: number; wh
   for (const x of why.tags) parts.push(<span key={`t${x}`}>{x}</span>);
   return (
     <button type="button" className="kt-found-row" onClick={onOpen}>
-      <DishArt kind={r.art} size={44} />
+      <DishArt recipe={r} size={44} lazy />
       <span className="kt-found-text">
         <b>{why.name ? <Marked text={rn(r)} words={words} /> : rn(r)}</b>
         <small>

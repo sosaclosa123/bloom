@@ -10909,10 +10909,15 @@ button.cl-main:hover,
   border-color: var(--border);
   background: var(--surface-hover);
 }
+/* A dish picture waiting to come near the screen (lists make them lazily). */
+.dish-art-wait {
+  display: inline-block;
+  flex: none;
+}
 .kt-tile-art {
   display: grid;
   place-items: center;
-  height: 72px;
+  height: 82px;
   margin-bottom: 2px;
 }
 .kt-tile-name {
@@ -11214,8 +11219,8 @@ button.cl-main:hover,
   .kt-meal-nav {
     justify-self: end;
   }
-  .kt-meal-art svg {
-    width: 52px;
+  .kt-meal-art .dish-art {
+    width: 67px;
     height: 52px;
   }
 }

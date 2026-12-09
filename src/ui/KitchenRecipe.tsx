@@ -165,7 +165,7 @@ export function RecipeView({ lib, recipe: orig, onClose }: { lib: Lib; recipe: R
   return (
     <Modal title={name} onClose={onClose} width={560} className="kt-view" footer={footer}>
       <div className="kt-view-head">
-        <DishArt kind={orig.art} size={64} />
+        <DishArt recipe={orig} size={64} />
         <p className="kt-meta">
           <span>{t('ktMin', { n: orig.time })}</span>
           <span aria-hidden="true">·</span>
