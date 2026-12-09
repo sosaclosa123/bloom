@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { formatRemindBefore, type StringKey } from '../i18n/strings';
-import { dateOf, parseLocal, timeOf, toLocalDateTime } from '../shared/dates';
-import type { CalendarEvent, Countdown, Repeat, Reminder } from '../shared/types';
-import { Button, Field, Icon, IconButton, Modal, Toggle } from './common';
+import { formatAllDayRemind, formatRemindBefore, type StringKey } from '../i18n/strings';
+import { addMonths, dateOf, parseISODate, parseLocal, timeOf, toISODate, toLocalDateTime } from '../shared/dates';
+import { uuid } from '../shared/db';
+import { applyToAll, atOccurrence, detachDay, eventChanged, seriesChanged, skipDay, stopRepeat } from '../shared/eventEdit';
+import type { CalendarEvent, Countdown, ISODate, LocalDateTime, Repeat, Reminder } from '../shared/types';
+import { Button, Field, Icon, IconButton, Modal, Segmented, Toggle } from './common';
 import { EVENT_COLORS } from './drafts';
 import { COUNTDOWN_STICKERS, countdownSticker, StickerArt } from './Stickers';
 import { STICKERS } from './stickerDesigns';
@@ -133,47 +135,84 @@ export function SoundSelect({ value, onChange }: { value: string; onChange: (id:
 }
 
 const UNITS = [
+  { key: 'remindAtStart', mins: 0 },
   { key: 'unitMinutes', mins: 1 },
   { key: 'unitHours', mins: 60 },
   { key: 'unitDays', mins: 1440 },
   { key: 'unitWeeks', mins: 10080 },
   { key: 'unitMonths', mins: 43200 },
 ] as const;
+/** All-day events: a day (on the day / N days / N weeks before) + a clock time. */
+const DAY_UNITS = [
+  { key: 'remindOnTheDay', days: 0 },
+  { key: 'remindDaysBefore', days: 1 },
+  { key: 'remindWeeksBefore', days: 7 },
+] as const;
 const MAX_NOTIFY = 20;
 
-/** "Notify me": one small row — [number 1–60] [unit ▾] [+] — and a chip per notification. */
-export function RemindersPicker({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
+/**
+ * "Notify me": one small row — [number 1–60] [unit ▾] [+] — and a chip per notification.
+ * All-day events: [number] [On the day | days before | weeks before] at [09:00] [+].
+ */
+export function RemindersPicker({ value, onChange, allDay = false }: { value: number[]; onChange: (v: number[]) => void; allDay?: boolean }) {
   const { t, settings } = useBloom();
-  const [amount, setAmount] = useState(15);
+  const [amount, setAmount] = useState(allDay ? 1 : 15);
   const [unit, setUnit] = useState<number>(1);
-  const mins = amount * unit;
+  const [dayUnit, setDayUnit] = useState<number>(0);
+  const [at, setAt] = useState('09:00');
+  const atMin = Number(at.slice(0, 2)) * 60 + Number(at.slice(3, 5));
+  const mins = allDay ? amount * dayUnit * 1440 - atMin : amount * unit;
+  const showAmount = allDay ? dayUnit !== 0 : unit !== 0;
   const full = value.length >= MAX_NOTIFY;
   const add = () => !full && !value.includes(mins) && onChange([...value, mins].sort((a, b) => a - b));
+  const label = (m: number) => (allDay ? formatAllDayRemind(settings.language, m) : formatRemindBefore(settings.language, m));
   return (
     <div className="notify">
       <div className="notify-add">
-        <input
-          type="number"
-          min={1}
-          max={60}
-          inputMode="numeric"
-          value={amount}
-          aria-label={t('amount')}
-          onChange={(e) => setAmount(Math.min(60, Math.max(1, Math.round(Number(e.target.value) || 1))))}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              add();
-            }
-          }}
-        />
-        <select value={unit} aria-label={t('unit')} onChange={(e) => setUnit(Number(e.target.value))}>
-          {UNITS.map((u) => (
-            <option key={u.mins} value={u.mins}>
-              {t(u.key)}
-            </option>
-          ))}
-        </select>
+        {showAmount && (
+          <input
+            type="number"
+            min={1}
+            max={60}
+            inputMode="numeric"
+            value={amount}
+            aria-label={t('amount')}
+            onChange={(e) => setAmount(Math.min(60, Math.max(1, Math.round(Number(e.target.value) || 1))))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                add();
+              }
+            }}
+          />
+        )}
+        {allDay ? (
+          <>
+            <select value={dayUnit} aria-label={t('unit')} onChange={(e) => setDayUnit(Number(e.target.value))}>
+              {DAY_UNITS.map((u) => (
+                <option key={u.days} value={u.days}>
+                  {t(u.key)}
+                </option>
+              ))}
+            </select>
+            <span className="notify-at-word">{t('remindAtTime')}</span>
+            <input
+              type="time"
+              className="notify-at"
+              value={at}
+              aria-label={t('remindAtTimeLabel')}
+              onChange={(e) => /^\d\d:\d\d/.test(e.target.value) && setAt(e.target.value.slice(0, 5))}
+            />
+          </>
+        ) : (
+          <select value={unit} aria-label={t('unit')} onChange={(e) => setUnit(Number(e.target.value))}>
+            {UNITS.map((u) => (
+              <option key={u.mins} value={u.mins}>
+                {t(u.key)}
+              </option>
+            ))}
+          </select>
+        )}
         <button type="button" className="notify-plus" aria-label={t('addAnother')} title={t('addAnother')} disabled={full || value.includes(mins)} onClick={add}>
           <Icon name="plus" size={16} />
         </button>
@@ -185,7 +224,7 @@ export function RemindersPicker({ value, onChange }: { value: number[]; onChange
             .map((m) => (
               <span key={m} className="chip">
                 <Icon name="bell" size={12} />
-                {formatRemindBefore(settings.language, m)}
+                {label(m)}
                 <button type="button" aria-label={t('delete')} onClick={() => onChange(value.filter((x) => x !== m))}>
                   <Icon name="close" size={11} />
                 </button>
@@ -199,9 +238,51 @@ export function RemindersPicker({ value, onChange }: { value: number[]; onChange
 
 // ------------------------------------------------------------------ event
 
-export function EventEditor({ initial, isNew, onClose }: { initial: CalendarEvent; isNew: boolean; onClose: () => void }) {
-  const { t, save, del, settings } = useBloom();
-  const [ev, setEv] = useState(initial);
+/** "Repeat until" starts a little ahead, by how often it repeats (any day can be picked). */
+function defaultUntil(e: CalendarEvent): ISODate {
+  const months = e.repeat === 'daily' || e.repeat === 'weekly' ? 3 : e.repeat === 'monthly' ? 12 : 60;
+  return toISODate(addMonths(parseISODate(dateOf(e.start)), months));
+}
+
+/** A repeating event was changed / deleted: only the day that was opened, or every day? */
+function RepeatAsk({ kind, onPick, onCancel }: { kind: 'save' | 'delete'; onPick: (scope: 'one' | 'all') => void; onCancel: () => void }) {
+  const { t } = useBloom();
+  return (
+    <Modal
+      title={t('repeatAskTitle')}
+      onClose={onCancel}
+      width={420}
+      className="repeat-ask"
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => onPick('one')}>
+            {t('onlyThisDay')}
+          </Button>
+          <span className="spacer" />
+          <Button variant={kind === 'delete' ? 'danger' : 'primary'} onClick={() => onPick('all')}>
+            {t('allDays')}
+          </Button>
+        </>
+      }
+    >
+      <p className="muted">{t(kind === 'save' ? 'repeatAskSave' : 'repeatAskDelete')}</p>
+    </Modal>
+  );
+}
+
+/**
+ * The event window. A repeating event opens on the day that was clicked
+ * (`occStart`); saving or deleting a change then asks "Only this day / All
+ * days" (owner, Dec 2026). Changes to the repeat rule itself always apply to
+ * the whole event, and "Does not repeat" keeps the days before (see eventEdit.ts).
+ */
+export function EventEditor({ initial, occStart, isNew, onClose }: { initial: CalendarEvent; occStart?: LocalDateTime; isNew: boolean; onClose: () => void }) {
+  const { t, save, del, settings, toast, locale } = useBloom();
+  const repeats = !isNew && initial.repeat !== 'none';
+  const occ = repeats ? occStart ?? initial.start : initial.start;
+  const [shown] = useState(() => (repeats ? atOccurrence(initial, occ) : initial));
+  const [ev, setEv] = useState(shown);
+  const [ask, setAsk] = useState<null | 'save' | 'delete'>(null);
   const set = (patch: Partial<CalendarEvent>) => setEv((e) => ({ ...e, ...patch }));
 
   const startD = dateOf(ev.start);
@@ -220,10 +301,47 @@ export function EventEditor({ initial, isNew, onClose }: { initial: CalendarEven
     set({ end });
   };
 
+  const edited = (): CalendarEvent => ({ ...ev, title: ev.title.trim() });
   const commit = () => {
-    save('events', { ...ev, title: ev.title.trim() });
+    const out = edited();
+    if (!repeats) save('events', out);
+    else if (!eventChanged(shown, out)) {
+      // Nothing changed: nothing to save (the window shows one day of the series).
+    } else if (out.repeat === 'none') for (const e of stopRepeat(initial, occ, out, uuid())) save('events', e.id === initial.id ? e : { ...e, createdAt: Date.now() });
+    else if (seriesChanged(initial, out)) save('events', applyToAll(initial, occ, out));
+    else return setAsk('save');
     onClose();
   };
+  const saveScope = (scope: 'one' | 'all') => {
+    const out = edited();
+    if (scope === 'all') save('events', applyToAll(initial, occ, out));
+    else {
+      const { series, single } = detachDay(initial, occ, out, uuid());
+      save('events', series);
+      save('events', { ...single, createdAt: Date.now() });
+    }
+    onClose();
+  };
+  const remove = () => {
+    if (repeats) return setAsk('delete');
+    del('events', initial, `${t('deleted')}: ${initial.title || '—'}`);
+    onClose();
+  };
+  const deleteScope = (scope: 'one' | 'all') => {
+    if (scope === 'all') del('events', initial, `${t('deleted')}: ${initial.title || '—'}`);
+    else {
+      // Only this day: the series skips it (Undo brings the day back).
+      const day = dateOf(occ);
+      save('events', skipDay(initial, day));
+      toast(`${t('deleted')}: ${initial.title || '—'} · ${parseISODate(day).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}`, {
+        label: t('undo'),
+        run: () => save('events', initial),
+      });
+    }
+    onClose();
+  };
+  // "Repeat until" can't be before the event's first day.
+  const firstDay = repeats ? dateOf(initial.start) : startD;
 
   return (
     <Modal
@@ -233,14 +351,7 @@ export function EventEditor({ initial, isNew, onClose }: { initial: CalendarEven
       footer={
         <>
           {!isNew && (
-            <Button
-              variant="danger"
-              icon="trash"
-              onClick={() => {
-                del('events', initial, `${t('deleted')}: ${initial.title || '—'}`);
-                onClose();
-              }}
-            >
+            <Button variant="danger" icon="trash" onClick={remove}>
               {t('delete')}
             </Button>
           )}
@@ -254,6 +365,7 @@ export function EventEditor({ initial, isNew, onClose }: { initial: CalendarEven
         </>
       }
     >
+      {ask && <RepeatAsk kind={ask} onCancel={() => setAsk(null)} onPick={(scope) => (ask === 'save' ? saveScope(scope) : deleteScope(scope))} />}
       <form
         className="form"
         onSubmit={(e) => {
@@ -315,7 +427,7 @@ export function EventEditor({ initial, isNew, onClose }: { initial: CalendarEven
         </div>
 
         <Field label={t('remindMe')}>
-          <RemindersPicker value={ev.remindBefore} onChange={(remindBefore) => set({ remindBefore })} />
+          <RemindersPicker key={ev.allDay ? 'day' : 'time'} allDay={ev.allDay} value={ev.remindBefore} onChange={(remindBefore) => set({ remindBefore })} />
         </Field>
         {ev.remindBefore.length > 0 && (
           <MoreOptions open={false} label={t('notificationSound')}>
@@ -327,12 +439,41 @@ export function EventEditor({ initial, isNew, onClose }: { initial: CalendarEven
 
         <MoreOptions open={ev.repeat !== 'none' || !!ev.notes}>
           <Field label={t('repeat')}>
-            <RepeatSelect value={ev.repeat} onChange={(repeat) => set({ repeat })} />
+            <RepeatSelect
+              value={ev.repeat}
+              onChange={(repeat) =>
+                setEv(({ repeatUntil: _u, ...e }) => ({ ...e, repeat, ...(repeat !== 'none' && _u ? { repeatUntil: _u } : {}) }))
+              }
+            />
             {ev.repeat !== 'none' && <RepeatEvery repeat={ev.repeat} value={ev.repeatEvery ?? 1} onChange={(repeatEvery) => set({ repeatEvery })} />}
             {ev.repeat === 'hebrewYearly' && (
               <span className="muted small">{t('hebrewRepeatHint', { d: hebrewDateLabel(parseLocal(ev.start), 'he') })}</span>
             )}
           </Field>
+          {ev.repeat !== 'none' && (
+            <Field label={t('repeatUntilLabel')}>
+              <div className="repeat-until">
+                <Segmented
+                  label={t('repeatUntilLabel')}
+                  value={ev.repeatUntil ? 'date' : 'none'}
+                  options={[
+                    { value: 'none', label: t('untilNoEnd') },
+                    { value: 'date', label: t('untilPickDate') },
+                  ]}
+                  onChange={(v) => setEv(({ repeatUntil: _u, ...e }) => (v === 'date' ? { ...e, repeatUntil: _u ?? defaultUntil(e as CalendarEvent) } : e))}
+                />
+                {ev.repeatUntil && (
+                  <input
+                    type="date"
+                    value={ev.repeatUntil}
+                    min={firstDay}
+                    aria-label={t('repeatUntilLabel')}
+                    onChange={(e) => e.target.value && set({ repeatUntil: e.target.value < firstDay ? firstDay : e.target.value })}
+                  />
+                )}
+              </div>
+            </Field>
+          )}
           <Field label={t('notes')}>
             <textarea dir="auto" className="notebook" rows={4} value={ev.notes} placeholder={t('notesPlaceholder')} onChange={(e) => set({ notes: e.target.value })} />
           </Field>

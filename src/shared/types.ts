@@ -46,7 +46,11 @@ export interface CalendarEvent extends SyncMeta {
   skipDates?: ISODate[];
   /** Stickers that repeat on every occurrence of this event (from the day they were added). */
   stickers?: PlacedSticker[];
-  /** Minutes before start to remind. 0 = at start time. */
+  /**
+   * Minutes before start to remind. 0 = at start time. All-day events count
+   * from the day's 00:00 and are shown as a day + a time (-540 = on the day,
+   * 09:00; 900 = 1 day before, 09:00).
+   */
   remindBefore: number[];
   sound: string; // sound id (built-in or custom)
 }
@@ -648,6 +652,8 @@ export interface FiredAlert {
   /** When the alert was due to fire. */
   dueAt: number;
   minutesBefore: number;
+  /** An all-day event: `when` is its day (no clock time to show). */
+  allDay?: boolean;
   sound: string;
   missedWhileGaming?: boolean;
   /** Earlier alerts of the same series still unanswered when this one came (shown as "Missed N"). */

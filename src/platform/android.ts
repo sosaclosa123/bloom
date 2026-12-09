@@ -7,7 +7,8 @@ import { App } from '@capacitor/app';
 import { registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
-import { formatDuration, translate, type StringKey } from '../i18n/strings';
+import { formatDuration, formatInDays, localeFor, translate, type StringKey } from '../i18n/strings';
+import { dayDiff, parseLocal } from '../shared/dates';
 import { alertsDueBetween, seriesOf } from '../shared/alerts';
 import { autoBackupDue, autoBackupName, backupsToDelete, type AutoBackupState } from '../shared/backup';
 import type { FiredAlert, Language, Snapshot } from '../shared/types';
@@ -148,6 +149,12 @@ export function alertTitle(a: FiredAlert, t: (k: StringKey) => string): string {
 function alertBody(a: FiredAlert, lang: Language): string {
   const t = (k: StringKey, v?: Record<string, string | number>) => translate(lang, k, v);
   const time = a.when.length > 10 ? a.when.slice(11, 16) : '';
+  if (a.allDay) {
+    // No clock time: "Today", "Tomorrow", "In 5 days · Thu 24 Dec" (counted from when it shows).
+    const day = parseLocal(a.when);
+    const n = dayDiff(new Date(a.dueAt), day);
+    return n >= 2 ? `${formatInDays(lang, n)} · ${day.toLocaleDateString(localeFor(lang), { weekday: 'short', day: 'numeric', month: 'short' })}` : formatInDays(lang, n);
+  }
   if (a.kind !== 'event' && a.kind !== 'reminder') return time;
   return [a.minutesBefore > 0 ? t('startsIn', { t: formatDuration(lang, a.minutesBefore) }) : '', time].filter(Boolean).join(' · ');
 }

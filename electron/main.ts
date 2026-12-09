@@ -19,6 +19,7 @@ import { basename, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { COLLECTIONS, merge, newMeta, normalizeSnapshot, remove, updateSettings, upsert, uuid } from '../src/shared/db';
 import { seriesOf, stackAlerts } from '../src/shared/alerts';
+import { dayDiff, parseLocal } from '../src/shared/dates';
 import type { CollectionName, Collections, FiredAlert, HealthCheckin, HealthMedTaken, PhotoRef, RecordOf, Settings, Snapshot, SoundMeta } from '../src/shared/types';
 import { gameDetectionStatus, isGaming, setOwnWindowCheck } from './gameMode';
 import { AutoBackup } from './autoBackup';
@@ -298,12 +299,20 @@ function showToasts(alerts: FiredAlert[]) {
   for (const a of list) {
     const time = a.when.slice(11, 16);
     const missed = a.missed ? (he ? ` · פוספסו ${a.missed}` : ` · Missed ${a.missed}`) : '';
+    // All-day events have no clock time: "Today", "Tomorrow", "In 5 days · Thu 24 Dec"
+    // (same words as formatInDays in strings.ts; kept here so the main process stays small).
+    const inDays = dayDiff(new Date(), parseLocal(a.when));
+    const dayWord =
+      inDays <= 0 ? (he ? 'היום' : 'Today') : inDays === 1 ? (he ? 'מחר' : 'Tomorrow') : he ? (inDays === 2 ? 'בעוד יומיים' : `בעוד ${inDays} ימים`) : `In ${inDays} days`;
+    const dayText = inDays >= 2 ? `${dayWord} · ${parseLocal(a.when).toLocaleDateString(he ? 'he-IL' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}` : dayWord;
     const body =
-      (a.minutesBefore > 0
-        ? he
-          ? `מתחיל ב-${time}`
-          : `Starts at ${time}`
-        : time) + missed;
+      (a.allDay
+        ? dayText
+        : a.minutesBefore > 0
+          ? he
+            ? `מתחיל ב-${time}`
+            : `Starts at ${time}`
+          : time) + missed;
     try {
       // Medication reminders stay generic ("Medication") unless names were turned on.
       const title =

@@ -1,6 +1,6 @@
 // Works out which reminders become due in a time window.
 // Used by the desktop scheduler now, and by a phone/sync backend later.
-import { toLocalDateTime } from './dates';
+import { allDayRemind, toLocalDateTime } from './dates';
 import { eventOccurrencesBetween, occurrencesBetween } from './recurrence';
 import { alive } from './db';
 import { medDueOn, profileOf } from './health';
@@ -10,15 +10,11 @@ import type { FiredAlert, HealthMed, HealthMedTaken, Snapshot } from './types';
 type AlertData = Pick<Snapshot, 'events' | 'reminders'> & Partial<Pick<Snapshot, 'health' | 'settings'>>;
 
 /**
- * All-day events: a reminder is a day + a clock time ("1 day before, 09:00").
- * Stored like any reminder (minutes before the start, which is 00:00; "on the
- * day, 09:00" = -540), but worked out on the wall clock, so a daylight-saving
- * change in between doesn't move it by an hour.
+ * All-day events: a reminder is a day + a clock time ("1 day before, 09:00"),
+ * worked out on the wall clock, so a daylight-saving change in between
+ * doesn't move it by an hour (`allDayRemind` in dates.ts).
  */
-export function allDayRemind(mins: number): { days: number; minute: number } {
-  const days = Math.ceil(mins / 1440) || 0; // (never -0)
-  return { days, minute: days * 1440 - mins };
-}
+export { allDayRemind };
 export function allDayDue(occ: Date, mins: number): number {
   const { days, minute } = allDayRemind(mins);
   return new Date(occ.getFullYear(), occ.getMonth(), occ.getDate() - days, 0, minute).getTime();
@@ -54,6 +50,7 @@ export function alertsDueBetween(data: AlertData, from: number, to: number): Fir
             when: toLocalDateTime(occ),
             dueAt: due,
             minutesBefore: mins,
+            ...(ev.allDay ? { allDay: true } : {}),
             sound: ev.sound,
           });
         }

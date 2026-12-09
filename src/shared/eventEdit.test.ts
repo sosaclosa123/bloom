@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newMeta } from './db';
-import { applyToAll, atOccurrence, detachDay, eventChanged, seriesChanged, skipDay } from './eventEdit';
+import { applyToAll, atOccurrence, detachDay, eventChanged, firstOccurrence, seriesChanged, skipDay, stopRepeat } from './eventEdit';
 import { expandEvents } from './recurrence';
 import type { CalendarEvent } from './types';
 
@@ -81,5 +81,47 @@ describe('when to ask', () => {
     expect(eventChanged(s, { ...s, remindBefore: [15, 0] })).toBe(true);
     expect(seriesChanged(s, { ...s, repeatUntil: '2027-01-01' })).toBe(true);
     expect(seriesChanged(s, { ...s, title: 'Y' })).toBe(false);
+  });
+});
+
+describe('moving every day keeps the stickers on the same days', () => {
+  it('a sticker from a day on (and its removed days) moves along', () => {
+    const st = { id: 's1', kind: 'heart', x: 0.5, y: 0.5, size: 30, rot: 0, locked: true, from: '2026-11-09', skip: ['2026-11-23'] };
+    const s = yoga({ stickers: [st] });
+    const edited = { ...atOccurrence(s, '2026-11-16T18:00'), start: '2026-11-15T18:00', end: '2026-11-15T19:00' };
+    const all = applyToAll(s, '2026-11-16T18:00', edited);
+    expect(all.stickers?.[0].from).toBe('2026-11-08');
+    expect(all.stickers?.[0].skip).toEqual(['2026-11-22']);
+    expect(applyToAll(s, '2026-11-16T18:00', { ...atOccurrence(s, '2026-11-16T18:00'), title: 'Y' }).stickers).toBe(s.stickers);
+  });
+});
+
+describe('"Does not repeat" on one day', () => {
+  it('days before it stay; the opened day becomes a one-time event', () => {
+    const s = yoga();
+    const edited = { ...atOccurrence(s, '2026-11-16T18:00'), repeat: 'none' as const };
+    const out = stopRepeat(s, '2026-11-16T18:00', edited, 'new-id');
+    expect(out.map((e) => [e.id, e.repeat, e.repeatUntil ?? ''])).toEqual([
+      [s.id, 'weekly', '2026-11-15'],
+      ['new-id', 'none', ''],
+    ]);
+    expect(days(out)).toEqual(['2/11 18:00 Yoga', '9/11 18:00 Yoga', '16/11 18:00 Yoga']);
+  });
+  it('on the first day the whole event just stops repeating', () => {
+    const s = yoga();
+    const out = stopRepeat(s, s.start, { ...s, repeat: 'none' }, 'new-id');
+    expect(out.map((e) => [e.id, e.repeat])).toEqual([[s.id, 'none']]);
+    expect(days(out)).toEqual(['2/11 18:00 Yoga']);
+  });
+  it('an earlier "until" is kept', () => {
+    const s = yoga({ repeatUntil: '2026-11-10' });
+    expect(stopRepeat(s, '2026-11-16T18:00', { ...atOccurrence(s, '2026-11-16T18:00'), repeat: 'none' }, 'n')[0].repeatUntil).toBe('2026-11-10');
+  });
+});
+
+describe('first real day', () => {
+  it('skips a first day that was taken out', () => {
+    expect(firstOccurrence(yoga())).toBe('2026-11-02T18:00');
+    expect(firstOccurrence(skipDay(yoga(), '2026-11-02'))).toBe('2026-11-09T18:00');
   });
 });

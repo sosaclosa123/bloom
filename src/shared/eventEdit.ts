@@ -3,7 +3,8 @@
 // Days move on the calendar (date + clock time), never by a number of
 // milliseconds, so a daylight-saving change can't shift anything by an hour.
 import { addDays, dateOf, dayDiff, parseISODate, parseLocal, timeOf, toISODate, toLocalDateTime } from './dates';
-import type { CalendarEvent, ISODate, LocalDateTime } from './types';
+import { eventOccurrencesBetween } from './recurrence';
+import type { CalendarEvent, ISODate, LocalDateTime, PlacedSticker } from './types';
 
 const shiftDate = (d: ISODate, days: number): ISODate => (days ? toISODate(addDays(parseISODate(d), days)) : d);
 const daysBetween = (a: ISODate, b: ISODate) => dayDiff(parseISODate(a), parseISODate(b));
@@ -36,6 +37,21 @@ export function atOccurrence(series: CalendarEvent, occStart: LocalDateTime): Ca
   return occStart === series.start ? series : { ...series, ...withStart(series, occStart) };
 }
 
+/** The first day a series really happens (its first day may have been taken out). */
+export function firstOccurrence(ev: CalendarEvent): LocalDateTime {
+  if (ev.repeat === 'none' || !ev.skipDates?.length) return ev.start;
+  const from = parseISODate(dateOf(ev.start));
+  const first = eventOccurrencesBetween(ev, from, addDays(from, 3700))[0];
+  return first ? toLocalDateTime(first) : ev.start;
+}
+
+/** Stickers that showed on `day`, as plain one-day stickers (for a one-time copy of that day). */
+function stickersOn(series: CalendarEvent, day: ISODate): PlacedSticker[] {
+  return (series.stickers ?? [])
+    .filter((s) => (!s.from || s.from <= day) && !s.skip?.includes(day))
+    .map(({ from: _from, skip: _skip, ...s }) => ({ ...s, id: `${s.id}-${day}` }));
+}
+
 /** Remove one day ("Only this day" → Delete). */
 export function skipDay(series: CalendarEvent, date: ISODate): CalendarEvent {
   return { ...series, skipDates: [...new Set([...(series.skipDates ?? []), date])].sort() };
@@ -47,9 +63,7 @@ export function skipDay(series: CalendarEvent, date: ISODate): CalendarEvent {
  */
 export function detachDay(series: CalendarEvent, occStart: LocalDateTime, edited: CalendarEvent, newId: string): { series: CalendarEvent; single: CalendarEvent } {
   const day = dateOf(occStart);
-  const stickers = (series.stickers ?? [])
-    .filter((s) => (!s.from || s.from <= day) && !s.skip?.includes(day))
-    .map(({ from: _from, skip: _skip, ...s }) => ({ ...s, id: `${s.id}-${day}` }));
+  const stickers = stickersOn(series, day);
   const { repeatEvery: _e, repeatUntil: _u, skipDates: _s, stickers: _st, ...rest } = edited;
   const single: CalendarEvent = { ...rest, id: newId, repeat: 'none', ...(stickers.length ? { stickers } : {}) };
   return { series: skipDay(series, day), single };
@@ -65,8 +79,33 @@ export function applyToAll(series: CalendarEvent, occStart: LocalDateTime, edite
   const start = `${shiftDate(dateOf(series.start), dayShift)}T${edited.allDay ? '00:00' : timeOf(edited.start)}`;
   const { stickers: _st, skipDates: _sk, ...rest } = edited;
   const out: CalendarEvent = { ...rest, id: series.id, ...withStart(edited, start) };
-  if (series.stickers) out.stickers = series.stickers;
+  // Repeating stickers keep showing on the same days (they move along too).
+  if (series.stickers)
+    out.stickers = dayShift
+      ? series.stickers.map((st) => ({ ...st, ...(st.from ? { from: shiftDate(st.from, dayShift) } : {}), ...(st.skip ? { skip: st.skip.map((d) => shiftDate(d, dayShift)) } : {}) }))
+      : series.stickers;
   const skip = series.skipDates?.map((d) => shiftDate(d, dayShift));
   if (skip?.length) out.skipDates = skip;
   return out;
+}
+
+/**
+ * "Does not repeat" picked on a day of a repeating event: the days before it
+ * stay as they were (the series now ends the day before), and the day that
+ * was opened becomes a one-time event, as the window shows it. Opened on the
+ * first day, the whole event simply stops repeating.
+ */
+export function stopRepeat(series: CalendarEvent, occStart: LocalDateTime, edited: CalendarEvent, newId: string): CalendarEvent[] {
+  const day = dateOf(occStart);
+  const first = parseISODate(dateOf(series.start));
+  const earlier = eventOccurrencesBetween(series, first, parseISODate(day)).length > 0;
+  const { repeatEvery: _e, repeatUntil: _u, skipDates: _s, stickers: _st, ...rest } = edited;
+  if (!earlier) {
+    const stickers = stickersOn(series, day);
+    return [{ ...rest, id: series.id, repeat: 'none', ...(stickers.length ? { stickers } : {}) }];
+  }
+  const lastDay = shiftDate(day, -1);
+  const ended: CalendarEvent = { ...series, repeatUntil: series.repeatUntil && series.repeatUntil < lastDay ? series.repeatUntil : lastDay };
+  const stickers = stickersOn(series, day);
+  return [ended, { ...rest, id: newId, repeat: 'none', ...(stickers.length ? { stickers } : {}) }];
 }

@@ -1,6 +1,7 @@
 // Left navigation tabs + the Upcoming and Countdowns pages.
 import { useEffect, useMemo, useState } from 'react';
-import { addDays, dayDiff, parseISODate, sameDay, startOfDay, toISODate } from '../shared/dates';
+import { formatAgo } from '../i18n/strings';
+import { addDays, dayDiff, monthsBetween, parseISODate, sameDay, startOfDay, toISODate } from '../shared/dates';
 import { expandEvents, type EventOccurrence } from '../shared/recurrence';
 import type { Countdown, ISODate } from '../shared/types';
 import { formatTime, isDailyNudge, useRangeData, type ReminderOccurrence } from './calendarData';
@@ -132,6 +133,20 @@ export function UpcomingPage({ onOpenDay, onOpenEvent, onOpenReminder }: Upcomin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range, days, now, repeating]);
 
+  // To-dos from past days that weren't ticked stay on top until ticked (owner,
+  // Dec 2026), newest day first; the first few show, the rest behind "+N more".
+  const todayIso = toISODate(today);
+  const overdue = useMemo(() => {
+    const out: { date: ISODate; cardId: string; id: string; text: string }[] = [];
+    for (const d of [...days].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))) {
+      if (d.date >= todayIso) continue;
+      for (const c of d.cards) if (c.kind === 'checklist') for (const it of c.items) if (!it.done && it.text.trim()) out.push({ date: d.date, cardId: c.id, id: it.id, text: it.text });
+    }
+    return out;
+  }, [days, todayIso]);
+  const [allLate, setAllLate] = useState(false);
+  const LATE_SHOWN = 5;
+
   // Last day an event covers (an all-day event "ends" at midnight after it).
   const lastDay = (o: EventOccurrence) => toISODate(new Date(o.end.getTime() - (o.event.allDay ? 1 : 0)));
   const nextLabel = (d: Date) =>
@@ -153,10 +168,40 @@ export function UpcomingPage({ onOpenDay, onOpenEvent, onOpenReminder }: Upcomin
     });
   };
 
+  const renderLate = () =>
+    overdue.length > 0 && (
+      <section className="up-day up-late">
+        <h4 className="up-late-title">{t('notDoneYet')}</h4>
+        <ul className="up-list">
+          {(allLate ? overdue : overdue.slice(0, LATE_SHOWN)).map((td) => (
+            <li key={td.id} className="up-row todo late">
+              <label className="check">
+                <input type="checkbox" checked={false} onChange={() => tick(td.date, td.cardId, td.id)} aria-label={td.text} />
+                <span className="check-box">
+                  <Icon name="check" size={12} />
+                </span>
+              </label>
+              <span className="up-title" dir="auto">
+                {td.text}
+              </span>
+              <button type="button" className="up-late-date" onClick={() => onOpenDay(td.date)}>
+                {parseISODate(td.date).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {!allLate && overdue.length > LATE_SHOWN && (
+          <button type="button" className="up-late-more" onClick={() => setAllLate(true)}>
+            {t('more', { n: overdue.length - LATE_SHOWN })}
+          </button>
+        )}
+      </section>
+    );
+
   // All one-time items by day (shared ones carry the people icon).
   const renderDays = () => {
     const days = list;
-    if (days.length === 0) return <p className="up-none">{t('nothingHere')}</p>;
+    if (days.length === 0) return overdue.length ? null : <p className="up-none">{t('nothingHere')}</p>;
     return (
       <>
     {days.map((day, di) => (
@@ -220,7 +265,7 @@ export function UpcomingPage({ onOpenDay, onOpenEvent, onOpenReminder }: Upcomin
 
   return (
     <div className="page">
-      {list.length === 0 && repeating.length === 0 && (
+      {list.length === 0 && repeating.length === 0 && overdue.length === 0 && (
         <div className="page-empty">
           <div className="page-empty-art" aria-hidden="true">
             🌤️
@@ -234,7 +279,10 @@ export function UpcomingPage({ onOpenDay, onOpenEvent, onOpenReminder }: Upcomin
           <h3 className="up-section-title">
             <Icon name="calendar" size={14} /> {t('onceSection')}
           </h3>
-          <div className="up-col-scroll">{renderDays()}</div>
+          <div className="up-col-scroll">
+            {renderLate()}
+            {renderDays()}
+          </div>
         </section>
         <section className="up-col up-repeating">
           <h3 className="up-section-title">
@@ -252,7 +300,10 @@ export function UpcomingPage({ onOpenDay, onOpenEvent, onOpenReminder }: Upcomin
                       <span className="up-title" dir="auto">
                         {o.event.title || '—'}
                       </span>
-                      <span className="up-repeat">{repeatLabel(o.event, t)}</span>
+                      <span className="up-repeat">
+                        {repeatLabel(o.event, t)}
+                        {o.event.repeatUntil && ` · ${t('untilDate', { d: parseISODate(o.event.repeatUntil).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}`}
+                      </span>
                       <span className="up-next">
                         {t('nextAt', { d: nextLabel(o.start), time: o.event.allDay ? t('allDay') : formatTime(o.start, locale) })}
                       </span>
@@ -273,18 +324,18 @@ export function UpcomingPage({ onOpenDay, onOpenEvent, onOpenReminder }: Upcomin
 
 
 export function CountdownsPage({ onEdit }: { onEdit: (c: Countdown | null) => void }) {
-  const { t, locale } = useBloom();
+  const { t, locale, settings } = useBloom();
   const countdowns = useAlive('countdowns');
   const today = startOfDay(new Date());
-  const list = useMemo(
-    () =>
-      countdowns
-        .map((c) => ({ c, target: countdownTarget(c, today), days: dayDiff(today, countdownTarget(c, today)) }))
-        .filter((x) => x.days >= 0)
-        .sort((a, b) => a.days - b.days),
+  const all = useMemo(
+    () => countdowns.map((c) => ({ c, target: countdownTarget(c, today), days: dayDiff(today, countdownTarget(c, today)) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [countdowns, toISODate(today)],
   );
+  const list = all.filter((x) => x.days >= 0).sort((a, b) => a.days - b.days);
+  // One-time countdowns that passed (yearly ones roll on): a folded "Past" row (owner, Dec 2026).
+  const past = all.filter((x) => x.days < 0).sort((a, b) => b.days - a.days);
+  const [showPast, setShowPast] = useState(false);
 
   return (
     <div className="page">
@@ -308,6 +359,33 @@ export function CountdownsPage({ onEdit }: { onEdit: (c: Countdown | null) => vo
             <span>{t('addCountdown')}</span>
           </button>
         </div>
+        {past.length > 0 && (
+          <section className="cd-past">
+            <button type="button" className={`cd-past-toggle ${showPast ? 'open' : ''}`} aria-expanded={showPast} onClick={() => setShowPast((v) => !v)}>
+              <Icon name="chevronRight" size={14} className="more-chevron" />
+              {t('pastCountdowns', { n: past.length })}
+            </button>
+            {showPast && (
+              <div className="cd-grid cd-grid-past">
+                {past.map(({ c, target, days }) => (
+                  <button type="button" key={c.id} className="cd-card cd-past-card" onClick={() => onEdit(c)}>
+                    <span className="cd-emoji">
+                      <CountdownIcon value={c.emoji} size={58} />
+                    </span>
+                    <span className="cd-num">
+                      <Icon name="check" size={30} />
+                    </span>
+                    <span className="cd-unit">{formatAgo(settings.language, -days, monthsBetween(target, today))}</span>
+                    <span className="cd-title" dir="auto">
+                      {c.title || '—'}
+                    </span>
+                    <span className="cd-date">{target.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

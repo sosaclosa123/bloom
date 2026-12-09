@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isPhone, platform } from '../platform/api';
-import { addDays, addMonths, parseISODate, toISODate } from '../shared/dates';
+import { addDays, addMonths, parseISODate, toISODate, toLocalDateTime } from '../shared/dates';
+import { firstOccurrence } from '../shared/eventEdit';
 import { newMeta, personalDays } from '../shared/db';
 import { expandEvents, type EventOccurrence } from '../shared/recurrence';
-import type { CalendarEvent, Countdown, FiredAlert, HealthCheckin, ISODate, Reminder } from '../shared/types';
+import type { CalendarEvent, Countdown, FiredAlert, HealthCheckin, ISODate, LocalDateTime, Reminder } from '../shared/types';
 import { AlertCards } from './AlertCards';
 import { stackAlerts } from '../shared/alerts';
 import type { ReminderOccurrence } from './calendarData';
@@ -32,7 +33,7 @@ import { useWindowControls } from './windowControls';
 import { PHONE_ANIM_MS, PhoneDaySheet, useKeyboard, useSwipe } from './phone';
 
 type ModalState =
-  | { kind: 'event'; ev: CalendarEvent; isNew: boolean }
+  | { kind: 'event'; ev: CalendarEvent; isNew: boolean; occ?: LocalDateTime }
   | { kind: 'reminder'; r: Reminder; isNew: boolean }
   | { kind: 'countdown'; c: Countdown; isNew: boolean }
   | { kind: 'settings'; tab?: SettingsTab }
@@ -166,7 +167,8 @@ export function App() {
     [view],
   );
 
-  const openEvent = useCallback((o: EventOccurrence) => setModal({ kind: 'event', ev: o.event, isNew: false }), []);
+  // A repeating event opens on the day that was clicked.
+  const openEvent = useCallback((o: EventOccurrence) => setModal({ kind: 'event', ev: o.event, isNew: false, occ: toLocalDateTime(o.start) }), []);
   const openReminder = useCallback((r: ReminderOccurrence) => setModal({ kind: 'reminder', r: r.reminder, isNew: false }), []);
   const createEvent = useCallback(
     (date: ISODate, time?: string) => setModal({ kind: 'event', ev: newEvent(date, settingsRef.current, time), isNew: true }),
@@ -405,7 +407,9 @@ export function App() {
         </div>
       </div>
 
-      {modal?.kind === 'event' && <EventEditor key={modal.ev.id} initial={modal.ev} isNew={modal.isNew} onClose={() => setModal(null)} />}
+      {modal?.kind === 'event' && (
+        <EventEditor key={`${modal.ev.id}@${modal.occ ?? ''}`} initial={modal.ev} occStart={modal.occ} isNew={modal.isNew} onClose={() => setModal(null)} />
+      )}
       {modal?.kind === 'reminder' && <ReminderEditor key={modal.r.id} initial={modal.r} isNew={modal.isNew} onClose={() => setModal(null)} />}
       {modal?.kind === 'countdown' && <CountdownEditor key={modal.c.id} initial={modal.c} isNew={modal.isNew} onClose={() => setModal(null)} />}
       {stickerPick && (
@@ -440,8 +444,9 @@ export function App() {
           onOpenEventId={(id) => {
             const ev = findEvent(id);
             if (ev) {
-              showDay(ev.start.slice(0, 10));
-              setModal({ kind: 'event', ev, isNew: false });
+              const occ = firstOccurrence(ev);
+              showDay(occ.slice(0, 10));
+              setModal({ kind: 'event', ev, isNew: false, occ });
             }
           }}
           onOpenReminderId={(id) => {

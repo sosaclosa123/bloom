@@ -109,6 +109,10 @@ up to date when something important changes.
   `window-buttons.cjs` (buttons left/right x EN/HE), `reminder-fires.cjs`,
   `reminder-in-game.cjs`, `startup-window.cjs`.
 - `sample-data.cjs`: shared sample data (today = Thu 19 Nov 2026 11:40).
+- `texts.cjs` (phase-2 wording, cut text), `calendar3.cjs` (repeat until,
+  Only this day / All days, all-day reminders, "Not done yet", past
+  countdowns, all-day pop-up text with a fake clock; seeds data relative to
+  the real today).
 
 ## Timeline (short)
 v0.1-0.2.x: core calendar, reminders + game mode, sync, auto-update, journal
@@ -117,3 +121,6 @@ stickers + repeating stickers, notes popover, Wallet v2 (limit, payments,
 goals, history), Scheduled redesign, countdown stickers, startup window,
 window-buttons fix, privacy fix for day info, Health tab + IBD, automatic
 backups (v0.2.47 at the time of writing), Android app (Capacitor, Nov 2026).
+Dec 2026 audit round: bugs (phase 1), true texts (phase 2), calendar
+(phase 3: repeat until, only this day / all days, all-day reminders at a
+time, "When it starts", "Not done yet" to-dos, past countdowns).

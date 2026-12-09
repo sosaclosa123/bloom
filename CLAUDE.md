@@ -147,6 +147,12 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   payments); one column on narrow windows. Money numbers use the Outfit font.
 - **Repeating stickers** follow their event from the day added; editing asks
   "Only this day / All days".
+- **Repeating events** (owner, Dec 2026): "Repeat until" (old ones = no end);
+  the window opens the clicked day; a change or delete asks "Only this day /
+  All days" (repeat-rule changes never ask). All-day reminders = a day + a
+  time ("On the day, 09:00"); "When it starts" for timed events. Scheduled
+  keeps unticked to-dos of past days on top ("Not done yet"); passed one-time
+  countdowns fold into "Past".
 - **Stickers: nothing drawn on top of them** (owner, Dec 2026): no ⇄ badge,
   no hover lock. Tap a locked sticker = small "Unlock" bubble; unlock =
   tools (lock / rotate / delete). Bubble + tools float over the page
@@ -433,30 +439,33 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         text), bottom-tab labels shrink under 360 px, "Values from the
         package" boxes shrink so units stay visible. QA: `qa/run.sh
         texts.cjs` (PC + phone 320/412, EN/HE, medium/large).
-  - [~] 3 Calendar. DONE (logic, tested, no UI yet): `repeatUntil` +
-        `skipDates` on events (`eventOccurrencesBetween` in recurrence.ts:
-        calendar, Scheduled, startup window, reminders all use it; old
-        events unchanged = forever); `src/shared/eventEdit.ts` (atOccurrence
-        / detachDay / applyToAll / skipDay, tests eventEdit.test.ts: days
-        move by calendar days, never ms); all-day reminders worked out on
-        the wall clock (`allDayRemind`/`allDayDue` in alerts.ts: stored as
-        minutes before 00:00, "on the day 09:00" = -540; whole days/weeks
-        before a timed event keep its clock time; DST tests in
-        alertsDst.test.ts, TZ Asia/Jerusalem). NEXT: owner answer on the demo
-        (scratchpad demo/cal3.png: 1 Repeat until, 2 Only this day / All
-        days ask, 3 "At start" in the unit list, 4 all-day picker "N days
-        before at 09:00", 5 "Not done yet" to-dos on top of Scheduled, 6
-        folded "Past" countdowns), then the UI: EventEditor opens the
-        clicked day (`atOccurrence`, App passes the occurrence start),
-        ask on save/delete only when the event repeats and something
-        changed (repeat-rule changes never ask), popup/notification "starts
-        in" text for all-day = Today / Tomorrow / in N days. Original plan:
-        repeating events get "Repeat until" + "Only this day /
-        All days" on edit/delete (EXISTING series unchanged = forever);
-        all-day reminders = "On the day / 1 day before…" at a time (default
-        09:00) - demo first, only if simple; overdue unticked to-dos stay at
-        the top of Scheduled; folded "Past" section on Countdowns; "At start"
-        reminder option. Snooze stays as is (owner).
+  - [x] 3 Calendar (DONE, Dec 9; owner approved demo cal3, all 6 parts):
+        `repeatUntil` + `skipDates` on events (`eventOccurrencesBetween` in
+        recurrence.ts: calendar, Scheduled, startup window, reminders; old
+        events = forever). Event window opens the CLICKED day (App passes
+        `occ`; Search opens `firstOccurrence`); "Until" = [No end | A date]
+        + date (default +3 months daily/weekly, +1 y monthly, +5 y yearly).
+        Save/delete of a repeating event asks "This event repeats: Only this
+        day / All days" (`RepeatAsk` in editors.tsx) only when something
+        changed; repeat-rule changes never ask (apply to all); "Does not
+        repeat" from a day = days before stay (series ends the day before)
+        + that day becomes one-time (`stopRepeat`); "Only this day" delete =
+        `skipDay` + Undo toast. `src/shared/eventEdit.ts` (calendar days,
+        never ms; stickers move along with "All days"), tests
+        eventEdit.test.ts. Reminders: "When it starts" (0) first in the unit
+        list (number hidden); all-day events = [n] [On the day | days before
+        | weeks before] at [09:00] (stored as minutes before 00:00: -540 =
+        on the day 09:00, 900 = 1 day before 09:00; `allDayRemind` in
+        dates.ts, `formatAllDayRemind` in strings.ts; old values show when
+        they really ring, e.g. "1 day before, 23:45"); Hebrew uses יומיים /
+        שבועיים / שעתיים / חודשיים. All-day pop-up / Android / Windows text =
+        Today / Tomorrow / day + "In N days", never 00:00 (`FiredAlert.allDay`).
+        Scheduled: "Not done yet" = unticked to-dos of past days on top
+        (newest day first, 5 + "+N more", tick, date opens the day).
+        Countdowns: folded "Past (N)" (one-time ones that passed, dimmed,
+        "5 days ago" / "2 months ago", opens the editor). Tests:
+        src/i18n/format.test.ts; QA `qa/run.sh calendar3.cjs` (PC + phone,
+        EN/HE, light/dark, medium/large; checks saved data + cut text).
   - [ ] 4 Health/Wallet: Food pill = Meal / Snack / Drink only, healthy =
         the dot (old Healthy -> green, Treat / Fast food -> orange); drinks
         from Food count toward water (not alcohol); IBD Food & symptoms =

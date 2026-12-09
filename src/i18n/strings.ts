@@ -1,4 +1,5 @@
 // UI text in English and Hebrew. Add a language by adding another block.
+import { allDayRemind } from '../shared/dates';
 import type { Language } from '../shared/types';
 
 const en = {
@@ -277,6 +278,31 @@ const en = {
   unit: 'Unit',
   notificationSound: 'Notification sound',
   remindWeeks: '{n} week before',
+  // Phase 3 calendar (owner, Dec 2026)
+  repeatUntilLabel: 'Until',
+  untilNoEnd: 'No end',
+  untilPickDate: 'A date',
+  repeatAskTitle: 'This event repeats',
+  repeatAskSave: 'Save the change for…',
+  repeatAskDelete: 'Delete…',
+  remindOnTheDay: 'On the day',
+  remindDaysBefore: 'days before',
+  remindWeeksBefore: 'weeks before',
+  remindAtTime: 'at',
+  remindAtTimeLabel: 'Time',
+  inDays: 'In {n} days',
+  inTwoDays: 'In 2 days',
+  yesterday: 'Yesterday',
+  notDoneYet: 'Not done yet',
+  pastCountdowns: 'Past ({n})',
+  daysAgo: '{n} days ago',
+  twoDaysAgo: '2 days ago',
+  monthsAgo: '{n} months ago',
+  twoMonthsAgo: '2 months ago',
+  monthAgo: 'A month ago',
+  yearsAgo: '{n} years ago',
+  twoYearsAgo: '2 years ago',
+  yearAgo: 'A year ago',
 
   addNoteTo: 'Add a note to day {d}',
   brush: 'Highlight',
@@ -1670,6 +1696,30 @@ const he: Record<StringKey, string> = {
   unit: 'יחידה',
   notificationSound: 'צליל התראה',
   remindWeeks: '{n} שבוע לפני',
+  repeatUntilLabel: 'עד',
+  untilNoEnd: 'בלי סוף',
+  untilPickDate: 'תאריך',
+  repeatAskTitle: 'האירוע הזה חוזר',
+  repeatAskSave: 'לשמור את השינוי…',
+  repeatAskDelete: 'למחוק…',
+  remindOnTheDay: 'ביום עצמו',
+  remindDaysBefore: 'ימים לפני',
+  remindWeeksBefore: 'שבועות לפני',
+  remindAtTime: 'בשעה',
+  remindAtTimeLabel: 'שעה',
+  inDays: 'בעוד {n} ימים',
+  inTwoDays: 'בעוד יומיים',
+  yesterday: 'אתמול',
+  notDoneYet: 'עוד לא בוצעו',
+  pastCountdowns: 'עברו ({n})',
+  daysAgo: 'לפני {n} ימים',
+  twoDaysAgo: 'לפני יומיים',
+  monthsAgo: 'לפני {n} חודשים',
+  twoMonthsAgo: 'לפני חודשיים',
+  monthAgo: 'לפני חודש',
+  yearsAgo: 'לפני {n} שנים',
+  twoYearsAgo: 'לפני שנתיים',
+  yearAgo: 'לפני שנה',
 
   addNoteTo: 'הוספת פתק ליום {d}',
   brush: 'מרקר',
@@ -2802,22 +2852,60 @@ export function formatDuration(lang: Language, minutes: number): string {
   return translate(lang, 'min', { n: minutes });
 }
 
+const BEFORE_EN = { mo: 'month', w: 'week', d: 'day', h: 'hour', m: 'min' };
+const BEFORE_HE_1 = { mo: 'חודש', w: 'שבוע', d: 'יום', h: 'שעה', m: 'דק׳' };
+const BEFORE_HE_2 = { mo: 'חודשיים', w: 'שבועיים', d: 'יומיים', h: 'שעתיים', m: '2 דק׳' };
+const BEFORE_HE_N = { mo: 'חודשים', w: 'שבועות', d: 'ימים', h: 'שעות', m: 'דק׳' };
+/** "2 weeks before" / "שבועיים לפני" (Hebrew has its own word for two). */
+function beforeText(lang: Language, n: number, unit: keyof typeof BEFORE_EN): string {
+  if (lang === 'he') {
+    if (unit !== 'm' && n === 1) return `${BEFORE_HE_1[unit]} לפני`;
+    if (unit !== 'm' && n === 2) return `${BEFORE_HE_2[unit]} לפני`;
+    return `${n} ${BEFORE_HE_N[unit]} לפני`;
+  }
+  return `${n} ${BEFORE_EN[unit]}${n === 1 || unit === 'm' ? '' : 's'} before`;
+}
+
 export function formatRemindBefore(lang: Language, minutes: number): string {
   if (minutes === 0) return translate(lang, 'remindAtStart');
   const [n, unit] =
     minutes % 43200 === 0
-      ? [minutes / 43200, 'mo']
+      ? [minutes / 43200, 'mo' as const]
       : minutes % 10080 === 0
-        ? [minutes / 10080, 'w']
+        ? [minutes / 10080, 'w' as const]
         : minutes % 1440 === 0
-          ? [minutes / 1440, 'd']
+          ? [minutes / 1440, 'd' as const]
           : minutes % 60 === 0
-            ? [minutes / 60, 'h']
-            : [minutes, 'm'];
-  if (lang === 'he') {
-    const he = { mo: n === 1 ? 'חודש' : 'חודשים', w: n === 1 ? 'שבוע' : 'שבועות', d: n === 1 ? 'יום' : 'ימים', h: n === 1 ? 'שעה' : 'שעות', m: 'דק׳' }[unit as 'w'];
-    return n === 1 && unit !== 'm' ? `${he} לפני` : `${n} ${he} לפני`;
-  }
-  const en = { mo: 'month', w: 'week', d: 'day', h: 'hour', m: 'min' }[unit as 'w'];
-  return `${n} ${en}${n === 1 || unit === 'm' ? '' : 's'} before`;
+            ? [minutes / 60, 'h' as const]
+            : [minutes, 'm' as const];
+  return beforeText(lang, n, unit);
+}
+
+/**
+ * All-day events: a reminder is a day + a clock time ("On the day, 09:00",
+ * "1 day before, 09:00", "2 weeks before, 18:00"). Stored as minutes before
+ * the day's 00:00 (see allDayRemind in shared/alerts.ts).
+ */
+export function formatAllDayRemind(lang: Language, minutes: number): string {
+  const { days, minute } = allDayRemind(minutes);
+  const time = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+  const day = days <= 0 ? translate(lang, 'remindOnTheDay') : days % 7 === 0 ? beforeText(lang, days / 7, 'w') : beforeText(lang, days, 'd');
+  return `${day}, ${time}`;
+}
+
+/** A day counted from today: "Today", "Tomorrow", "In 2 days", "Yesterday". */
+export function formatInDays(lang: Language, n: number): string {
+  if (n === 0) return translate(lang, 'today');
+  if (n === 1) return translate(lang, 'tomorrow');
+  if (n === -1) return translate(lang, 'yesterday');
+  return n === 2 ? translate(lang, 'inTwoDays') : translate(lang, 'inDays', { n });
+}
+
+/** How long ago a day was: "Yesterday", "5 days ago", "2 months ago", "A year ago" (`months` = whole calendar months). */
+export function formatAgo(lang: Language, days: number, months: number): string {
+  if (days <= 1) return translate(lang, days === 1 ? 'yesterday' : 'today');
+  if (months < 1) return days === 2 ? translate(lang, 'twoDaysAgo') : translate(lang, 'daysAgo', { n: days });
+  if (months < 12) return months === 1 ? translate(lang, 'monthAgo') : months === 2 ? translate(lang, 'twoMonthsAgo') : translate(lang, 'monthsAgo', { n: months });
+  const y = Math.floor(months / 12);
+  return y === 1 ? translate(lang, 'yearAgo') : y === 2 ? translate(lang, 'twoYearsAgo') : translate(lang, 'yearsAgo', { n: y });
 }

@@ -74,3 +74,20 @@ export function dayDiff(a: Date, b: Date): number {
   const ub = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
   return Math.round((ub - ua) / 86400000);
 }
+
+/**
+ * All-day events: a reminder is a day + a clock time ("1 day before, 09:00").
+ * Stored like any reminder (minutes before the start, which is 00:00; "on the
+ * day, 09:00" = -540): this splits it into whole days before + minute of that day.
+ */
+export function allDayRemind(mins: number): { days: number; minute: number } {
+  const days = Math.ceil(mins / 1440) || 0; // (never -0)
+  return { days, minute: days * 1440 - mins };
+}
+
+/** Whole calendar months from a to b (b later): 15 Jan → 14 Mar = 1, → 15 Mar = 2. */
+export function monthsBetween(a: Date, b: Date): number {
+  let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+  if (m > 0 && startOfDay(addMonths(a, m)) > startOfDay(b)) m--;
+  return Math.max(0, m);
+}

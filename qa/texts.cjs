@@ -19,7 +19,12 @@ const detect = (root) => {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       const id = `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className ?? '').split(' ')[0]} "${txt.slice(0, 30)}"`;
-      if (r.right > vw + 1 || r.left < -1) out.push('OFFSCREEN ' + id);
+      // (inside a strip that scrolls sideways, like the settings tabs, that's by design)
+      const inScroller = (() => {
+        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (['auto', 'scroll'].includes(getComputedStyle(a).overflowX)) return true;
+        return false;
+      })();
+      if ((r.right > vw + 1 || r.left < -1) && !inScroller) out.push('OFFSCREEN ' + id);
       if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible' && !['auto', 'scroll'].includes(cs.overflowX)) out.push('ELLIPSIS ' + id);
       for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
         const acs = getComputedStyle(a);

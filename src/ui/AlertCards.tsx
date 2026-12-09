@@ -1,7 +1,7 @@
 // The reminder card list — used by the desktop popup window and, in the
 // browser build, as an in-page overlay.
-import { formatDuration, translate } from '../i18n/strings';
-import { dateOf, parseLocal } from '../shared/dates';
+import { formatDuration, formatInDays, translate } from '../i18n/strings';
+import { dateOf, dayDiff, parseLocal } from '../shared/dates';
 import type { FiredAlert, Language } from '../shared/types';
 import type { DeliveryReason } from '../platform/bridge';
 
@@ -35,8 +35,17 @@ export function AlertCards({ alerts, reason, lang, snoozeOptions, onSnooze, onDi
         const when = parseLocal(a.when);
         const time = when.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
         const sameDay = new Date().toDateString() === when.toDateString();
-        const whenLabel = sameDay ? time : `${when.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })} · ${time}`;
-        const lead = a.minutesBefore > 0 && reason === 'now' ? t('startsIn', { t: formatDuration(lang, a.minutesBefore) }) : null;
+        const date = when.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+        // All-day events have no clock time: "Today", "Tomorrow", or the day + "In 5 days".
+        const inDays = dayDiff(new Date(), when);
+        const whenLabel = a.allDay ? (inDays === 0 || inDays === 1 ? formatInDays(lang, inDays) : date) : sameDay ? time : `${date} · ${time}`;
+        const lead = a.allDay
+          ? inDays >= 2
+            ? formatInDays(lang, inDays)
+            : null
+          : a.minutesBefore > 0 && reason === 'now'
+            ? t('startsIn', { t: formatDuration(lang, a.minutesBefore) })
+            : null;
         return (
           <div className="alert-card" key={a.key}>
             <div className="alert-icon" aria-hidden="true">
