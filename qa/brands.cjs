@@ -420,6 +420,48 @@ const RUNS = [
       await cut('pb-bd');
       await p.keyboard.press('Escape');
     }
+    // ---- cornflakes (Telma = default: no red label, prints no saturated-fat line, nothing healthier;
+    //      Kellogg's: red sodium label on its front -> Telma is its healthier pick; Rami Levy: sodium 400 is
+    //      not ABOVE 400, so no red label)
+    await openRecipe(he ? 'שניצל בתנור' : 'Oven-baked schnitzel');
+    const cfRow = p.locator('.kt-ing2 > li', { hasText: he ? 'קורנפלקס' : 'Cornflakes' });
+    if ((await cfRow.count()) !== 1) bad(`schnitzel: ${await cfRow.count()} "cornflakes" rows (want 1)`);
+    else {
+      await cfRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`cornflakes has ${n} brand tiles (want 3)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Telma cornflakes: its front has no red label');
+      if (await p.locator('.pr-better').count()) bad('Telma cornflakes: a "healthier" card (want none)');
+      const te = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!te.includes('375') || !te.includes('83.3') || !te.includes('—') || !(he ? /מתחלב/ : /emulsifier/i).test(te)) bad(`Telma cornflakes label: ${te.slice(0, 260)}`);
+      await shot('cf');
+      await cut('cf');
+      await reachable('cf');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'קלוגס' : 'Kellogg' }).click();
+      await settle();
+      const ke = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ke.includes('378') || !ke.includes('452')) bad(`Kellogg's label: ${ke.slice(0, 260)}`);
+      if ((await p.locator('.pr-label .hl-red').count()) !== 1) bad("Kellogg's: want 1 red label (sodium, as on its front)");
+      await cut('cf-kelloggs');
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved("brand = Kellogg's", (k) => k.brand?.cornflakes === 'kelloggs-cornflakes');
+      await p.waitForTimeout(200);
+      const bt = (await p.locator('.pr-better-text').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /תלמה/ : /Telma/).test(bt)) bad(`healthier than Kellogg's = "${bt}"`);
+      await shot('cf-kelloggs');
+      await cut('cf-kelloggs-used');
+      await p.locator('.pr-better .btn').click();
+      await saved('cornflakes back to Telma = the default', (k) => !k.brand?.cornflakes);
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'רמי לוי' : 'Rami Levy' }).click();
+      await settle();
+      const rl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!rl.includes('374') || !rl.includes('400') || !rl.includes('9.2')) bad(`Rami Levy cornflakes label: ${rl.slice(0, 260)}`);
+      if (await p.locator('.pr-label .hl-red').count()) bad('Rami Levy cornflakes: sodium 400 is not above 400, want no red label');
+      await cut('cf-ramilevy');
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

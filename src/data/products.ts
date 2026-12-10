@@ -32,6 +32,9 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   skippy: { he: 'סקיפי', en: 'Skippy' },
   bd: { he: 'B&D', en: 'B&D' },
   shkedeitavor: { he: 'שקד תבור', en: 'Shkedei Tavor' },
+  telma: { he: 'תלמה', en: 'Telma' },
+  kelloggs: { he: 'קלוגס', en: 'Kellogg’s' },
+  ramilevy: { he: 'רמי לוי', en: 'Rami Levy' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -241,6 +244,37 @@ export const PRODUCTS: Product[] = [
     n: N(642, 24.6, 26.3, 9.5, 46.2, 8.7, 301, 11.3), red: ['satFat'],
     ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
   },
+
+  // ---- cornflakes (קורנפלקס). Every label adds up with fiber at 2 kcal
+  // (Telma 7x4 + 83.3x4 + 0.9x9 + 3x2 = 375). Vitamins and iron are
+  // fortification, not additives. Telma and Rami Levy print no saturated-fat
+  // line: `n` holds the Ministry of Health value for Telma's cornflakes (0.4 g;
+  // 0 Nutri-Score points either way), never shown as a reason.
+  {
+    id: 'telma-cornflakes', ing: 'cornflakes', brand: 'telma', he: 'קורנפלקס של אלופים', en: 'Cornflakes of Champions', size: '850 g', code: '7290112494351',
+    n: N(375, 7, 83.3, 7, 0.9, 0.4, 375, 3), notPrinted: ['satFat'], red: [],
+    ingHe: 'קמח תירס (89%), סוכר, תמצית לתת שעורה (מכיל גלוטן), מלח, מתחלב (E471), ויטמינים B3 (ניאצין), B6, B2 (ריבופלאבין), B1 (תיאמין), חומצה פולית, B12, ברזל',
+    ingEn: 'Corn flour (89%), sugar, barley malt extract (contains gluten), salt, emulsifier (E471), vitamins B3 (niacin), B6, B2 (riboflavin), B1 (thiamin), folic acid, B12, iron',
+    adds: ['E471'], checked: '2026-12-10',
+  },
+  {
+    id: 'kelloggs-cornflakes', ing: 'cornflakes', brand: 'kelloggs', he: 'קורנפלקס', en: 'Corn Flakes', size: '750 g', code: '7290002543237',
+    // Imported: the Hebrew sticker has the label (sodium 452: the red sodium
+    // label is on the front); the list is printed in English only (Hebrew here
+    // is its translation).
+    n: N(378, 7, 84, 8, 0.9, 0.2, 452, 3), red: ['sodium'],
+    ingHe: 'תירס, סוכר, חומר טעם מלתת שעורה, מלח. ויטמינים ומינרלים: ניאצין, ברזל, ויטמין B6, ויטמין B2 (ריבופלאבין), ויטמין B1 (תיאמין), חומצה פולית, ויטמין D, ויטמין B12',
+    ingEn: 'Maize, sugar, barley malt flavouring, salt. Vitamins & minerals: niacin, iron, vitamin B6, vitamin B2 (riboflavin), vitamin B1 (thiamin), folic acid, vitamin D, vitamin B12',
+    adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'ramilevy-cornflakes', ing: 'cornflakes', brand: 'ramilevy', he: 'קורנפלקס', en: 'Cornflakes', size: '750 g', code: '7290016733532',
+    // Sodium 400 mg is not above 400: no red label (none on the front).
+    n: N(374, 7.9, 80.6, 9.2, 1.8, 0.4, 400, 1.8), notPrinted: ['satFat'], red: [],
+    ingHe: 'גריסי תירס (91%), סוכר, מלח, לתת שעורה, תערובת ויטמינים [ניאצינאמיד (ויטמין B3), חומצה פנטותנית (ויטמין B5), ריבופלאבין (ויטמין B2), תיאמין מונוניטראט (ויטמין B1), חומצה פולית, ויטמין B12, מלטודקסטרין תפו״א ותירס כנשא], ברזל פומאראט',
+    ingEn: 'Corn grits (91%), sugar, salt, barley malt, vitamin mix [niacinamide (B3), pantothenic acid (B5), riboflavin (B2), thiamine mononitrate (B1), folic acid, vitamin B12, potato and corn maltodextrin as carrier], ferrous fumarate',
+    adds: [], checked: '2026-12-10',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -255,4 +289,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   silan: 'yadmordechai-silan',
   hummus: 'tzabar-hummus',
   'peanut-butter': 'skippy-pb',
+  // The Ministry of Health's cornflakes entry is Telma's.
+  cornflakes: 'telma-cornflakes',
 };

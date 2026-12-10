@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BRANDS, DEFAULT_PRODUCT, PRODUCTS } from '../data/products';
 import { INGREDIENT } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
-import { addClass, factsFor, gradeOf, healthierThan, listKnown, per100g, productFor, productsOf, redOf, whyBetter, withProducts, type Product } from './products';
+import { addClass, factsFor, gradeOf, healthierThan, healthPoints, listKnown, per100g, productFor, productsOf, redOf, whyBetter, withProducts, type Product } from './products';
 import { redLabels } from './nutrition';
 import { recipeNutrition } from './kitchen';
+import { nameKind } from './foodWords';
 import type { FoodsIL } from './food';
 import foods from '../data/foods-il.json';
 
@@ -65,7 +66,8 @@ describe('product data (labels read from the package photos)', () => {
     // ingredient must never get a product that is dairy by its name.
     for (const p of PRODUCTS) {
       const i = INGREDIENT.get(p.ing)!;
-      if (i.kosher === 'parve') expect(/חלב(?!ון)|חמאה|שמנת|גבינ/.test(p.ingHe), p.id).toBe(false);
+      // Whole words (foodWords): "מתחלב" (emulsifier) and "חלבון" (protein) are not milk.
+      if (i.kosher === 'parve') expect(nameKind(p.ingHe), p.id).not.toBe('dairy');
     }
   });
 });
@@ -211,6 +213,40 @@ describe('healthier brand', () => {
       { k: 'sat', a: 5.3, b: 7.1 },
       { k: 'butSugar', a: 6.4, b: 5.1 },
     ]);
+  });
+
+  it('cornflakes: labels add up; only Kellogg’s carries the red sodium label; Telma is the pick for Kellogg’s', () => {
+    const cf = INGREDIENT.get('cornflakes')!;
+    const te = P('telma-cornflakes');
+    const ke = P('kelloggs-cornflakes');
+    const rl = P('ramilevy-cornflakes');
+    // Each label adds up with fiber at 2 kcal.
+    for (const p of [te, ke, rl]) expect(Math.abs(4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat + 2 * p.n.fiber - p.n.kcal), p.id).toBeLessThanOrEqual(1);
+    expect(DEFAULT_PRODUCT.cornflakes).toBe('telma-cornflakes');
+    expect(redOf(ke, cf)).toEqual(['sodium']); // 452 mg, printed on its front
+    for (const p of [te, rl]) expect(redOf(p, cf), p.id).toEqual([]);
+    expect(redLabels(per100g(rl), factsFor(cf, rl))).toEqual([]); // 400 mg is not above 400
+    const list = productsOf(PRODUCTS, 'cornflakes');
+    expect(healthierThan(list, ke, cf)?.id).toBe('telma-cornflakes');
+    expect(whyBetter(te, ke, cf)).toEqual([
+      { k: 'salt', a: 375, b: 452 },
+      { k: 'sugar', a: 7, b: 8 },
+      { k: 'sameProtein', a: 7 },
+    ]);
+    expect(healthierThan(list, te, cf)).toBeNull();
+    expect(healthierThan(list, rl, cf)).toBeNull();
+  });
+
+  it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
+    const cf = INGREDIENT.get('cornflakes')!;
+    const te = P('telma-cornflakes');
+    const rl = P('ramilevy-cornflakes');
+    // Rami Levy scores 1.25 points better (protein 7.9 vs 7.0 crosses the 7.2 g
+    // step; Telma's emulsifier), yet its label shows no real advantage: more
+    // sugar, less fiber. So it is not offered as healthier.
+    expect(healthPoints(te, cf) - healthPoints(rl, cf)).toBeCloseTo(1.25);
+    expect(whyBetter(rl, te, cf).filter((w) => !w.k.startsWith('but') && w.k !== 'sameProtein')).toEqual([]);
+    expect(healthierThan([te, rl], te, cf)).toBeNull();
   });
 
   it('differences inside the "low salt" / "low sugar" range are no reason (EU claims rules)', () => {

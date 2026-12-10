@@ -728,28 +728,46 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             with peanut butter" (4 tiles, Skippy red label, Tavor pick,
             Shufersal "not known" list, B&D no red label).
             Amba / halva / broth skipped (no readable label photo on OFF).
-        [~] 6c grains / bakery (started Dec 10). Cornflakes labels READ
-            (photos, per 100 g; not in the code yet): Telma "קורנפלקס של
-            אלופים" 850 g 7290112494351 = 375 kcal / protein 7 / carbs 83.3
-            / sugars 7 / fat 0.9 (no sat-fat line -> notPrinted) / Na 375 /
-            fiber 3; "קמח תירס (89%), סוכר, תמצית לתת שעורה (מכיל גלוטן),
-            מלח, מתחלב (E471), ויטמינים B3 (ניאצין), B6, B2 (ריבופלאבין),
-            B1 (תיאמין), חומצה פולית, B12, ברזל"; no red label. Kellogg's
-            Corn Flakes MAXI 750 g 7290002543237 = 378 / 7 / 84 / 8 / 0.9 /
-            sat 0.2 / Na 452 / fiber 3, red SODIUM label on its front (seen);
-            list in English only: maize, sugar, barley malt flavouring, salt
-            + niacin, iron, B6, B2, B1, folic acid, D, B12. Rami Levy 750 g
-            7290016733532 = 374 / 7.9 / 80.6 / 9.2 / 1.8 (no sat line) / Na
-            400 (not above 400: no red label) / fiber 1.8; "גריסי תירס (91%),
-            סוכר, מלח, לתת שעורה, תערובת ויטמינים [...], ברזל פומאראט".
-            All three add up with fiber at 2 kcal. NEXT: products + drawings
-            for cornflakes, then tortilla (Saborito), ptitim (Osem whole
-            wheat), pita (front+label downloaded) and the others as photos
-            allow. Photos are in scratchpad prod/det/<code>; `node
-            sheet.cjs $PWD/det $PWD/out.png codes...` (FULL paths) = label
-            sheet; `node raws.mjs det <code> full` = every raw photo; OFF
-            search results in prod/dl2 (`python3 -I cands.py dl2 <keys>`).
-            Israeli shop / maker sites are blocked here (only OFF works).
+        [~] 6c grains / bakery (started Dec 10). Cornflakes DONE: Telma
+            "קורנפלקס של אלופים" 850 g (default; the MoH cornflakes entry is
+            Telma's; no sat-fat line -> notPrinted; E471 emulsifier),
+            Kellogg's Corn Flakes MAXI 750 g (red sodium label on its front;
+            Hebrew list = translation of its English one), Rami Levy 750 g
+            (Na 400 is not ABOVE 400: no red label). Labels add up with fiber
+            at 2 kcal (tests). Pick: Kellogg's -> Telma (less salt + sugar);
+            none for Telma / Rami Levy. Fairness rules in `healthierThan`
+            (products.ts): `alignTo` = label numbers that are not really
+            different (same bars as whyBetter: kcal 5 / 5%, sat fat 0.5, salt
+            20 mg / 10% and only above 120 mg, sugars 1 g and only above 5 g,
+            fiber 1 g, protein 1 g) count as equal, so a Nutri-Score step
+            (protein 7.9 vs 7.0) can't make a pick alone; a pick needs at
+            least one real reason (a pro in whyBetter); near ties (< 0.5
+            point) -> fewer "but" trade-offs, then fewer additives. Every
+            earlier pick stayed the same (checked). Drawings: `cerealBox`
+            (3/4 box, side strip skewed on, tuck flap), `FLAKE` + `flakes`
+            (one flake in <defs>, a <use> per flake), `telmaCornflakes`,
+            `kelloggsCornflakes` (name in a script font: Segoe Script on
+            Windows, Dancing Script on Android; other fonts still fit, the
+            width is fixed), `ramiLevyCornflakes`. QA brands.cjs opens "Oven-
+            baked schnitzel" (3 tiles, Kellogg's red label, Use it -> Telma
+            pick -> back to default, Rami Levy no red label). The kosher test
+            in products.test.ts uses `nameKind` (whole words: "מתחלב" =
+            emulsifier, not milk).
+            NEXT: other grains. Only ONE label photo so far for pita (איכות
+            ה-PITTA 7290018527801), tortilla (Saborito whole wheat
+            7290015009126) and ptitim (Osem whole wheat 7290106575011) ->
+            find a 2nd brand with a label photo (detail.mjs on more codes
+            from cands.py) before adding them. Also seen: labneh Rama
+            7290005318337 + Jacobs 7290008866705 both have label photos (6a
+            dairy); parmesan Zanelli only. Most used grains: rice 23 recipes,
+            pita 17, flour 15, whole wheat bread 14, whole wheat pita 10.
+            Photos are in scratchpad prod/det/<code>; `node sheet.cjs
+            $PWD/det $PWD/out.png codes...` (FULL paths) = label sheet;
+            `node raws.mjs det <code> full` = every raw photo; OFF search
+            results in prod/dl2 (`python3 -I cands.py dl2 <keys>`); box
+            fronts on a 10% grid: `python3 -I scratchpad/tools/grid.py img
+            out x0 y0 x1 y1 [W]`. Israeli shop / maker sites are blocked here
+            (only OFF works).
         Data tools (scratchpad prod/): OFF v2 search needs an account now, but
         `cgi/search.pl?...&json=1` works (search.mjs, 7 s apart, 503s happen);
         product API + images work (detail.mjs -> det/<code>/{p.json,front,nut,

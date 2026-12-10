@@ -209,13 +209,45 @@ export function whyBetter(a: Product, b: Product, i?: Pick<Ingredient, 'group'>)
 }
 
 /**
+ * `p` with every label number that is not really different from `cur`'s set
+ * to `cur`'s (the same bars as whyBetter): the healthier pick then comes only
+ * from real differences, never from a number that just crosses a Nutri-Score
+ * step (Rami Levy's cornflakes have 7.9 g protein, Telma's 7.0: one more
+ * Nutri-Score point, but no real difference - while their sugar is 9.2 vs 7).
+ * A number one label doesn't print keeps its value (`notPrinted`).
+ */
+function alignTo(p: Product, cur: Product, i: Pick<Ingredient, 'group'>): Product {
+  const x = per100g(p);
+  const y = per100g(cur);
+  const more = (u: number, v: number, abs: number, rel: number) => u - v >= Math.max(abs, v * rel);
+  const real = (u: number, v: number, abs: number, rel: number) => more(u, v, abs, rel) || more(v, u, abs, rel);
+  const shown = (k: keyof LabelN) => !p.notPrinted?.includes(k) && !cur.notPrinted?.includes(k);
+  const lactose = i.group === 'dairy' && x.sugars <= LACTOSE_MAX && y.sugars <= LACTOSE_MAX;
+  const saltMatters = Math.max(p.n.sodium, cur.n.sodium) > 120;
+  const sugarMatters = Math.max(p.n.sugars, cur.n.sugars) > (p.perMl || cur.perMl ? 2.5 : 5);
+  const n = { ...p.n };
+  if (!real(x.kcal, y.kcal, 5, 0.05)) n.kcal = cur.n.kcal;
+  if (shown('satFat') && Math.abs(x.satFat - y.satFat) < 0.5) n.satFat = cur.n.satFat;
+  if (shown('sodium') && (!saltMatters || !real(x.sodium, y.sodium, 20, 0.1))) n.sodium = cur.n.sodium;
+  if (shown('sugars') && (lactose || !sugarMatters || Math.abs(x.sugars - y.sugars) < 1)) n.sugars = cur.n.sugars;
+  if (shown('fiber') && Math.abs(x.fiber - y.fiber) < 1) n.fiber = cur.n.fiber;
+  if (Math.abs(x.protein - y.protein) < 1) n.protein = cur.n.protein;
+  return { ...p, n };
+}
+
+/** A reason that speaks for the pick (not a "but" trade-off, not "same protein"). */
+const isPro = (w: Why) => w.k !== 'sameProtein' && !w.k.startsWith('but');
+
+/**
  * The healthiest product of the list when it is at least 1 point better than
- * `cur`. Additives count only when both ingredient lists are known: a pack
- * without a photo of its list never wins (or loses) on additives.
+ * `cur` and its label shows at least one real advantage (a pick always comes
+ * with its reason). Only real differences count (`alignTo`). Additives count
+ * only when both ingredient lists are known: a pack without a photo of its
+ * list never wins (or loses) on additives. Near ties (under half a point
+ * apart) go to the pack with fewer "but" trade-offs, then fewer additives.
  */
 export function healthierThan(list: Product[], cur: Product, i: Pick<Ingredient, 'id' | 'group'>): Product | null {
-  let best: Product | null = null;
-  let bestGain = 0;
+  const found: { p: Product; gain: number; buts: number }[] = [];
   for (const p of list) {
     if (p.id === cur.id) continue;
     // Compare only what both packs tell: additives when both ingredient lists
@@ -223,14 +255,17 @@ export function healthierThan(list: Product[], cur: Product, i: Pick<Ingredient,
     // fiber line, so another hummus can't win on fiber it may also have).
     const both = listKnown(p) && listKnown(cur);
     const noFiber = !!(p.notPrinted?.includes('fiber') || cur.notPrinted?.includes('fiber'));
-    const gain = healthPoints(cur, i, both, noFiber) - healthPoints(p, i, both, noFiber);
+    const gain = healthPoints(cur, i, both, noFiber) - healthPoints(alignTo(p, cur, i), i, both, noFiber);
     if (gain < 1 - 1e-9) continue;
-    if (!best || gain > bestGain + 1e-9 || (Math.abs(gain - bestGain) < 1e-9 && p.adds.length < best.adds.length)) {
-      best = p;
-      bestGain = gain;
-    }
+    const why = whyBetter(p, cur, i);
+    if (!why.some(isPro)) continue;
+    found.push({ p, gain, buts: why.filter((w) => w.k.startsWith('but')).length });
   }
-  return best;
+  if (!found.length) return null;
+  const top = Math.max(...found.map((f) => f.gain));
+  const near = found.filter((f) => f.gain > top - 0.5 + 1e-9);
+  near.sort((a, b) => a.buts - b.buts || a.p.adds.length - b.p.adds.length || b.gain - a.gain);
+  return near[0].p;
 }
 
 /** Name with the brand: "Tnuva Cottage cheese 5%" / "קוטג׳ 5% תנובה". */

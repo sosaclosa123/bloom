@@ -1356,6 +1356,237 @@ function shufersalPb() {
   return `${packBody('sfj', jar, '#cfa77d', print, 0.16, 0.26)}${screwCap(64, 5.6, 28, 15.4, { side: '#3d2b22', top: '#5a4332', ridge: '#140d09' }, 3.2)}`;
 }
 
+// ---------------------------------------------------------------- cereal boxes (cornflakes)
+
+/** The box: front x 24..90, y 30..118 (66 x 88, a real cereal front is about 3:4), the right side 14 deep. */
+const CX0 = 24;
+const CX1 = 90;
+const CYT = 30;
+const CYB = 118;
+const CDX = 14;
+const CDY = 5.6;
+
+/**
+ * A cereal box in 3/4 view: front, right side and the top with its tuck
+ * flap. `front` is drawn in real coordinates (clipped to the front); `side`
+ * is designed as a 20-wide strip x 90..110, y 30..118 and skewed onto the side.
+ */
+function cerealBox(o: { front: string; side: string; frontFill: string; sideFill: string; topFill: string; defs?: string }) {
+  const a = CDX / 20;
+  const skew = `matrix(${a} ${-CDY / 20} 0 1 ${+(CX1 - CX1 * a).toFixed(2)} ${+((CX1 * CDY) / 20).toFixed(2)})`;
+  const front = `M${CX0} ${CYT}H${CX1}V${CYB}H${CX0}Z`;
+  const side = `M${CX1} ${CYT}L${CX1 + CDX} ${CYT - CDY}V${CYB - CDY}L${CX1} ${CYB}Z`;
+  const top = `M${CX0} ${CYT}L${CX0 + CDX} ${CYT - CDY}H${CX1 + CDX}L${CX1} ${CYT}Z`;
+  const k = 0.42; // where the tuck flap folds
+  return `<defs>${shade('csh', 0.04, 0.1)}<clipPath id="cfr"><path d="${front}"/></clipPath><clipPath id="csd"><path d="${side}"/></clipPath>${o.defs ?? ''}</defs>
+  <path d="${side}" fill="${o.sideFill}"/>
+  <g clip-path="url(#csd)"><g transform="${skew}">${o.side}</g><path d="${side}" fill="#000" opacity=".12"/></g>
+  <path d="${front}" fill="${o.frontFill}"/>
+  <g clip-path="url(#cfr)">${o.front}</g>
+  <path d="${front}" fill="url(#csh)"/>
+  <path d="${top}" fill="${o.topFill}"/>
+  <path d="M${+(CX0 + CDX * k).toFixed(2)} ${+(CYT - CDY * k).toFixed(2)}H${+(CX1 + CDX * k).toFixed(2)}" stroke="${INK}" stroke-width=".7" opacity=".45"/>
+  <path d="${top}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** One cornflake (a crinkled disk with a curled edge and a little shine), drawn many times with <use>; the fill comes from each use. */
+const FLAKE = `<g id="fk"><path d="M-2.3 -.5C-2.1 -1.6 -.9 -2.2 .3 -2.1C1.5 -2 2.4 -1.1 2.3 .1C2.2 1.2 1.4 2 .2 2.1C-1 2.2 -2 1.6 -2.3 .6Z"/><path d="M-1.4 .5C-.5 -.1 .6 0 1.4 .6" fill="none" opacity=".55"/><path d="M-1 -1.2C-.2 -1.6 .8 -1.4 1.3 -.8" fill="none" stroke="#fff" stroke-opacity=".45"/></g>`;
+
+/** `n` flakes scattered in the ellipse (cx, cy, rx, ry), the back ones first; `s` = size, flakes tilt at random. */
+function flakes(n: number, cx: number, cy: number, rx: number, ry: number, s: number, colors: string[], seed: number, line: string) {
+  const r = rng(seed);
+  const f = (v: number) => +v.toFixed(2);
+  const out: [number, string][] = [];
+  for (let i = 0; i < n; i++) {
+    const t = r() * Math.PI * 2;
+    const d = Math.sqrt(r());
+    const y = cy + Math.sin(t) * d * ry;
+    const sc = s * (0.8 + r() * 0.4);
+    out.push([y, `<use href="#fk" transform="translate(${f(cx + Math.cos(t) * d * rx)} ${f(y)}) rotate(${Math.round(r() * 360)}) scale(${f(sc)} ${f(sc * (0.55 + r() * 0.45))})" fill="${colors[Math.floor(r() * colors.length)]}"/>`]);
+  }
+  return `<g stroke="${line}" stroke-width=".3">${out.sort((a, b) => a[0] - b[0]).map((o) => o[1]).join('')}</g>`;
+}
+
+/** One flake at a spot (loose ones next to the bowl). */
+const flake = (x: number, y: number, a: number, s: number, fill: string) =>
+  `<use href="#fk" transform="translate(${x} ${y}) rotate(${a}) scale(${s})" fill="${fill}" stroke="#b8741f" stroke-width=".3"/>`;
+
+const TELMA_FLAKES = ['#f3be55', '#eaa63f', '#f6cd6e', '#df9636'];
+
+/**
+ * Telma "קורנפלקס של אלופים" 850 g (photos: front + side): golden box; green
+ * band "אריזת 850 גרם"; white band with the kashrut block, "made in Israel",
+ * "6 vitamins and iron", "½ tsp sugar a serving" and the sun; red Telma
+ * ribbon; dark red title; a golden bowl of flakes in milk, a spoon of flakes,
+ * the "No. 1" ring, a yellow gingham napkin, a cup of milk at the edge.
+ * Side: the title, the nutrition table, the allergy band.
+ */
+function telmaCornflakes() {
+  // Measured on the photo as parts of the front (fx, fy), placed on the box.
+  const X = (fx: number) => +(24 + 68.4 * fx).toFixed(1);
+  const Y = (fy: number) => +(30 + 96.2 * fy).toFixed(1);
+  const edge = (fx: number) => Y(0.215 + 0.09 * fx); // the white band's sloping lower edge
+  const red = '#a3172c';
+  const dark = '#3a3a3a';
+  const sun = [0, 45, 90, 135, 180, 225, 270, 315]
+    .map((a) => {
+      const c = Math.cos((a * Math.PI) / 180);
+      const s = Math.sin((a * Math.PI) / 180);
+      return `M${+(85.9 + 1.9 * c).toFixed(2)} ${+(44.2 + 1.9 * s).toFixed(2)}L${+(85.9 + 2.9 * c).toFixed(2)} ${+(44.2 + 2.9 * s).toFixed(2)}`;
+    })
+    .join('');
+  const defs = `${FLAKE}<radialGradient id="tg" cx=".55" cy=".5" r=".75"><stop offset="0" stop-color="#f9d257"/><stop offset=".55" stop-color="#f2bd3a"/><stop offset="1" stop-color="#e49a26"/></radialGradient>
+  <clipPath id="tnp"><path d="M${X(0.69)} ${Y(0.775)}L${X(0.94)} ${Y(0.745)}L90 118H${X(0.71)}Z"/></clipPath>`;
+  const front = `<rect x="24" y="30" width="66" height="88" fill="url(#tg)"/>
+  <rect x="24" y="30" width="66" height="${+(Y(0.105) - 30).toFixed(1)}" fill="#1f6e4e"/>
+  ${T(X(0.49), Y(0.083), 8, '#fff', 'אריזת 850 גרם', +(X(0.87) - X(0.12)).toFixed(1), { weight: 900 })}
+  <path d="M24 ${Y(0.105)}H90V${edge(0.965)}L24 ${edge(0)}Z" fill="#fbf6e9"/>
+  <path d="M24 ${Y(0.105)}H${X(0.29)}V${edge(0.29)}L24 ${edge(0)}Z" fill="#b01e2e"/>
+  <path d="M24 ${edge(0)}L90 ${edge(0.965)}" stroke="#d0202c" stroke-width=".9"/>
+  <circle cx="${X(0.065)}" cy="${Y(0.155)}" r="2.6" fill="#fff"/><circle cx="${X(0.065)}" cy="${Y(0.155)}" r="1.9" fill="none" stroke="#b01e2e" stroke-width=".35"/>
+  <path d="M${X(0.065) - 1.1} ${Y(0.15)}H${X(0.065) + 1.1}M${X(0.065) - 1.2} ${Y(0.165)}H${X(0.065) + 1.2}" stroke="#b01e2e" stroke-width=".4" stroke-dasharray=".8 .3"/>
+  <path d="M${X(0.13)} 41.6V48.8" stroke="#fff" stroke-width=".3" opacity=".8"/>
+  ${T(X(0.21), 42.6, 1.7, '#fff', 'בהשגחת הבד״ץ', 8.6, { weight: 600 })}
+  ${T(X(0.21), 44.6, 1.5, '#fff', 'ירושלים', 5, { weight: 600 })}
+  ${T(X(0.21), 46.6, 1.6, '#fff', 'העדה החרדית', 8, { weight: 600 })}
+  ${T(X(0.21), Y(0.2), 1.9, '#fff', 'פרווה', 4.6)}
+  <path d="M46.6 46.4A3.4 3.4 0 0 1 53.4 46.4Z" fill="#2e2e2e"/><path d="M48.4 46.4A1.6 1.6 0 0 1 51.6 46.4Z" fill="#fbf6e9"/>
+  ${T(50, 47.9, 1.5, '#2e2e2e', 'מיוצר', 4)}${T(50, 49.6, 1.5, '#2e2e2e', 'בישראל', 5.2)}
+  <path d="M${X(0.445)} 41.8V49.4M${X(0.625)} 41.8V49.4M${X(0.8)} 41.8V49.4" stroke="#8a8a8a" stroke-width=".25"/>
+  ${T(X(0.505), 43, 1.7, dark, 'מכיל 6', 4.6, { weight: 700 })}${T(X(0.505), 45.1, 1.7, dark, 'ויטמינים', 6, { weight: 700 })}${T(X(0.505), 47.2, 1.7, dark, 'וברזל', 4.2, { weight: 700 })}
+  <path d="M61.6 44.6L63 46.2L65.4 42.8" fill="none" stroke="${dark}" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="${X(0.69)}" cy="${Y(0.14)}" rx="2.6" ry=".9" fill="#2e2e2e" transform="rotate(-8 ${X(0.69)} ${Y(0.14)})"/>
+  <path d="M73.6 43.1Q76.5 42.4 ${X(0.81)} ${Y(0.115)}" fill="none" stroke="#2e2e2e" stroke-width=".45" stroke-linecap="round"/>
+  ${T(X(0.705), Y(0.18), 1.7, dark, 'כפית ½', 4.6, { weight: 700 })}${T(X(0.705), Y(0.2), 1.7, dark, 'סוכר למנה*', 7, { weight: 700 })}
+  <circle cx="85.9" cy="44.2" r="1.3" fill="none" stroke="#ea5a3c" stroke-width=".4"/><path d="${sun}" stroke="#ea5a3c" stroke-width=".4" stroke-linecap="round"/>
+  ${T(85, Y(0.218), 1.9, '#e0443a', 'מחויבים לבוקר', 8.5, { weight: 600 })}${T(85, Y(0.245), 1.9, '#e0443a', 'טוב יותר', 5.6, { weight: 600 })}
+  <path d="M45.5 53.2Q58.5 49.6 71.2 55.5L71.7 66.2Q59 65.2 46.6 62.2Z" fill="#e4252d" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>
+  <g transform="rotate(5 59 60.5)">${T(59, 62.4, 6.6, '#fff', 'תלמה', 15, { weight: 900 })}</g>
+  ${T(X(0.482), Y(0.452), 7.8, red, 'קורנפלקס', 42.4, { weight: 900 })}
+  ${T(X(0.475), Y(0.497), 4.4, red, 'של אלופים', 24, { weight: 900 })}
+  <g clip-path="url(#tnp)" transform="rotate(-7 80 110)">${gingham(68, 98, 26, 24, 1.8, '#f7d77a', '#efbb42')}</g>
+  ${flake(80.5, 108, 30, 1.2, '#eaa63f')}
+  ${flake(37.2, 76.8, 20, 1.05, '#f3be55')}${flake(40.6, 75.6, 110, 0.95, '#eaa63f')}${flake(38.8, 79.4, 70, 0.9, '#f6cd6e')}
+  <path d="M24 ${Y(0.73)}L31.8 90.2" stroke="#5b3b22" stroke-width="1.5" stroke-linecap="round"/>
+  <ellipse cx="34.9" cy="84.8" rx="4.3" ry="3.5" fill="#7a5a3c" transform="rotate(-35 34.9 84.8)"/>
+  ${flakes(7, 34.9, 83.8, 3.4, 2.8, 1.05, TELMA_FLAKES, 3, '#b8741f')}
+  <circle cx="34.8" cy="100" r="5.6" fill="none" stroke="#b31d2c" stroke-width=".5"/>
+  ${T(34.8, 96.8, 1.5, '#b31d2c', 'קורנפלקס', 5.6)}${T(34.8, 102.9, 7.4, '#b31d2c', '1', 3.2, { weight: 900 })}${T(34.8, 104.6, 1.3, '#b31d2c', 'מספר 1 בישראל', 6.6)}
+  ${T(X(0.164), Y(0.813), 3.4, red, '850 גרם', 8.7, { weight: 900 })}
+  ${T(X(0.185), Y(0.847), 3.1, red, 'פתיתי תירס קלויים', 11.6, { weight: 900 })}
+  <path d="M31 113.6H47M31 115.1H46M31 116.5H44" stroke="#7a4a1a" stroke-width=".5" stroke-dasharray="1.6 .5 .8 .5" opacity=".6"/>
+  <ellipse cx="${X(0.93)}" cy="${Y(0.55)}" rx="7.6" ry="7.4" fill="#f4cf56" stroke="#d9a62c" stroke-width=".6"/><ellipse cx="${X(0.93)}" cy="${Y(0.55)}" rx="5.9" ry="5.7" fill="#fffaf0"/>
+  <circle cx="62" cy="97.3" r="16.2" fill="#f0b52a" stroke="#c98a1a" stroke-width=".6"/>
+  <circle cx="62" cy="97.3" r="13.8" fill="#fdf8ec"/>
+  <path d="M48.2 86.4C46.8 85.2 45.2 85.6 45.4 86.8C45.6 88 47.4 88.2 48.6 87.6ZM47.2 107.4C45.6 107.6 44.6 109 45.6 109.8C46.6 110.6 48 109.6 48.4 108.4ZM51 83C50.6 81.6 51.6 80.8 52.4 81.6C53 82.4 52.2 83.4 51 83Z" fill="#fffdf6"/>
+  ${flakes(48, 62, 97.4, 12.6, 12.6, 1.55, TELMA_FLAKES, 7, '#b8741f')}`;
+  const side = `<rect x="90" y="30" width="20" height="88" fill="#f0b630"/>
+  ${T(100, 36.5, 3.6, red, 'קורנפלקס', 16, { weight: 900 })}${T(100, 40, 2.6, red, 'של אלופים', 10, { weight: 900 })}${T(100, 42.6, 1.6, '#5a3a1a', 'פתיתי תירס קלויים', 10, { weight: 700 })}
+  <path d="M95.8 44.9a.8 .8 0 1 0 0 .01M100.8 44.9a.8 .8 0 1 0 0 .01M105.8 44.9a.8 .8 0 1 0 0 .01" fill="none" stroke="#5a3a1a" stroke-width=".3"/>
+  <rect x="92" y="47.5" width="16" height="49" fill="#fbe7a6" stroke="#6a4a1a" stroke-width=".3"/>
+  <path d="${Array.from({ length: 19 }, (_, i) => `M92 ${+(50 + i * 2.45).toFixed(2)}H108`).join('')}M97.4 47.5V96.5M101 47.5V96.5" stroke="#6a4a1a" stroke-width=".22"/>
+  ${sidePrint([93.5, 95.5, 98.6, 102, 104.6, 106.6], 48.4, 95.8, '#6a4a1a')}
+  <path d="M92 98.4H108M92 100H107M92 101.6H105" stroke="#6a4a1a" stroke-width=".4" stroke-dasharray="1.4 .4" opacity=".6"/>
+  <rect x="92" y="103" width="16" height="2.6" fill="#2b2420"/>${T(100, 104.9, 1.5, '#fff', 'מידע על אלרגנים', 9, { weight: 700 })}
+  <rect x="92" y="105.6" width="16" height="3" fill="#fff" stroke="#2b2420" stroke-width=".3"/>
+  <path d="M93 111H102M93 112.8H101" stroke="${red}" stroke-width=".5" stroke-dasharray="1.2 .4"/>`;
+  return cerealBox({ front, side, defs, frontFill: '#f2bd3a', sideFill: '#f0b630', topFill: '#1d6449' });
+}
+
+const KELLOGGS_FLAKES = ['#e9a347', '#dc8f33', '#f2bd62', '#cf7f29'];
+/** A bold script for the Kellogg's name (Windows: Segoe Script, Android: Dancing Script). */
+const SCRIPT = "'Segoe Script', 'Dancing Script', 'Brush Script MT', cursive";
+
+/**
+ * Kellogg's Corn Flakes MAXI 750 g (photos: front + side): white box, yellow
+ * "MAXI" band, the big red script name (its last letter runs off the
+ * front), black "CORN FLAKES", the green rooster (red comb and wattle,
+ * yellow beak) beside a white bowl of golden flakes, the red sodium label
+ * on the rooster, "x25" servings. Side: green with a lighter wave, barcode.
+ */
+function kelloggsCornflakes() {
+  const X = (fx: number) => +(24 + 66 * fx).toFixed(1);
+  const Y = (fy: number) => +(30 + 88 * fy).toFixed(1);
+  const defs = `${FLAKE}${grad('kg', [[0, '#1f7c35'], [1, '#3aa54b']])}${grad('kgs', [[0, '#2c9a44'], [1, '#1d7533']])}`;
+  const front = `<rect x="24" y="30" width="66" height="${+(Y(0.085) - 30).toFixed(1)}" fill="#f7e11e"/><path d="M24 ${Y(0.085)}H90" stroke="#e9b21a" stroke-width=".5"/>
+  ${T(X(0.5), 36.3, 6.2, '#d7262e', 'MAXI', 22.4, { weight: 900 })}
+  ${T(26, Y(0.288), 22, '#d42a31', 'Kellogg', 66, { weight: 700, font: SCRIPT, anchor: 'start' })}
+  ${T(X(0.465), Y(0.41), 9.4, '#1d1d1b', 'CORN', 19.1, { weight: 900 })}
+  ${T(X(0.467), Y(0.471), 5.8, '#1d1d1b', 'FLAKES', 18.5, { weight: 900 })}
+  <ellipse cx="58.6" cy="95.1" rx="18.4" ry="20" fill="#fdfdfb" stroke="#d8d8d2" stroke-width=".6"/>
+  <ellipse cx="58.6" cy="95.4" rx="16" ry="17.6" fill="#f1efe8"/>
+  ${flakes(64, 58.6, 95.6, 14.6, 16.2, 1.9, KELLOGGS_FLAKES, 11, '#a9651c')}
+  <path d="M27.3 82.8C25.5 81 24.9 78.5 25.6 75.8C27 77 28.6 78 30 78C29.3 75 30.6 72.4 32.6 71.4C33.4 73.5 34.4 75.4 35.8 76.4C36.4 73.6 38.6 72.2 41.4 72.4C40.6 74 40.8 76 42.5 78L42.5 81Z" fill="#d6252e"/>
+  <path d="M24 118V89C24.8 86.5 26 84.5 27.5 83C29.5 80.6 33 79.2 36.5 79C39.6 78.9 42.2 79.8 43.6 81.8L44 83.6C44 86 43.3 87.4 42 88.8C40.3 90.6 39.6 92.5 39.8 94.6C40 98 42.6 100.5 43.3 104.5C44 108 43.6 113 43.2 118Z" fill="url(#kg)"/>
+  <path d="M24 98.6C28.5 98.4 32.6 101.2 34.4 105.6C35.8 109.6 35.4 114 34.6 118H24Z" fill="#1a6a2d" opacity=".85"/>
+  <path d="M30.6 104.2a.35 .35 0 1 0 0 .01M32.8 106.6a.35 .35 0 1 0 0 .01M30.4 108.8a.35 .35 0 1 0 0 .01" stroke="#fff" stroke-width=".5" opacity=".45"/>
+  <ellipse cx="37.2" cy="82.4" rx="1.6" ry="1.4" fill="#fff"/>
+  <path d="M42.5 81.9L46.1 78.9L44.2 82.2L45.5 85Z" fill="#f4c21d" stroke="#d79a12" stroke-width=".35" stroke-linejoin="round"/>
+  <path d="M43 85.6C43.6 88.4 43 91.2 41.6 93C40.7 94 39.6 93.4 39.8 92C40.2 89.6 41.4 87.4 43 85.6Z" fill="#d6252e"/>
+  <path d="${rbox(25.4, 112.4, 2.6, 3.2, 0.6)}${rbox(28.4, 112.4, 2.6, 3.2, 0.6)}" fill="#e8efe8" opacity=".85"/>
+  ${redMark(X(0.215), Y(0.927), 5.3, 'sodium')}
+  <path d="M84.4 111.6V108.4M84.4 109.8C82.8 109.4 82 108.4 82 107.2C83.4 107.4 84.2 108.3 84.4 109.8ZM84.4 109.2C85.9 108.7 86.7 107.7 86.7 106.5C85.4 106.8 84.6 107.7 84.4 109.2Z" fill="#3f8f3a" stroke="#3f8f3a" stroke-width=".3"/>
+  <path d="M80.4 112.2H88.4C88.4 115 86.6 116.8 84.4 116.8C82.2 116.8 80.4 115 80.4 112.2Z" fill="#3f8f3a"/>
+  ${T(84.4, 115.2, 2.2, '#fff', 'x25', 4.2, { weight: 800 })}`;
+  const side = `<rect x="90" y="30" width="20" height="88" fill="#fbfbf8"/>
+  <path d="M90 78C96 66 102 50 110 36V118H90Z" fill="url(#kgs)"/>
+  <path d="M90 96C97 84 104 64 110 52V62C104 74 98 90 92 104Z" fill="#5cb85c" opacity=".5"/>
+  <rect x="91" y="104" width="18" height="11" fill="#fff"/>
+  <path d="${[105, 105.8, 106.9, 107.5, 108.4, 109.6, 110.2, 111.1, 112.3, 113, 113.8].map((y, i) => `M92 ${y}h${i % 3 === 0 ? 16 : 15.4}`).join('')}" stroke="#1d1d1b" stroke-width="${0.45}"/>`;
+  return cerealBox({ front, side, defs, frontFill: '#fbfbf8', sideFill: '#fbfbf8', topFill: '#eed41b' });
+}
+
+const RL_FLAKES = ['#f4c24f', '#eba83a', '#f7d272', '#e09a32'];
+
+/**
+ * Rami Levy cornflakes 750 g (photo: front + side): red box, white "רמי לוי
+ * שיווק השקמה" with the blue logo, a yellow lens glowing white in the middle,
+ * red title, milk pouring into a white bowl heaped with flakes, a splash on
+ * the right, green "מועשר בויטמינים ובברזל" with leaves, white "750 גרם".
+ * Side: yellow with red ends, the name and title, red ingredients block.
+ */
+function ramiLevyCornflakes() {
+  const X = (fx: number) => +(24 + 66 * fx).toFixed(1);
+  const Y = (fy: number) => +(30 + 88 * fy).toFixed(1);
+  const red = '#d9232a';
+  const defs = `${FLAKE}<radialGradient id="ry" cx=".52" cy=".46" r=".62"><stop offset="0" stop-color="#fffbe8"/><stop offset=".38" stop-color="#fcee9e"/><stop offset=".78" stop-color="#f5d541"/><stop offset="1" stop-color="#efc72e"/></radialGradient>`;
+  const front = `<path d="M24 48.5Q57 39.2 90 47.6V105.5C86 108 80 111.8 72 112.6C58 114 45 105 24 103.5Z" fill="url(#ry)"/>
+  ${T(X(0.43), Y(0.115), 4.9, '#fff', 'רמי לוי שיווק השקמה', 34.3, { weight: 900 })}
+  ${T(X(0.465), Y(0.137), 1.5, '#fff', 'סל הקניות הזול במדינה', 25.7, { weight: 600 })}
+  <rect x="${X(0.71)}" y="${Y(0.07)}" width="4.2" height="4.4" rx="1" fill="#2b5ca8" stroke="#fff" stroke-width=".3"/>
+  <path d="M71.9 37.4V38.6A1.1 1.1 0 0 0 74.1 38.6V37.4M73 37.4V39.2" fill="none" stroke="#fff" stroke-width=".45" stroke-linecap="round"/>
+  <path d="M35.4 47.8C37 58 40 68 42 79L46 78.6C44.6 68 42.4 57 40.6 47.2Z" fill="#fffdf5" opacity=".92"/>
+  <path d="M53 59C53.4 64 53.6 69 53.4 74H55C55 69 54.8 64 54.4 59Z" fill="#fffdf5" opacity=".7"/>
+  ${T(X(0.465), Y(0.312), 7.6, red, 'קורנפלקס', 33.6, { weight: 900 })}
+  ${T(X(0.455), Y(0.373), 2.6, '#4a4a32', 'פתיתי תירס קלויים', 19.1, { weight: 600 })}
+  <path d="M80 82C82 76 85 70 88.5 61.5C88 66 86.5 72 84 78Z" fill="#fffdf5" opacity=".9"/>
+  <path d="M86 66.2a.8 .8 0 1 0 0 .01M88.6 70.2a.6 .6 0 1 0 0 .01M83.6 73.8a.7 .7 0 1 0 0 .01" stroke="#fffdf5" stroke-width="1.3" stroke-linecap="round"/>
+  <ellipse cx="${X(0.15)}" cy="${Y(0.79)}" rx="9" ry="3" fill="#fffdf3" opacity=".85"/>
+  <ellipse cx="59" cy="82.8" rx="25" ry="6" fill="#efe9dc"/>
+  ${flakes(46, 59, 81.6, 23, 5.6, 1.6, RL_FLAKES, 5, '#b77a1c')}
+  ${flakes(40, 63, 76.6, 17.5, 6, 1.6, RL_FLAKES, 9, '#b77a1c')}
+  <path d="M34 82.8A25 6 0 0 0 84 82.8C83.4 94.5 72.4 101.4 59 101.4C45.6 101.4 34.6 94.5 34 82.8Z" fill="#fbfaf6" stroke="#dcd8cc" stroke-width=".5"/>
+  <path d="M70 99.4C77 96.6 82 91.6 83.4 85.6" fill="none" stroke="#e4dfd2" stroke-width="1.4" stroke-linecap="round"/>
+  ${flake(X(0.74), Y(0.84), 40, 1.3, '#eba83a')}
+  <path d="M51.6 111.6C49.6 111 48.4 109 48.8 106.8C50.8 107.4 52 109.2 51.6 111.6ZM52 111.4C52.4 108.6 54.4 106.8 57 106.6C56.8 109.2 54.8 111.2 52 111.4Z" fill="#79b43d"/>
+  <path d="M51.4 110.8L49.6 107.8M52.6 110.8L55.8 107.6" stroke="#fff" stroke-width=".3" opacity=".8"/>
+  <g transform="rotate(-14 67.9 107.9)">${T(67.9, 109, 3, '#5d9a2c', 'מועשר בויטמינים ובברזל', 26.5, { weight: 800 })}</g>
+  ${T(X(0.45), Y(0.976), 3.5, '#fff', '750 גרם', 9.5, { weight: 800 })}`;
+  const side = `<rect x="90" y="30" width="20" height="88" fill="#efd23c"/>
+  <rect x="90" y="30" width="20" height="3" fill="${red}"/><rect x="90" y="111.5" width="20" height="6.5" fill="${red}"/>
+  ${T(100, 36.3, 1.9, '#3a3a2a', 'רמי לוי', 7, { weight: 800 })}${T(100, 38.4, 1.6, '#3a3a2a', 'שיווק השקמה', 10, { weight: 700 })}
+  ${T(100, 43.4, 3.5, red, 'קורנפלקס', 15.5, { weight: 900 })}
+  <rect x="93" y="45.6" width="14" height="4.4" rx="1.2" fill="${red}"/>${T(100, 48.6, 1.7, '#fff', 'מועשר בויטמינים', 11, { weight: 700 })}
+  <rect x="92" y="51" width="16" height="13" fill="#c8232a"/>
+  <path d="${Array.from({ length: 5 }, (_, i) => `M93.5 ${53.2 + i * 2.2}H106.5`).join('')}" stroke="#fff" stroke-width=".5" stroke-dasharray="1.4 .4" opacity=".85"/>
+  <path d="${Array.from({ length: 5 }, (_, i) => `M93 ${67 + i * 2.2}H107`).join('')}" stroke="#5a5030" stroke-width=".4" stroke-dasharray="1.2 .4" opacity=".7"/>
+  <rect x="94" y="82" width="12" height="6" fill="#fff"/>
+  <path d="M95 82.6V87.4M95.8 82.6V87.4M97 82.6V87.4M98.4 82.6V87.4M99.2 82.6V87.4M100.6 82.6V87.4M101.8 82.6V87.4M102.6 82.6V87.4M104 82.6V87.4M105 82.6V87.4" stroke="#1d1d1b" stroke-width=".45"/>`;
+  return cerealBox({ front, side, defs, frontFill: red, sideFill: '#efd23c', topFill: '#c51f26' });
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -1394,6 +1625,9 @@ const PICS: Record<string, () => string> = {
   'bd-pb': bdPb,
   'tavor-pb': tavorPb,
   'shufersal-pb': shufersalPb,
+  'telma-cornflakes': telmaCornflakes,
+  'kelloggs-cornflakes': kelloggsCornflakes,
+  'ramilevy-cornflakes': ramiLevyCornflakes,
 };
 
 /** True when the product has its own drawing. */
