@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BRANDS, DEFAULT_PRODUCT, PRODUCTS } from '../data/products';
 import { INGREDIENT } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
-import { addClass, factsFor, healthierThan, listKnown, per100g, productFor, productsOf, whyBetter, withProducts, type Product } from './products';
+import { addClass, factsFor, gradeOf, healthierThan, listKnown, per100g, productFor, productsOf, redOf, whyBetter, withProducts, type Product } from './products';
 import { redLabels } from './nutrition';
 import { recipeNutrition } from './kitchen';
 import type { FoodsIL } from './food';
@@ -122,6 +122,38 @@ describe('healthier brand', () => {
       const n = P(id).n;
       expect(Math.abs(4 * n.protein + 4 * n.carbs + 9 * n.fat - n.kcal), id).toBeLessThanOrEqual(2);
     }
+  });
+
+  it('tahini: label numbers as printed, red labels as on the fronts, the healthier pick and why', () => {
+    const tahini = INGREDIENT.get('tahini')!;
+    // Atwater with fiber (2 kcal/g): what was read adds up within 2 kcal.
+    for (const id of ['alarz-tahini', 'achva-tahini', 'baraka-tahini-whole', 'shufersal-tahini']) {
+      const n = P(id).n;
+      expect(Math.abs(4 * n.protein + 4 * n.carbs + 9 * n.fat + 2 * n.fiber - n.kcal), id).toBeLessThanOrEqual(2);
+    }
+    // Har Bracha prints no fiber line: its carbohydrates hold the fiber (4 x protein + 4 x carbs + 9 x fat).
+    const hb = P('harbracha-tahini');
+    expect(Math.abs(4 * hb.n.protein + 4 * hb.n.carbs + 9 * hb.n.fat - hb.n.kcal)).toBeLessThanOrEqual(2);
+    // By the numbers every tahini would get "high saturated fat" (9-11 g), but only Har Bracha's front prints it.
+    expect(redLabels(per100g(P('alarz-tahini')), factsFor(tahini, P('alarz-tahini')))).toEqual(['satFat']);
+    expect(redOf(P('alarz-tahini'), tahini)).toEqual([]);
+    expect(redOf(hb, tahini)).toEqual(['satFat']);
+    expect(redOf(P('gilboa-yellow-5'), INGREDIENT.get('yellow-cheese')!)).toEqual(['sodium']); // no `red` = by the rules
+    // Al Arz (the default) -> Baraka whole-sesame: less saturated fat and salt, more fiber.
+    const best = healthierThan(productsOf(PRODUCTS, 'tahini'), P('alarz-tahini'), tahini);
+    expect(best?.id).toBe('baraka-tahini-whole');
+    expect(whyBetter(best!, P('alarz-tahini'), tahini)).toEqual([{ k: 'sat', a: 9.1, b: 10.5 }, { k: 'salt', a: 20, b: 180 }, { k: 'fiber', a: 11, b: 8 }]);
+    expect(healthierThan(productsOf(PRODUCTS, 'tahini'), best!, tahini)).toBeNull();
+  });
+
+  it('a label without a fiber line gets no fiber points and no fiber reason (Har Bracha)', () => {
+    const tahini = INGREDIENT.get('tahini')!;
+    const hb = P('harbracha-tahini');
+    const withFiber: Product = { ...hb, notPrinted: [] };
+    expect(gradeOf(hb, tahini)!.score).toBeGreaterThan(gradeOf(withFiber, tahini)!.score);
+    const why = whyBetter(P('baraka-tahini-whole'), hb, tahini);
+    expect(why.some((w) => w.k === 'fiber')).toBe(false);
+    expect(why).toContainEqual({ k: 'salt', a: 20, b: 220 });
   });
 
   it("plain dairy's lactose is not a sugar reason (mozzarella flakes 1.3 g = the milk's own)", () => {

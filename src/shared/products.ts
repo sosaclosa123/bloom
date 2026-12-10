@@ -20,7 +20,7 @@
 // than the one in the recipe, and the reasons are the real differences
 // between the two labels (with the trade-offs, if any).
 import type { Ingredient } from '../data/ingredients';
-import { nutriScore, type FoodFacts, type Grade } from './nutrition';
+import { nutriScore, redLabels, type FoodFacts, type Grade, type RedLabel } from './nutrition';
 
 /** Per 100 g (or 100 ml when the label is per ml) exactly as printed on the label. Sodium in mg. */
 export interface LabelN {
@@ -60,6 +60,10 @@ export interface Product {
    *  the label; `n` then holds the Ministry of Health value of the same food,
    *  used only for the healthier comparison. */
   notPrinted?: (keyof LabelN)[];
+  /** Israeli red labels as printed on the pack's front (seen on the photo);
+   *  unset = worked out from the label by the rules. (100% sesame tahini:
+   *  most fronts show none, Har Bracha's shows saturated fat.) */
+  red?: RedLabel[];
   /** Fruit / vegetables / legumes % when the label says it (Nutri-Score). */
   fvl?: number;
   /** Date the numbers were checked against the package photo. */
@@ -107,7 +111,17 @@ export function factsFor(i: Pick<Ingredient, 'id' | 'group'>, p?: Pick<Product, 
 /** Nutri-Score of a product (on the label's own basis: per 100 ml for drinks). */
 export function gradeOf(p: Product, i: Pick<Ingredient, 'id' | 'group'>): { score: number; grade: Grade } | null {
   const f = factsFor(i, p);
-  return nutriScore(f.kind === 'drink' ? p.n : per100g(p), f);
+  const n = f.kind === 'drink' ? p.n : per100g(p);
+  // A label without a fiber line gets no fiber points (the Nutri-Score's own
+  // rule for fiber that isn't declared): an estimate never makes a pack win.
+  return nutriScore(p.notPrinted?.includes('fiber') ? { ...n, fiber: 0 } : n, f);
+}
+
+/** The pack's red labels: as printed on its front when known, else by the rules. */
+export function redOf(p: Product, i: Pick<Ingredient, 'id' | 'group'>): RedLabel[] {
+  if (p.red) return p.red;
+  const f = factsFor(i, p);
+  return redLabels(f.kind === 'drink' ? p.n : per100g(p), f);
 }
 
 export interface Adds {

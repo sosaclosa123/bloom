@@ -304,6 +304,37 @@ const RUNS = [
       await reachable('mozzarella');
       await p.keyboard.press('Escape');
     }
+    // ---- tahini (5 brands; Al Arz has no red label, the healthier pick = Baraka whole-sesame; Har Bracha: red label, no fiber line)
+    await openRecipe(he ? 'חומוס ביתי' : 'homemade hummus');
+    const taRow = p.locator('.kt-ing2 > li', { hasText: he ? 'טחינה' : 'Tahini' });
+    if ((await taRow.count()) !== 1) bad(`hummus: ${await taRow.count()} "tahini" rows (want 1)`);
+    else {
+      await taRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 5) bad(`tahini has ${n} brand tiles (want 5)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Al Arz tahini: its front has no red label');
+      const lg = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!lg.includes('670') || !lg.includes('10.5') || !lg.includes('180') || !(he ? /שומשום/ : /Sesame/).test(lg)) bad(`Al Arz label: ${lg.slice(0, 220)}`);
+      const better = p.locator('.pr-better');
+      if (!(await better.count())) bad('tahini: no "healthier" card (want Baraka whole-sesame)');
+      else {
+        const bt = (await better.textContent()).replace(/\s+/g, ' ');
+        if (!(he ? /בארכה/ : /Baraka/).test(bt) || !bt.includes('180') || !/\b20\b/.test(bt)) bad(`tahini healthier card: ${bt.slice(0, 220)}`);
+      }
+      await shot('tahini');
+      await cut('tahini');
+      await reachable('tahini');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'הר ברכה' : 'Har Bracha' }).click();
+      await settle();
+      const hb = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!hb.includes('699') || !hb.includes('220')) bad(`Har Bracha label: ${hb.slice(0, 220)}`);
+      if (/fiber|סיבים/i.test(hb)) bad('Har Bracha label shows a fiber line (the pack prints none)');
+      if ((await p.locator('.pr-label .hl-red').count()) !== 1) bad('Har Bracha: want 1 red label (saturated fat, as on its front)');
+      await cut('tahini-hb');
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

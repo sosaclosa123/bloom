@@ -826,6 +826,209 @@ function gadMozzarella() {
   <path d="M14 46Q18 24 40 15" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".45"/>`;
 }
 
+// ---------------------------------------------------------------- tahini (jars and squeeze bottles)
+
+/** Fixed pseudo-random numbers (the same drawing every time). */
+const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+/** `n` small seeds (ovals) in the box, one path per colour so the drawing stays small; `keep` = only where it says yes. */
+function grains(n: number, box: [number, number, number, number], len: number, wid: number, colors: string[], seed: number, keep?: (x: number, y: number) => boolean) {
+  const [x, y, w, h] = box;
+  const r = rng(seed);
+  const d = colors.map(() => '');
+  const f = (v: number) => +v.toFixed(2);
+  for (let k = 0, made = 0; k < n * 5 && made < n; k++) {
+    const cx = x + r() * w;
+    const cy = y + r() * h;
+    const t = r() * Math.PI;
+    const c = Math.floor(r() * colors.length);
+    if (keep && !keep(cx, cy)) continue;
+    const dx = f(Math.cos(t) * len);
+    const dy = f(Math.sin(t) * len);
+    const a = `a${f(len / 2)} ${f(wid / 2)} ${Math.round((t * 180) / Math.PI)} 1 0`;
+    d[c] += `M${f(cx - dx / 2)} ${f(cy - dy / 2)}${a} ${dx} ${dy}${a} ${f(-dx)} ${f(-dy)}z`;
+    made++;
+  }
+  return d.map((p, i) => (p ? `<path d="${p}" fill="${colors[i]}"/>` : '')).join('');
+}
+
+/** A pack: base colour, its print clipped to it, side shading, the outline on top. */
+function packBody(id: string, d: string, fill: string, print: string, a = 0.14, b = 0.22) {
+  return `<defs><clipPath id="${id}"><path d="${d}"/></clipPath>${shade(`${id}h`, a, b)}</defs>
+  <path d="${d}" fill="${fill}"/><g clip-path="url(#${id})">${print}</g><path d="${d}" fill="url(#${id}h)"/>
+  <path d="${d}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** A ridged screw cap seen a little from above (top ellipse, ridges down the side). */
+function screwCap(cx: number, top: number, rx: number, h: number, c: { side: string; top: string; ridge: string }, ry = 3) {
+  const x0 = cx - rx;
+  const x1 = cx + rx;
+  const yb = top + h;
+  const side = `M${x0} ${top}V${yb}A${rx} ${ry} 0 0 0 ${x1} ${yb}V${top}Z`;
+  const ridges: string[] = [];
+  for (let x = x0 + 2; x < x1 - 1.4; x += 2.2) ridges.push(`M${x.toFixed(1)} ${top + 1.6}V${(yb + ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2)) - 0.8).toFixed(1)}`);
+  return `<path d="${side}" fill="${c.side}"/><path d="${ridges.join('')}" stroke="${c.ridge}" stroke-width=".7" opacity=".55"/>
+  <path d="M${(x0 + rx * 0.3).toFixed(1)} ${top + 2}V${yb + ry * 0.7}" stroke="#fff" stroke-width="1.6" opacity=".35"/>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="${c.top}" stroke="${INK}" stroke-width="2"/>`;
+}
+
+/** Al Arz tahini 1 kg: white jar, red ridged cap; cream arch label with a blurred bowl: red ribbon "טחינת אל ארז", the Arabic name, a green cedar, "טחינה", sesame on a wooden spoon, red swoosh, green mark, "no preservatives" leaf tag, "no gluten" badge. */
+function alArzTahini() {
+  const jar = 'M37 15C29.6 16.4 26.5 22 26.5 31V114Q26.5 120.4 33 121.6Q64 125.6 95 121.6Q101.5 120.4 101.5 114V31C101.5 22 98.4 16.4 91 15Z';
+  const label = 'M31 36Q31 24.6 64 24Q97 24.6 97 36V113Q97 118.6 91 119.6Q64 123.2 37 119.6Q31 118.6 31 113Z';
+  const spoon = 'M35.6 101Q36.4 91.4 58 90.6Q75 90.2 80.2 94.4L91 87.4L92.6 89.6L82.4 97Q82.6 108.6 60 111.2Q37 112 35.6 101Z';
+  const seeds = grains(250, [37, 91, 44, 20], 1.6, 0.85, ['#f0dcb0', '#d9b47c', '#b8895a', '#93683f', '#6e4b2e'], 7, (x, y) => ((x - 58.6) / 21.4) ** 2 + ((y - 100.6) / 9.4) ** 2 < 1);
+  const print = `<defs>${grad('aal', [[0, '#f2e9d7'], [0.5, '#e8d6b6'], [1, '#ece1cc']], true)}</defs>
+  <path d="${label}" fill="url(#aal)"/>
+  <ellipse cx="62" cy="64" rx="29" ry="11" fill="#cfa36c" opacity=".4"/><ellipse cx="61" cy="62.4" rx="22" ry="7" fill="#f4e6cb" opacity=".85"/>
+  <path d="M43 40.2H37.4L40 44.9L37.4 49.6H43Z" fill="#b51f25"/><path d="M85 40.2H90.6L88 44.9L90.6 49.6H85Z" fill="#b51f25"/>
+  <path d="M41.7 45.6L43 47.6V45.6ZM86.3 45.6L85 47.6V45.6Z" fill="#7d1418"/>
+  <path d="M41.7 35.6H86.3V45.6H41.7Z" fill="#d6252c"/><path d="M42.9 36.8H85.1V44.4H42.9Z" fill="none" stroke="#fff" stroke-width=".5"/>
+  ${T(64, 43.5, 7.2, '#fff', 'טחינת אל ארז', 37, { weight: 900 })}
+  ${T(64, 50.2, 3.8, '#3a2618', 'طحينة الأرز', 16, { weight: 700 })}
+  <path d="M64 51L61.2 53.8H66.8ZM64 52.8L59.4 56.4H68.6ZM64 55L58 58.8H70ZM64 57.2L56.8 61H71.2Z" fill="#2f7d32"/>
+  <path d="M64 51L66.8 53.8H64ZM64 52.8L68.6 56.4H64ZM64 55L70 58.8H64ZM64 57.2L71.2 61H64Z" fill="#1c5e22"/>
+  <path d="M63.3 61H64.7V63.6H63.3Z" fill="#6d4a2b"/>
+  ${T(64, 69.6, 7.4, '#33282a', 'טחינה', 16, { weight: 600 })}
+  ${T(64, 73.6, 3.5, '#33282a', 'טחון באבני ריחיים', 30, { weight: 500 })}
+  ${T(64, 77, 3.4, '#33282a', '100% שומשום טהור', 26, { weight: 500 })}
+  <path d="M97 80C95.6 99 86 113 50 121.6H97Z" fill="#d93a33"/>
+  <path d="${spoon}" fill="#c99a66" stroke="#a9784a" stroke-width="1.2" stroke-linejoin="round"/>
+  ${seeds}
+  ${greenMark(85.4, 93.8, 5.4)}
+  <path d="M83.4 104.6Q86.6 100 91.8 100.8Q89.6 106.2 83.4 104.6Z" fill="#5aa13c"/><path d="M84.4 104.2L90.6 101.4" stroke="#2f7d22" stroke-width=".4"/>
+  <path d="${rbox(69.6, 105.4, 22, 3.6, 1.8)}" fill="#d6ebb0" stroke="#4c8a2e" stroke-width=".4"/>
+  ${T(80.6, 108, 2, '#2f6b22', 'טבעי ללא חומרים משמרים', 18.6, { weight: 700 })}
+  <circle cx="38" cy="91.6" r="4.2" fill="#2b2b2b" stroke="#fff" stroke-width=".5"/>${T(38, 92.4, 1.7, '#fff', 'ללא גלוטן', 5.4, { weight: 700 })}
+  ${T(56.4, 115.8, 2.8, '#4a3020', 'משקל נקי: 1 ק״ג', 17, { weight: 700 })}`;
+  return `${packBody('aa', jar, '#f7f5f0', `${print}`)}
+  <path d="${label}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width=".6"/>
+  <path d="M30.6 33Q33 23 42 19.4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/>
+  ${screwCap(64, 7, 28, 8, { side: '#d42a2d', top: '#e8463f', ridge: '#8f1418' }, 3)}`;
+}
+
+/** Har Bracha tahini: tall red-capped jar with a waist, sesame-seed print all round; big orange-red outlined "טחינה / הר ברכה", "שומשום טהור" oval, vegan heart, green "טחינה שומרונית" ribbon, a plate of tahini, red saturated-fat label, red "stone-ground" lines. */
+function harBrachaTahini() {
+  const jar = 'M40 33.5C38 36 38 40 39.5 45Q41.5 52 41 58Q40 66 38 76V114Q38 120 44 121.6Q64 124.6 84 121.6Q90 120 90 114V76Q88 66 87 58Q86.5 52 88.5 45C90 40 90 36 88 33.5Z';
+  const seeds = grains(320, [37, 32, 54, 92], 1.7, 0.95, ['#fbf6e6', '#f1e2bf', '#cfb27a', '#e2cc9a', '#b8975d'], 3);
+  const out = (txt: string, y: number, size: number, w: number) =>
+    `<g stroke="#7d1611" stroke-width="1.5" stroke-linejoin="round">${T(64.6, y + 0.5, size, '#7d1611', txt, w, { weight: 900 })}</g>${T(64.6, y + 0.5, size, '#fff', txt, w, { weight: 900 })}<g stroke="#fff" stroke-width=".6">${T(64, y, size, 'url(#hbg)', txt, w, { weight: 900 })}</g>${T(64, y, size, 'url(#hbg)', txt, w, { weight: 900 })}`;
+  const peas = [[56, 99.6], [59, 101.6], [69, 101], [72, 99], [66, 103], [52.6, 97.4], [75, 96.6]]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.05" fill="#e9c27d" stroke="#b98a45" stroke-width=".3"/>`)
+    .join('');
+  const print = `<defs>${grad('hbg', [[0, '#f8b335'], [0.55, '#ef6a24'], [1, '#d7301c']], true)}<radialGradient id="hbc" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#fbf7ea"/><stop offset="1" stop-color="#fbf7ea" stop-opacity="0"/></radialGradient></defs>
+  <rect x="36" y="32" width="56" height="94" fill="#e2cfa4"/>${seeds}
+  <ellipse cx="64" cy="76" rx="34" ry="34" fill="url(#hbc)"/>
+  ${out('טחינה', 61.2, 12, 44)}${out('הר ברכה', 72, 8.4, 33)}
+  <ellipse cx="65" cy="77.6" rx="13.5" ry="3.5" fill="#fff" stroke="#b9ad98" stroke-width=".4"/>${T(65, 78.8, 3.1, '#333', 'שומשום טהור', 14, { weight: 600 })}
+  <path d="M84 75.6C82.4 73.2 79.6 74.6 80.4 77.4C81 79.6 84 81.6 84 81.6C84 81.6 87 79.6 87.6 77.4C88.4 74.6 85.6 73.2 84 75.6Z" fill="#d43f7a"/><path d="M81.4 74.8Q80.4 72.6 82.4 72.2Q82.6 74 81.4 74.8Z" fill="#5a9e2f"/>
+  ${T(84, 77.8, 1.3, '#fff', 'VEGAN', 4.2, { weight: 900 })}${T(84, 79.4, 1.1, '#fff', 'FRIENDLY', 4.4, { weight: 900 })}
+  <ellipse cx="62.6" cy="98" rx="21" ry="9" fill="#fdfbf5" stroke="#8a7a66" stroke-width=".5"/><ellipse cx="62.6" cy="98.6" rx="17" ry="6.6" fill="#f0e6cc"/>
+  <path d="M50 97Q60 93.6 75 97.4" stroke="#fbf6e6" stroke-width="1.2" fill="none"/>
+  ${peas}<circle cx="63.4" cy="96.2" r="2" fill="#4f8a2a"/><circle cx="62.4" cy="95.4" r="1" fill="#6aa83a"/>
+  <path d="M56.6 96.6l1 .3M60 99.4l.8.4M68.4 98.2l.9-.2M65 100.6l.8.3" stroke="#d6743a" stroke-width=".8" stroke-linecap="round"/>
+  <path d="M51 85.6L48.4 84.6L50 88L48.6 91L52.4 90.2Z" fill="#146b2c"/><path d="M78.2 85.6L80.8 84.6L79.2 88L80.6 91L76.8 90.2Z" fill="#146b2c"/>
+  <path d="M51.6 84.4Q65 81.8 77.6 84.4V90Q65 87.4 51.6 90Z" fill="#1f8a3c"/>
+  ${T(64.6, 88.4, 3, '#fff', 'טחינה שומרונית', 20, { weight: 800 })}
+  ${redMark(85, 93.6, 5.6, 'sat')}
+  <g stroke="#fff" stroke-width=".7">${T(66, 108.6, 3.3, '#d0281f', 'טחון באבני ריחיים', 28, { weight: 800 })}${T(64, 112.2, 3, '#d0281f', 'ששומר על הטעם האמיתי של הטחינה', 47, { weight: 800 })}</g>
+  ${T(66, 108.6, 3.3, '#d0281f', 'טחון באבני ריחיים', 28, { weight: 800 })}${T(64, 112.2, 3, '#d0281f', 'ששומר על הטעם האמיתי של הטחינה', 47, { weight: 800 })}`;
+  const cap = `<path d="M39.5 27.6H88.5V33.8Q64 37.4 39.5 33.8Z" fill="#c81e22" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M38 8V26Q38 29.4 41.4 29.8Q64 32.2 86.6 29.8Q90 29.4 90 26V8Z" fill="#e0262a"/>
+  <path d="M44 11V26.6" stroke="#fff" stroke-width="2.4" opacity=".45" stroke-linecap="round"/><path d="M83.6 10V27" stroke="#9e1418" stroke-width="2" opacity=".5"/>
+  <path d="M38 8V26Q38 29.4 41.4 29.8Q64 32.2 86.6 29.8Q90 29.4 90 26V8" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="8" rx="26" ry="3.4" fill="#ef4a3f" stroke="${INK}" stroke-width="2"/>`;
+  return `${packBody('hb', jar, '#ecdcb8', print)}${cap}`;
+}
+
+/** Achva raw tahini 350 g: white squeeze bottle widening to the bottom, green ridged cap; a dark green drop down the front with herbs and yellow flowers, the maroon dome logo, white "טחינה אחוה", light green "מרקם עדין" circle, three bullet lines. */
+function achvaTahini() {
+  const bottle = 'M54.5 20.5C54.5 30 43 44 43 64V114.5Q43 121.5 50 121.5H78Q85 121.5 85 114.5V64C85 44 73.5 30 73.5 20.5Z';
+  const drop = 'M53 19H75C75 30 77 44 78.4 60C79.6 72 80.4 82 77.4 89C74.4 95.6 69.4 98.4 64.2 98.4C56.4 98.4 48.6 93.6 46.8 85.6C45.6 78.4 46.4 71 49.6 65C53.4 57.6 59.4 49.4 60.6 39.6C61.4 31.6 58.6 24 53 19Z';
+  const r = rng(5);
+  const leaves: string[] = [];
+  const spots: [number, number][] = [[76, 26], [78.6, 32], [77, 38], [80.6, 42], [79, 48], [82.4, 52], [80.6, 58], [83.4, 64], [81, 70], [84, 76], [81.6, 82], [83, 88], [79.6, 93], [75, 97.4], [48.6, 86], [46.4, 80], [50.4, 92], [55, 96], [47.6, 94.6], [59, 99.6]];
+  for (const [x, y] of spots) {
+    const a = Math.round(r() * 360);
+    leaves.push(`<ellipse cx="${x}" cy="${y}" rx="2.3" ry=".95" transform="rotate(${a} ${x} ${y})" fill="${r() < 0.5 ? '#6aab4b' : '#2f6b2a'}"/>`);
+  }
+  const flowers = [[78.4, 29], [81.6, 45.6], [79.6, 61], [84, 70.6], [80.4, 86], [76.6, 94.6], [49.4, 89], [53, 94]]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.05" fill="#f4c62e"/><circle cx="${x}" cy="${y}" r=".4" fill="#d9921c"/>`)
+    .join('');
+  const print = `<path d="${drop}" fill="#3e7b37"/>
+  <path d="M77.4 24Q80 50 82.6 92M47.6 84Q52 95 60 99.6" stroke="#4d7f3a" stroke-width=".45" fill="none"/>${leaves.join('')}${flowers}
+  <path d="M50.4 98.6L55.6 101.6M51.4 100.8L54.6 100M53 102.4L52.4 99.8" stroke="#557a49" stroke-width=".45"/>
+  <path d="M56 61.6Q56.2 58.6 61.2 58Q63.4 57.6 64 55.6Q64.6 57.6 66.8 58Q71.8 58.6 72 61.6Q71.8 64.6 66.8 65.2Q64.6 65.6 64 67.6Q63.4 65.6 61.2 65.2Q56.2 64.6 56 61.6Z" fill="#5e2417"/>
+  ${T(64, 62.8, 3.9, '#fff', 'אחוה', 9.6, { weight: 900 })}${T(64, 64.6, 1.1, '#f2e3d6', 'נוסד 1929 בתל אביב', 8.6, { weight: 600 })}
+  ${T(64, 84, 6.6, '#fff', 'טחינה', 24, { weight: 400 })}${T(64.4, 90.4, 7.4, '#fff', 'אחוה', 20, { weight: 900 })}
+  <circle cx="52.4" cy="98" r="6.2" fill="#8cc63f"/>${T(52.4, 97.4, 2.7, '#fff', 'מרקם', 7, { weight: 800 })}${T(52.4, 100.4, 2.7, '#fff', 'עדין', 5.2, { weight: 800 })}
+  ${T(66.2, 107.2, 2.5, '#5d9b33', 'טחינה גולמית', 12, { weight: 700 })}${T(66.4, 110.6, 2.9, '#3e7b37', '100% טבעי', 12.4, { weight: 900 })}${T(66.2, 113.9, 2.5, '#6b3a26', 'משומשום טהור', 13, { weight: 700 })}
+  <circle cx="73.9" cy="106.4" r=".7" fill="#8cc63f"/><circle cx="74.2" cy="109.7" r=".7" fill="#3e7b37"/><circle cx="74.3" cy="113" r=".7" fill="#6b3a26"/>
+  ${T(64, 118.2, 2.2, '#5a5a5a', 'משקל נקי: 350 גרם', 16, { weight: 600 })}`;
+  const cap = `<path d="M54.6 15.4H73.4V20.8Q64 22.6 54.6 20.8Z" fill="#2f7d2c" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+  ${screwCap(64, 6, 11.6, 9.6, { side: '#3f9a3a', top: '#58b24f', ridge: '#1f5c1d' }, 2.4)}`;
+  return `${packBody('av', bottle, '#fbfbf7', print, 0.1, 0.2)}<path d="M47 60Q47.6 48 53 37" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".6"/>${cap}`;
+}
+
+/** Baraka whole-sesame tahini 310 g: slim khaki squeeze bottle, cream cap; dark brown band with the ornament and "בארכה", black "טחינה גולמית מעודנת / משומשום מלא", short text lines, green "shake well" tag, asparagus with tahini, green mark. */
+function barakaTahini() {
+  const bottle = 'M54 16C53 26 46 36 45.5 50V114Q45.5 121 52 121H76Q82.5 121 82.5 114V50C82 36 75 26 74 16Z';
+  const lines: [string, number][] = [['כל כך', 6], ['טעימה', 7], ['ובמרקם', 8.6], ['קטיפתי', 8.2], ['שאפשר', 8], ['לאכול', 6.8], ['אותה גם', 9.6], ['כך כמו', 8.2], ['שהיא!', 7]];
+  const text = lines.map(([s, w], k) => T(63.6 - w / 2, 67.6 + k * 3.7, 3.3, '#2a2520', s, w, { weight: 600 })).join('');
+  const spears = [[77, 60, 71.6, 121], [79.6, 52.6, 75.4, 121], [81.4, 64, 79, 121], [75, 76, 68.6, 121]]
+    .map(([x1, y1, x2, y2]) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#8db04a" stroke-width="2.6" stroke-linecap="round"/><path d="M${x1} ${y1}l.2 3.4" stroke="#56782c" stroke-width="2.8" stroke-linecap="round"/>`)
+    .join('');
+  const petals = Array.from({ length: 8 }, (_, k) => {
+    const a = (k * Math.PI) / 4;
+    return `<ellipse cx="${(64 + Math.cos(a) * 2.1).toFixed(2)}" cy="${(19.6 + Math.sin(a) * 2.1).toFixed(2)}" rx=".9" ry=".45" transform="rotate(${k * 45} ${(64 + Math.cos(a) * 2.1).toFixed(2)} ${(19.6 + Math.sin(a) * 2.1).toFixed(2)})" fill="#e9dfc5"/>`;
+  }).join('');
+  const print = `<defs>${grad('bkg', [[0, '#b39f62'], [0.45, '#c8b77f'], [1, '#ad9a5e']])}</defs>
+  <rect x="44" y="14" width="40" height="110" fill="url(#bkg)"/>
+  <path d="M44 14H84V31.2H44Z" fill="#3b2b22"/>
+  <circle cx="64" cy="19.6" r="3" fill="none" stroke="#e9dfc5" stroke-width=".45"/>${petals}<circle cx="64" cy="19.6" r=".7" fill="#e9dfc5"/>
+  ${T(64, 28.6, 5.6, '#efe6cc', 'בארכה', 16, { weight: 600 })}
+  ${T(66.6, 41.4, 8.4, '#1e1a16', 'טחינה', 16.6, { weight: 900 })}${T(66.4, 49.4, 8.4, '#1e1a16', 'גולמית', 17.2, { weight: 900 })}${T(65.4, 57.4, 8.4, '#1e1a16', 'מעודנת', 19.4, { weight: 900 })}
+  ${T(64.4, 62.4, 4, '#1e1a16', 'משומשום מלא', 21, { weight: 800 })}
+  ${spears}<path d="M69.6 86Q72.6 82.4 76.4 84.6Q81 83.4 82.4 87.4Q80.8 92.4 75.6 91.6Q71 92.6 69.6 89Q68.2 88 69.6 86Z" fill="#f4f0e4"/>
+  ${text}
+  <g transform="rotate(-9 71.6 70)"><path d="${rbox(65, 66.4, 13.4, 7.2, 1.6)}" fill="#5cb85c"/>${T(71.6, 69.6, 2.5, '#fff', 'לנער היטב', 10, { weight: 800 })}${T(71.6, 72.4, 1.9, '#fff', 'לפני השימוש', 9.6, { weight: 700 })}</g>
+  <circle cx="66.6" cy="65.8" r="1.8" fill="#5cb85c" stroke="#fff" stroke-width=".4"/><path d="M65.8 65.8l.6.7 1.2-1.4" stroke="#fff" stroke-width=".45" fill="none"/>
+  ${greenMark(69.6, 104, 6.6)}
+  ${T(53.6, 99.6, 2.4, '#2a2520', 'משקל נקי', 6.6, { weight: 700 })}${T(53.6, 102.6, 2.6, '#2a2520', '310 גרם', 6.6, { weight: 800 })}`;
+  const cap = `<path d="M54 6V14.6Q64 17.8 74 14.6V6Z" fill="#f1ecdb"/><path d="M54 11.6Q64 14.4 74 11.6" stroke="#c9c1a6" stroke-width=".6" fill="none"/>
+  <path d="M57.4 7.6V14.8" stroke="#fff" stroke-width="1.6" opacity=".7"/>
+  <path d="M54 6V14.6Q64 17.8 74 14.6V6" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="6" rx="10" ry="2.2" fill="#f8f5ea" stroke="${INK}" stroke-width="1.8"/>`;
+  return `${packBody('bk', bottle, '#c2b178', print, 0.12, 0.22)}${cap}`;
+}
+
+/** Shufersal raw tahini: white flip-top cap with the thumb notch; khaki top with a caramel blob ("טחינה" white script, sesame drop, "גולמית מעודנת"), red "שופרסל" tag, tahini pouring onto a heap of sesame on white. */
+function shufersalTahini() {
+  const bottle = 'M44.6 27.2Q42.4 28 42.2 31Q42 46 43.8 60Q44.6 70 41.4 90V114Q41.4 121 48.4 121.4H79.6Q86.6 121 86.6 114V90Q83.4 70 84.2 60Q86 46 85.8 31Q85.6 28 83.4 27.2Z';
+  const blob = 'M47.4 44Q48.4 36 58 35.4Q66 34.6 74 35.2Q84.6 36 85 46Q85.6 56 82.4 62.4Q79.6 66.6 70 66.2Q58 66.4 51.4 64.4Q46.6 62.4 46.8 54Q46.8 48 47.4 44Z';
+  const heap = (x: number, y: number) => y > 78 + 0.012 * (x - 56) ** 2 + Math.max(0, (x - 68) * 0.5) && y < 113 + Math.max(0, 6 - Math.abs(x - 60) * 0.3);
+  const sesame = grains(330, [40, 74, 48, 46], 2.3, 1.2, ['#f3cf86', '#e5b25b', '#d09846', '#f8e2ac', '#b97f34'], 9, heap);
+  const loose = grains(10, [44, 111, 40, 9], 2, 1.05, ['#e4b866', '#cf9a4e'], 4);
+  const print = `<defs>${grad('shb', [[0, '#c9984c'], [1, '#ad7a33']], true)}${grad('shp', [[0, '#b98d58'], [0.6, '#c9a477'], [1, '#a37547']])}</defs>
+  <rect x="40" y="26" width="48" height="98" fill="#f7f5f0"/>
+  <path d="M40 26H88V66Q70 56 40 60Z" fill="#cfb672"/><path d="M40 26H88V34H40Z" fill="#d9c288" opacity=".6"/>
+  <path d="${blob}" fill="url(#shb)"/>
+  <path d="M68.2 35.8Q70 38.4 69.6 40.4Q69 42 67.6 41.6Q66.4 41 66.8 38.8Q67.2 37.2 68.2 35.8Z" fill="#fff"/>
+  ${T(66.4, 51.2, 10.6, '#fff', 'טחינה', 27, { weight: 400 })}${T(66.4, 59.6, 4.4, '#fff', 'גולמית מעודנת', 27, { weight: 700 })}
+  <path d="M58.4 29.6H71.6V34.4H58.4Z" fill="#d6213f"/>${T(65, 33.1, 3.3, '#fff', 'שופרסל', 10.2, { weight: 800 })}
+  <path d="M40 96Q44 84 56 80.6Q66 79 74 82.6Q82 86 88 98V114Q64 118 40 114Z" fill="#e6bb6c"/>${sesame}${loose}
+  <path d="M74.6 64V84" stroke="#b98d58" stroke-width="1.5"/>
+  <path d="M60.6 87.6Q62 82.4 74 82.2Q84.4 82.4 85.6 86.4Q86.4 90.6 80.4 93Q79.4 97 77.6 99.6Q76.6 96.4 76.6 94Q66.8 95.6 62.4 92.8Q60 91 60.6 87.6Z" fill="url(#shp)"/>
+  <path d="M64 86.4Q70 84.2 79 85" stroke="#e7cfa6" stroke-width=".8" fill="none" opacity=".8"/>`;
+  const cap = `<path d="M44 7V25.4Q44 27.8 46.6 28.2Q64 30.4 81.4 28.2Q84 27.8 84 25.4V7Z" fill="#fbfbfa"/>
+  <path d="M57.4 12.6H70.6Q70.4 19.6 64 19.6Q57.6 19.6 57.4 12.6Z" fill="#e6e5e1"/><path d="M57.4 12.6H70.6" stroke="#cfcdc6" stroke-width=".6"/>
+  <path d="M44 21.6Q64 25 84 21.6" stroke="#e2e1dc" stroke-width=".8" fill="none"/><path d="M48 9V24" stroke="#fff" stroke-width="2" opacity=".9"/><path d="M80.6 9V25" stroke="#000" stroke-width="1.6" opacity=".06"/>
+  <path d="M44 7V25.4Q44 27.8 46.6 28.2Q64 30.4 81.4 28.2Q84 27.8 84 25.4V7" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="7" rx="20" ry="3.4" fill="#ffffff" stroke="${INK}" stroke-width="2"/>`;
+  return `${packBody('sh', bottle, '#f7f5f0', print, 0.12, 0.2)}${cap}`;
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -851,6 +1054,11 @@ const PICS: Record<string, () => string> = {
   'tnuva-mozzarella-22': tnuvaMozzarella,
   'piraeus-mozzarella-22': piraeusMozzarella,
   'gad-mozzarella-18': gadMozzarella,
+  'alarz-tahini': alArzTahini,
+  'harbracha-tahini': harBrachaTahini,
+  'achva-tahini': achvaTahini,
+  'baraka-tahini-whole': barakaTahini,
+  'shufersal-tahini': shufersalTahini,
 };
 
 /** True when the product has its own drawing. */

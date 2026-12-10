@@ -20,6 +20,11 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   gilboa: { he: 'גלבוע', en: 'Gilboa' },
   emek: { he: 'עמק', en: 'Emek' },
   gad: { he: 'גד', en: 'Gad' },
+  alarz: { he: 'אל ארז', en: 'Al Arz' },
+  harbracha: { he: 'הר ברכה', en: 'Har Bracha' },
+  achva: { he: 'אחוה', en: 'Achva' },
+  baraka: { he: 'בארכה', en: 'Baraka' },
+  shufersal: { he: 'שופרסל', en: 'Shufersal' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -138,9 +143,38 @@ export const PRODUCTS: Product[] = [
     n: N(230, 17, 0, 0, 18, 12, 250),
     ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
   },
+  // ---- tahini (טחינה גולמית). Hulled sesame is soaked in salt water before
+  // grinding, so hulled tahini labels show 160-220 mg sodium; whole-sesame
+  // tahini (and Shufersal's) about 10-20. All are 100% sesame: none of the
+  // fronts has a red label except Har Bracha's (saturated fat).
+  {
+    id: 'alarz-tahini', ing: 'tahini', brand: 'alarz', he: 'טחינה', en: 'Tahini', size: '1 kg', code: '7290001216040',
+    n: N(670, 24.6, 4, 1.5, 60, 10.5, 180, 8), red: [],
+    ingHe: 'שומשום', ingEn: 'Sesame', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'harbracha-tahini', ing: 'tahini', brand: 'harbracha', he: 'טחינה', en: 'Tahini', size: '', code: '7290011723101',
+    // No fiber line on the label (its 13.3 g carbohydrates hold the fiber): 11 = MoH 43103339 (raw tahini).
+    n: N(699, 20.5, 13.3, 1, 62.8, 9.4, 220, 11), notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'achva-tahini', ing: 'tahini', brand: 'achva', he: 'טחינה גולמית', en: 'Raw tahini', size: '350 g', code: '7290017275345',
+    n: N(667, 24, 2, 1, 60, 10, 160, 11.5), red: [],
+    ingHe: '100% שומשום', ingEn: '100% sesame', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'baraka-tahini-whole', ing: 'tahini', brand: 'baraka', he: 'טחינה גולמית משומשום מלא', en: 'Whole-sesame raw tahini', size: '310 g', code: '7290016246445',
+    n: N(647, 24, 4, 0.8, 57, 9.1, 20, 11), red: [],
+    ingHe: 'שומשום', ingEn: 'Sesame', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'shufersal-tahini', ing: 'tahini', brand: 'shufersal', he: 'טחינה גולמית מעודנת', en: 'Refined raw tahini', size: '', code: '7296073405863',
+    n: N(691, 23, 9.7, 0.9, 62, 10.7, 12, 1.3), red: [],
+    ingHe: 'זרעי שומשום', ingEn: 'Sesame seeds', adds: [], checked: '2026-12-10',
+  },
 ];
 
-/** The product a recipe uses when you haven't picked one (the brand the MoH values came from, else the market leader). */
 export const DEFAULT_PRODUCT: Record<string, string> = {
   cottage: 'tnuva-cottage-5',
   'white-cheese': 'tnuva-white-5',
@@ -149,4 +183,5 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   milk: 'tnuva-milk-1',
   'yellow-cheese': 'gilboa-yellow-5',
   mozzarella: 'tnuva-mozzarella-22',
+  tahini: 'alarz-tahini',
 };

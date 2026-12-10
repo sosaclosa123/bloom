@@ -674,10 +674,22 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             photo shows it; the pill is hidden). QA brands.cjs also opens
             mac & cheese (yellow cheese) + homemade pizza (mozzarella).
             Sheet: `ONLY=gilboa,emek PHOTOS=... node qa/product-sheet.cjs`.
-            NEXT: labneh, butter, parmesan: only ONE pack each has a label
-            photo on OFF (others none) -> wait. Then 6b spreads/sauces (OFF search
-            results for ~50 ingredients already in scratchpad prod/dl2;
-            `python3 -I cands.py dl2 <keys>` lists them by popularity).
+            Labneh, butter, parmesan: only ONE pack each has a label photo
+            on OFF (others none) -> wait.
+        [~] 6b spreads/sauces. Tahini DONE (Dec 10): Al Arz 1 kg (default),
+            Har Bracha (no fiber line -> `notPrinted` fiber; `gradeOf` gives
+            no Nutri-Score fiber points for it, the official rule; red sat-fat
+            label on its front), Achva 350 g, Baraka whole-sesame 310 g
+            (★ healthier: less sat fat + salt, more fiber), Shufersal.
+            `Product.red` = red labels as printed on the front (100% sesame
+            fronts show none, Har Bracha's shows one), `redOf`. Hulled tahini
+            160-220 mg sodium (salt-water hulling), whole-sesame ~10-20.
+            Drawings: `packBody`, `screwCap`, `grains` (seeds, one path per
+            colour = small SVG). `.pr-better` wraps on narrow phones (Use it
+            under the reason). QA brands.cjs opens homemade hummus too.
+            NEXT: silan, honey, mustard, soy sauce, mayo-light, hummus, amba,
+            peanut butter, halva, broth (OFF search results in scratchpad
+            prod/dl2; `python3 -I cands.py dl2 <keys>` lists them).
             Israeli shop / maker sites are blocked here (only OFF works).
         Data tools (scratchpad prod/): OFF v2 search needs an account now, but
         `cgi/search.pl?...&json=1` works (search.mjs, 7 s apart, 503s happen);

@@ -11338,6 +11338,7 @@ button.cl-main:hover,
 }
 .pr-better {
   display: flex;
+  flex-wrap: wrap; /* narrow phones: "Use it" goes under the reason, the text keeps its width */
   align-items: center;
   gap: 10px;
   margin: 12px 0 4px;
@@ -11355,8 +11356,12 @@ button.cl-main:hover,
 .pr-better-text .small {
   overflow-wrap: anywhere;
 }
+.pr-better .pr-better-text {
+  flex: 1 1 calc(150px * var(--fs-scale, 1));
+}
 .pr-better > .btn {
   flex: none;
+  margin-inline-start: auto;
 }
 .pr-all {
   margin-top: 14px;
