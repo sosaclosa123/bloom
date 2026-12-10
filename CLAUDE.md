@@ -652,9 +652,23 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             badges, Use it saved, Escape, search); drawings sheet `node
             qa/product-sheet.cjs [h] [out]` (PHOTOS=dir, DARK=1, SMALL=1).
             Done: cottage Tnuva 3/5/9, Strauss 5, Tara 5, Tnuva white 5,
-            Piraeus feta 5. NEXT: yogurt, milk (perMl), labneh, yellow
-            cheese, mozzarella, parmesan, butter, sour cream, ricotta...
-            (each: label photo numbers + drawing).
+            Piraeus feta 5; yogurt Tnuva Bio 3, Danone Bio 3, Danone MULTI 3
+            (cups: `roundCup`, `squareTub` + CUP_SHAPE); milk (labels per
+            100 ml, `perMl` 1.03) Tnuva 1% (old carton: no sat fat printed
+            -> `notPrinted`, shown "—", never a reason), Tnuva 3%, Tara 3%,
+            Yotvata 3% (carrageenan) (`carton` with a Box per pack size,
+            gable or cap; Yotvata bottle). Plain milk = no red label
+            (`factsFor` single; none of the packs has one). QA brands.cjs
+            also opens milk + yogurt (overnight oats).
+            NEXT: yellow cheese (Gilboa 5% 7290110324872 = default, Emek 9%
+            7290004137311, Emek 15% 7290000052311), mozzarella (Tnuva flakes
+            7290110324025, Piraeus ball 7290116936413, Gad baby
+            7290006492432); photos are in scratchpad prod/det. Labneh,
+            butter, parmesan: only ONE pack each has a label photo on OFF
+            (others none) -> wait. Then 6b spreads/sauces (OFF search
+            results for ~50 ingredients already in scratchpad prod/dl2;
+            `python3 -I cands.py dl2 <keys>` lists them by popularity).
+            Israeli shop / maker sites are blocked here (only OFF works).
         Data tools (scratchpad prod/): OFF v2 search needs an account now, but
         `cgi/search.pl?...&json=1` works (search.mjs, 7 s apart, 503s happen);
         product API + images work (detail.mjs -> det/<code>/{p.json,front,nut,

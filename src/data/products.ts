@@ -15,6 +15,8 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   strauss: { he: 'שטראוס', en: 'Strauss' },
   tara: { he: 'טרה', en: 'Tara' },
   piraeus: { he: 'פיראוס', en: 'Piraeus' },
+  danone: { he: 'דנונה', en: 'Danone' },
+  yotvata: { he: 'יטבתה', en: 'Yotvata' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -53,6 +55,45 @@ export const PRODUCTS: Product[] = [
     n: N(98, 9, 4.3, 4.3, 5, 3, 200),
     ingHe: 'חלב, מלח', ingEn: 'Milk, salt', adds: [], checked: '2026-12-10',
   },
+  // ---- yogurt (יוגורט 3%)
+  {
+    id: 'tnuva-yogurt-3', ing: 'yogurt', brand: 'tnuva', he: 'יוגורט ביו 3%', en: 'Bio yogurt 3%', size: '200 g', code: '7290000057149',
+    n: N(64, 5.3, 4, 4, 3, 1.95, 50),
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'danone-bio-3', ing: 'yogurt', brand: 'danone', he: 'יוגורט ביו 3%', en: 'Bio yogurt 3%', size: '200 g', code: '7290000408316',
+    n: N(70, 5.2, 4.5, 4.5, 3, 2, 48),
+    ingHe: 'חלב מפוסטר, רכיבי חלב. בתוספת פרוביוטי Bifidus', ingEn: 'Pasteurized milk, milk components; probiotic Bifidus', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'danone-multi-3', ing: 'yogurt', brand: 'danone', he: 'יוגורט MULTI 3%', en: 'MULTI yogurt 3%', size: '200 g', code: '7290110558284',
+    n: N(71, 6.5, 4.6, 4.5, 3, 1.8, 50),
+    ingHe: 'חלב מפוסטר, רכיבי חלב, מינרלים [מגנזיום פוספט, סידן (טריקלציום פוספאט), ברזל, אבץ], ויטמין D. בתוספת חיידק פרוביוטי Bifidus',
+    ingEn: 'Pasteurized milk, milk components, minerals (magnesium phosphate, calcium (tricalcium phosphate), iron, zinc), vitamin D; probiotic Bifidus', adds: [], checked: '2026-12-10',
+  },
+  // ---- milk (חלב; labels per 100 ml, milk = 1.03 g/ml)
+  {
+    id: 'tnuva-milk-1', ing: 'milk', brand: 'tnuva', he: 'חלב טרי 1%', en: 'Fresh milk 1%', size: '1 L', code: '7290000042435',
+    // This (older) carton doesn't print saturated fat: 0.7 = MoH 11111029 (1% milk), used only to compare.
+    n: N(43, 3.35, 5.1, 5.1, 1, 0.7, 50), perMl: 1.03, notPrinted: ['satFat'],
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'tnuva-milk-3', ing: 'milk', brand: 'tnuva', he: 'חלב טרי 3%', en: 'Fresh milk 3%', size: '1 L', code: '7290004131074',
+    n: N(60, 3.3, 4.95, 4.95, 3, 1.95, 50), perMl: 1.03,
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'tara-milk-3', ing: 'milk', brand: 'tara', he: 'חלב 3%', en: 'Milk 3%', size: '2 L', code: '7290010945306',
+    n: N(60, 3.3, 4.9, 4.9, 3, 1.8, 50), perMl: 1.03,
+    ingHe: 'חלב מפוסטר', ingEn: 'Pasteurized milk', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'yotvata-milk-3', ing: 'milk', brand: 'yotvata', he: 'חלב מועשר 3%', en: 'Enriched milk 3%', size: '1 L', code: '7290107932080',
+    n: N(60, 3.4, 4.9, 4.9, 3, 1.8, 41), perMl: 1.03,
+    ingHe: 'חלב, סידן, מייצב (קרגינן), ויטמין D', ingEn: 'Milk, calcium, stabilizer (carrageenan), vitamin D', adds: ['E407'], checked: '2026-12-10',
+  },
   // ---- feta (פטה)
   {
     id: 'piraeus-feta-5', ing: 'feta', brand: 'piraeus', he: 'פטה כבשים 5%', en: 'Sheep feta 5%', size: '250 g', code: '7290000055015',
@@ -66,4 +107,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   cottage: 'tnuva-cottage-5',
   'white-cheese': 'tnuva-white-5',
   feta: 'piraeus-feta-5',
+  yogurt: 'tnuva-yogurt-3',
+  milk: 'tnuva-milk-1',
 };

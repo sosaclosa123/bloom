@@ -29,6 +29,18 @@ export function T(x: number, y: number, size: number, fill: string, txt: string,
 const grad = (id: string, stops: [number, string][], v = false) =>
   `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
 
+/** Soft shading over a round or curved pack (darker at both sides), drawn on top of its print. */
+const shade = (id: string, a = 0.14, b = 0.2) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="${a}"/><stop offset=".26" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${b}"/></linearGradient>`;
+
+/** Gingham (two crossing stripe sets) over the box x/y/w/h, squares of `sq`. */
+function gingham(x: number, y: number, w: number, h: number, sq: number, base: string, stripe: string) {
+  const v: string[] = [];
+  for (let i = 0; i * sq < w; i += 2) v.push(`<rect x="${x + i * sq}" y="${y}" width="${sq}" height="${h}" fill="${stripe}" opacity=".55"/>`);
+  for (let j = 0; j * sq < h; j += 2) v.push(`<rect x="${x}" y="${y + j * sq}" width="${w}" height="${sq}" fill="${stripe}" opacity=".55"/>`);
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${base}"/>${v.join('')}`;
+}
+
 /** Vertical rows of tiny print (nutrition table / ingredients on a pack's side). */
 const sidePrint = (xs: number[], y0: number, y1: number, c: string) =>
   xs.map((x) => `<path d="M${x} ${y0}V${y1}" stroke="${c}" stroke-width=".9" stroke-dasharray="2.4 .9 1.2 .9 3 .9" opacity=".55"/>`).join('');
@@ -195,18 +207,31 @@ function taraCottage() {
  * trapezoid), the lid's rim, the front face. `body` is printed on the front
  * (clipped), `lidPrint` on the lid top (clipped).
  */
-function squareTub(o: { body: string; lidPrint?: string; lidFill: string; rimFill: string; bodyFill: string }) {
-  const bodyD = 'M12 44.5H116L109.5 112.5Q109 119 102.5 119H25.5Q19 119 18.5 112.5Z';
-  const topD = 'M26 13H102Q108 13 110 17.5L119.5 32Q122 37 116 37H12Q6 37 8.5 32L18 17.5Q20 13 26 13Z';
+const TUB_SHAPE = {
+  body: 'M12 44.5H116L109.5 112.5Q109 119 102.5 119H25.5Q19 119 18.5 112.5Z',
+  top: 'M26 13H102Q108 13 110 17.5L119.5 32Q122 37 116 37H12Q6 37 8.5 32L18 17.5Q20 13 26 13Z',
+  rim: 'M7 36.5H121L120 42Q119.5 45 116 45H12Q8.5 45 8 42Z',
+  shine: 'M24 17.5H74',
+};
+/** Tnuva's 200 g yogurt cup: the same build, taller and narrower. */
+const CUP_SHAPE = {
+  body: 'M27 29.5H101L96 113Q95.6 119 89.6 119H38.4Q32.4 119 32 113Z',
+  top: 'M38 8H90Q94 8 96 11L102 21.5Q104 25 99.4 25H28.6Q24 25 26 21.5L32 11Q34 8 38 8Z',
+  rim: 'M24.6 24.5H103.4L102.8 28Q102.4 30 99.6 30H28.4Q25.6 30 25.2 28Z',
+  shine: 'M37 11.6H70',
+};
+
+function squareTub(o: { body: string; lidPrint?: string; lidFill: string; rimFill: string; bodyFill: string; shape?: typeof TUB_SHAPE }) {
+  const { body: bodyD, top: topD, rim, shine } = o.shape ?? TUB_SHAPE;
   return `<defs><clipPath id="sb"><path d="${bodyD}"/></clipPath><clipPath id="st"><path d="${topD}"/></clipPath></defs>
   <path d="${bodyD}" fill="${o.bodyFill}"/>
   <g clip-path="url(#sb)">${o.body}</g>
   <path d="${bodyD}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M7 36.5H121L120 42Q119.5 45 116 45H12Q8.5 45 8 42Z" fill="${o.rimFill}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${rim}" fill="${o.rimFill}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="${topD}" fill="${o.lidFill}"/>
   ${o.lidPrint ? `<g clip-path="url(#st)">${o.lidPrint}</g>` : ''}
   <path d="${topD}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M24 17.5H74" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>`;
+  <path d="${shine}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>`;
 }
 
 /** Cottage curds (white lumps with a soft edge). */
@@ -275,6 +300,246 @@ function piraeusFeta() {
   return squareTub({ body, lidFill: '#2f63c0', rimFill: '#2457b4', bodyFill: '#2052aa', lidPrint: '<path d="M20 30Q64 25 108 30" stroke="#5f8fdc" stroke-width="1.6" fill="none" opacity=".6"/>' });
 }
 
+// ---------------------------------------------------------------- yogurt cups (200 g)
+
+interface Cup {
+  cx: number;
+  /** foil lid ellipse */
+  topY: number;
+  rx: number;
+  ry: number;
+  /** rolled lip height */
+  lip: number;
+  /** bottom ellipse */
+  botY: number;
+  brx: number;
+  bry: number;
+}
+const CUP: Cup = { cx: 64, topY: 17, rx: 38, ry: 9.5, lip: 4.5, botY: 117, brx: 29, bry: 6.5 };
+
+/** A round yogurt cup in 3/4 view: foil lid on a rolled lip, tapered body. `body` is printed on the front, `foil` on the lid (top-down coords). */
+function roundCup(o: { body: string; foil?: string; foilFill?: string; geo?: Partial<Cup> }) {
+  const { cx, topY, rx, ry, lip, botY, brx, bry } = { ...CUP, ...o.geo };
+  const bodyD = `M${cx - rx + 2.5} ${topY + lip} L${cx - brx} ${botY} A${brx} ${bry} 0 0 0 ${cx + brx} ${botY} L${cx + rx - 2.5} ${topY + lip} Z`;
+  return `<defs>${grad('cb', [[0, '#e3e8ec'], [0.25, '#ffffff'], [0.7, '#f7f9fb'], [1, '#d7dee4']])}${shade('cs')}
+  <clipPath id="cc"><path d="${bodyD}"/></clipPath><clipPath id="cf"><ellipse cx="${cx}" cy="${topY}" rx="${rx - 1.2}" ry="${ry - 1.2}"/></clipPath></defs>
+  <path d="${bodyD}" fill="url(#cb)"/>
+  <g clip-path="url(#cc)">${o.body}</g>
+  <path d="${bodyD}" fill="url(#cs)"/>
+  <path d="${bodyD}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M${cx - rx} ${topY} A${rx} ${ry} 0 0 0 ${cx + rx} ${topY} L${cx + rx} ${topY + lip} A${rx} ${ry} 0 0 1 ${cx - rx} ${topY + lip} Z" fill="#f4f6f8" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="${cx}" cy="${topY}" rx="${rx}" ry="${ry}" fill="${o.foilFill ?? '#eef1f4'}" stroke="${INK}" stroke-width="2.2"/>
+  ${o.foil ? `<g clip-path="url(#cf)"><g transform="translate(${cx} ${topY}) scale(1 ${(ry / rx).toFixed(3)})">${o.foil}</g></g>` : ''}
+  <path d="M${cx - rx + 8} ${topY - 3.6} Q${cx - 20} ${topY - ry + 1.4} ${cx + 4} ${topY - ry + 1}" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>`;
+}
+
+/** Strauss' colour burst (five petals); `s` = size. */
+const petals = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${(s / 9).toFixed(3)})">${['#f6c600', '#f39200', '#e30613', '#7ab929', '#2490d0']
+    .map((c, i) => `<path d="M0 0L${(-3.4 + i * 1.9).toFixed(1)} -8.6L${(-1.6 + i * 1.9).toFixed(1)} -8.9Z" fill="${c}"/>`)
+    .join('')}</g>`;
+
+/** Tnuva Bio yogurt 3%: square white cup; red "תנובה" + ball, blue "Bio" + navy "יוגורט", big "3%", round farm picture. */
+function tnuvaYogurt() {
+  const c: Farm = { sky: ['#2f7fd0', '#6fb3e8'], hill: ['#8cc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
+  const body = `<g transform="matrix(.83 0 0 1 10.9 0)">${sidePrint([22.5], 40, 104, '#2a55a8')}
+    ${T(64.6, 45, 11, '#e2231a', 'תנובה', 33, { weight: 900 })}${tnuvaBall(88.4, 41.4, 4.4)}
+    ${T(37.6, 60.6, 12, '#2d7cc4', 'Bio', 18, { weight: 800 })}${T(73.8, 60.6, 11, '#213f8f', 'יוגורט', 33, { weight: 800 })}
+    ${T(36.4, 79, 15, '#2f6fbf', '3', 9, { weight: 800 })}${T(45.2, 72.2, 7, '#2f6fbf', '%', 5.6, { weight: 800 })}
+    ${farm('tf', 'M70 85a15.5 15.5 0 1 0 31 0a15.5 15.5 0 1 0 -31 0Z', 70, 69.5, 31, 31, c)}
+    <rect x="19.5" y="82" width="3" height="10" fill="#f08a1c"/>
+    ${T(44, 103.4, 4.2, '#3b3b3b', '200 גרם غرام', 19, { weight: 600 })}</g>`;
+  const lidPrint = `<ellipse cx="54" cy="16" rx="22" ry="4.4" fill="#fff" opacity=".8"/>`;
+  return squareTub({ body, lidPrint, lidFill: '#f3f4f6', rimFill: '#e9ecef', bodyFill: '#fbfbfb', shape: CUP_SHAPE });
+}
+
+/** Danone (Strauss) Bio 3%: round cup, deep-blue sleeve, white "דנונה" + red smile, "bio", yogurt swirl with a spoon, green "3% שומן" circle. */
+function danoneBio() {
+  const body = `<defs>${grad('db', [[0, '#173a8e'], [1, '#2c6cd2']], true)}</defs>
+    <rect x="0" y="29" width="128" height="62" fill="url(#db)"/>
+    ${petals(94, 41, 7.4)}${T(85.4, 41.2, 4.2, '#ff5a4f', 'שטראוס', 11.6, { weight: 900 })}
+    ${T(66, 57, 15, '#fff', 'דנונה', 40, { weight: 900 })}
+    <path d="M49.6 61.2Q66 69 82.4 61.2" stroke="#e32526" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    ${T(39.4, 62.4, 9.6, '#fff', 'bio', 13, { weight: 400 })}
+    <path d="M20 84Q30 76 44 80Q52 70 62 74Q70 68 80 76Q92 72 108 80V128H20Z" fill="#fbfbf8"/>
+    <path d="M40 86Q52 78 64 82M58 78Q68 74 76 80M72 88Q86 82 98 86" stroke="#d5dbe1" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+    <path d="M106 33L80.6 75.4" stroke="#aab3bb" stroke-width="3" stroke-linecap="round"/><path d="M105 33.6L80.2 74.6" stroke="#eef1f4" stroke-width="1.1" stroke-linecap="round"/>
+    <ellipse cx="77.4" cy="79" rx="7.4" ry="4.2" transform="rotate(-28 77.4 79)" fill="#d3d9df" stroke="#9aa3ab" stroke-width=".8"/>
+    <circle cx="41" cy="97" r="7.2" fill="#4caf3a"/>${T(41, 97.4, 6, '#fff', '3%', 8.4, { weight: 800 })}${T(41, 101.2, 3.2, '#fff', 'שומן', 7, { weight: 700 })}
+    ${T(64, 112, 6.4, '#1d3a8f', 'יוגורט', 20, { weight: 800 })}
+    <path d="M30 116Q64 121 98 116" stroke="#2a4fa0" stroke-width="1" fill="none"/>`;
+  return roundCup({ body, foil: `<circle r="38" fill="#f2f4f6"/><ellipse cx="-11" cy="-9" rx="18" ry="10" fill="#fff" opacity=".8"/>` });
+}
+
+/** Danone MULTI 3%: small white cup with a wide lip; blue panel with "דנונה" + smile + Strauss burst, gold "MULTI", blue info boxes. */
+function danoneMulti() {
+  const pill = (x: number, y: number, w: number) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="4" rx="1" fill="#2a55b8"/><path d="M${x + 1.6} ${y + 2}H${x + w - 1.6}" stroke="#fff" stroke-width=".7" stroke-dasharray="2 .8 1 .8" opacity=".9"/>`;
+  const body = `<defs>${grad('mb', [[0, '#173f9c'], [1, '#2c62c8']], true)}</defs>
+    <path d="${rbox(38, 34, 52, 26, 6)}" fill="url(#mb)"/>
+    ${petals(85.6, 40.4, 5.6)}${T(78.4, 40.6, 3, '#ff6a5f', 'שטראוס', 8, { weight: 900 })}
+    ${T(63, 50.6, 11, '#fff', 'דנונה', 30, { weight: 900 })}
+    <path d="M51.4 53.6Q63 59 74.6 53.6" stroke="#e32526" stroke-width="2" fill="none" stroke-linecap="round"/>
+    ${T(64, 73.4, 12.6, '#c49a3c', 'MULTI', 42, { weight: 900 })}
+    ${pill(39, 78, 16)}${pill(56.6, 78, 16)}${pill(74.2, 78, 15)}${pill(39, 83.4, 22)}${pill(62.6, 83.4, 26.6)}
+    ${T(64, 94.2, 3.4, '#1d3a8f', 'תכולה: 200 גרם | יוגורט 3% שומן', 44, { weight: 700 })}`;
+  return roundCup({ body, geo: { rx: 33, ry: 8.6, topY: 22, lip: 5.4, botY: 114, brx: 25, bry: 5.8 }, foil: `<circle r="33" fill="#f3f5f7"/><ellipse cx="-9" cy="-8" rx="15" ry="9" fill="#fff" opacity=".8"/>` });
+}
+
+// ---------------------------------------------------------------- milk (carton, bottle)
+
+interface Box {
+  /** front face */
+  x0: number;
+  yT: number;
+  w: number;
+  h: number;
+  /** depth of the right side (to the right, and up) */
+  dx: number;
+  dy: number;
+  /** gable height above the top's middle */
+  g?: number;
+}
+/** Tnuva 1 L (tall) and Tara 2 L (wider). */
+const LITRE: Box = { x0: 36, yT: 32, w: 42, h: 92, dx: 16, dy: 6.4 };
+const GABLE: Box = { x0: 36, yT: 38, w: 42, h: 86, dx: 16, dy: 6.4, g: 13 };
+const TWO_LITRE: Box = { x0: 30, yT: 34, w: 50, h: 90, dx: 18, dy: 7.2 };
+
+/**
+ * A milk carton in 3/4 view: front face, right side, and a flat top with a
+ * screw cap or a gable top with its fin. Prints are designed on a 54 x 86
+ * front (x 26..80, y 36..122) and fitted to the box; `side` is designed as a
+ * front strip x 80..100 and skewed onto the side; `gable` uses real coords.
+ */
+function carton(o: { b: Box; front: string; side?: string; frontFill: string; sideFill: string; topFill: string; gable?: (b: Box) => string; capFill?: string }) {
+  const { x0, yT, w, h, dx, dy } = o.b;
+  const x1 = x0 + w;
+  const yB = yT + h;
+  const g = o.b.g ?? 0;
+  const sx = w / 54;
+  const sy = h / 86;
+  const fit = `matrix(${sx.toFixed(4)} 0 0 ${sy.toFixed(4)} ${(x0 - 26 * sx).toFixed(2)} ${(yT - 36 * sy).toFixed(2)})`;
+  const a = dx / 20;
+  const skew = `matrix(${a.toFixed(4)} ${(-dy / 20).toFixed(4)} 0 ${sy.toFixed(4)} ${(x1 - 80 * a).toFixed(2)} ${(yT - 36 * sy + (80 * dy) / 20).toFixed(2)})`;
+  const ridge = yT - dy / 2 - g;
+  const front = `M${x0} ${yT}H${x1}V${yB}H${x0}Z`;
+  const sideD = g
+    ? `M${x1} ${yT}L${x1 + dx / 2} ${ridge}L${x1 + dx} ${yT - dy}V${yB - dy}L${x1} ${yB}Z`
+    : `M${x1} ${yT}L${x1 + dx} ${yT - dy}V${yB - dy}L${x1} ${yB}Z`;
+  const topD = g
+    ? `M${x0} ${yT}L${x0 + dx / 2} ${ridge}H${x1 + dx / 2}L${x1} ${yT}Z`
+    : `M${x0} ${yT}L${x0 + dx} ${yT - dy}H${x1 + dx}L${x1} ${yT}Z`;
+  const cx = x0 + w / 2 + dx / 2;
+  const cy = yT - dy / 2;
+  const top = g
+    ? `<path d="M${x0 + dx / 2} ${ridge}V${ridge - 5.4}H${x1 + dx / 2}V${ridge}Z" fill="${o.topFill}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`
+    : `<path d="M${cx - 8} ${cy}V${cy - 6.6}H${cx + 8}V${cy}A8 2.8 0 0 1 ${cx - 8} ${cy}Z" fill="${o.capFill ?? '#f4f5f7'}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M${cx - 5} ${cy - 5.4}V${cy + 1.2}M${cx - 1.8} ${cy - 5.4}V${cy + 2}M${cx + 1.4} ${cy - 5.4}V${cy + 2}M${cx + 4.6} ${cy - 5.4}V${cy + 1.2}" stroke="#c9cfd5" stroke-width=".7"/>
+      <ellipse cx="${cx}" cy="${cy - 6.6}" rx="8" ry="2.8" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`;
+  return `<defs>${shade('ksh', 0.05, 0.1)}<clipPath id="kf"><path d="${front}"/></clipPath><clipPath id="ks"><path d="${sideD}"/></clipPath><clipPath id="kt"><path d="${topD}"/></clipPath></defs>
+  <path d="${sideD}" fill="${o.sideFill}"/>
+  <g clip-path="url(#ks)"><g transform="${skew}">${o.side ?? ''}</g><path d="${sideD}" fill="#000" opacity=".1"/></g>
+  <path d="${front}" fill="${o.frontFill}"/>
+  <g clip-path="url(#kf)"><g transform="${fit}">${o.front}</g></g>
+  <path d="${front}" fill="url(#ksh)"/>
+  <path d="${topD}" fill="${o.topFill}"/>
+  ${o.gable ? `<g clip-path="url(#kt)">${o.gable(o.b)}</g>` : ''}
+  <path d="${topD}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${sideD}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  ${top}`;
+}
+
+/** The Israeli "green mark" (הסימון הירוק) circle. */
+const greenMark = (x: number, y: number, r: number) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#6ab04c"/><circle cx="${x}" cy="${y}" r="${(r * 0.62).toFixed(2)}" fill="none" stroke="#fff" stroke-width="${(r * 0.16).toFixed(2)}"/>`;
+
+/** Tnuva fresh milk 3% (1 L): white carton with a cap; blue gingham band, "100" + red "תנובה", navy "חלב טרי", farm circle, navy 3% badge. */
+function tnuvaMilk3() {
+  const c: Farm = { sky: ['#2f7fd0', '#79bde9'], hill: ['#8cc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
+  const front = `${gingham(26, 36, 54, 14, 3.6, '#fff', '#2a50a8')}
+    ${T(35.4, 59, 7.4, '#1e56b0', '100', 10.4, { weight: 900 })}<path d="M31 60.6H40.4L39.2 62.4H32.2Z" fill="#1e56b0"/>
+    ${T(58.4, 59, 8, '#e2231a', 'תנובה', 23, { weight: 900 })}${tnuvaBall(73.6, 56.4, 3.2)}
+    ${T(52.6, 73.6, 15, '#1d3a8f', 'חלב', 26, { weight: 800 })}${T(56.4, 81.6, 8, '#1d3a8f', 'טרי', 11, { weight: 700 })}
+    ${farm('mf', 'M27 96a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z', 27, 79, 34, 34, c)}
+    ${pctBadge(71.4, 87, 5.8, '#24418f', '3')}
+    <path d="${rbox(63.6, 99, 15, 6.6, 2.4)}" fill="#24418f"/>${T(71.1, 103.4, 2.6, '#fff', 'מה אוכלים היום?', 12.4, { weight: 700 })}
+    ${T(62, 116.4, 5, '#1d3a8f', '1 ליטר', 14, { weight: 800 })}${greenMark(31.6, 115.4, 4)}`;
+  const side = `${gingham(80, 36, 20, 14, 3.6, '#fff', '#2a50a8')}${sidePrint([84, 87, 90, 93, 96], 56, 112, '#2a55a8')}`;
+  return carton({ b: LITRE, front, side, frontFill: '#fdfdfd', sideFill: '#f2f4f7', topFill: '#eceff3' });
+}
+
+/** Tnuva fresh milk 1% (1 L, gable top): red gingham, light-blue line, red "תנובה", navy "חלב טרי", red sky farm circle, red 1% badges, blue "salute" tags. */
+function tnuvaMilk1() {
+  const c: Farm = { sky: ['#d92a22', '#f0643f'], hill: ['#3f9c3a', '#2a7d32'], tree: ['#3e8a3f', '#2e6b30'] };
+  const front = `${gingham(26, 36, 54, 14, 3.6, '#f7c6cf', '#d9232e')}<rect x="26" y="50" width="54" height="2.6" fill="#8fb4e3"/>
+    ${T(58.4, 61, 8, '#e2231a', 'תנובה', 23, { weight: 900 })}${tnuvaBall(73.6, 58.4, 3.2)}
+    ${T(52.6, 75.6, 15, '#1d3a8f', 'חלב', 26, { weight: 800 })}${T(56.4, 83.6, 8, '#1d3a8f', 'טרי', 11, { weight: 700 })}
+    ${farm('rf', 'M27 99a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z', 27, 82, 34, 34, c)}
+    ${pctBadge(70.6, 90, 5.8, '#e2231a', '1')}
+    <rect x="61" y="104" width="18" height="2.8" fill="#2a55a8"/><rect x="63" y="107.4" width="16" height="2.8" fill="#2a55a8"/><rect x="61" y="110.8" width="18" height="2.8" fill="#2a55a8"/>
+    <path d="M62.6 105.4H77.4M64.6 108.8H77.4M62.6 112.2H77.4" stroke="#fff" stroke-width=".6" stroke-dasharray="1.6 .7" opacity=".9"/>
+    ${greenMark(31.6, 116, 4)}`;
+  const side = `<rect x="80" y="36" width="20" height="20" fill="#d9232e"/>${T(90, 47, 4.4, '#fff', 'מהדרין', 16, { weight: 800 })}${sidePrint([84, 87, 90, 93, 96], 60, 112, '#2a55a8')}`;
+  const gable = (b: Box) => {
+    const x = b.x0 + b.w / 2 + b.dx / 4;
+    const y = b.yT - (b.dy / 2 + (b.g ?? 0)) / 2;
+    return `${gingham(b.x0, b.yT - b.dy - (b.g ?? 0) - 2, b.w + b.dx, b.dy + (b.g ?? 0) + 4, 3, '#f7c6cf', '#d9232e')}<circle cx="${x}" cy="${y}" r="4.4" fill="#e2231a" stroke="#fff" stroke-width=".9"/>${T(x, y + 1.5, 4, '#fff', '1%', 5.6, { weight: 800 })}`;
+  };
+  return carton({ b: GABLE, front, side, frontFill: '#fdfdfd', sideFill: '#f4f4f6', topFill: '#f2c1ca', gable });
+}
+
+/** Tara milk 3% (2 L): light-blue carton with a big milk-bottle outline, black "מחלבת טרה" blob, navy "3% חלב", navy saying blob, cartoon cow. */
+function taraMilk() {
+  const front = `<defs>${grad('tm', [[0, '#9ec5ec'], [0.5, '#b7d5f3'], [1, '#9cc2ea']])}</defs><rect x="26" y="36" width="54" height="86" fill="url(#tm)"/>
+    <path d="M46 36V41Q46 44 42 47Q33 53 33 62V116Q33 120 37 120H69Q73 120 73 116V62Q73 53 64 47Q60 44 60 41V36" fill="#c6def6" stroke="#fff" stroke-width="1.3"/>
+    <path d="${rbox(66.6, 39, 11, 6, 1)}" fill="#c8a245" stroke="#8a6d22" stroke-width=".4"/><path d="M68.4 41.2H76M68.4 43H74" stroke="#5a4310" stroke-width=".5"/>
+    <path d="M37 50Q39 44.6 46 45.4Q53 41.4 60 44.2Q68 43.4 69.4 50Q72 56 66.4 60Q60 64 52 62.4Q42 64.4 39 58.6Q35 55 37 50Z" fill="#1b1b1b"/>
+    ${T(54, 49.8, 3.8, '#fff', 'מחלבת', 12, { weight: 700 })}${T(53.4, 58.6, 9.4, '#fff', 'טרה', 20, { weight: 900 })}
+    ${T(53, 72, 8.4, '#1d3f8c', '3% חלב', 26, { weight: 900 })}
+    <path d="M38 79Q46 75 56 77Q68 75 70 83Q72 92 64 96.4Q54 100.4 45 97.6Q36 95.6 37 88Q36 82 38 79Z" fill="#1f3c8c"/>
+    ${T(54.4, 84, 3.8, '#fff', 'סתכלו על', 16, { weight: 700 })}${T(54.4, 88.8, 3.8, '#fff', 'חצי הכוס', 16, { weight: 700 })}${T(54.4, 93.6, 3.8, '#fff', 'המלאה', 12, { weight: 700 })}
+    <ellipse cx="34.4" cy="104.4" rx="2.6" ry="1.4" fill="#fff" stroke="#1b1b1b" stroke-width=".6" transform="rotate(-20 34.4 104.4)"/>
+    <ellipse cx="46.6" cy="104.4" rx="2.6" ry="1.4" fill="#fff" stroke="#1b1b1b" stroke-width=".6" transform="rotate(20 46.6 104.4)"/>
+    <ellipse cx="40.6" cy="107.6" rx="5.6" ry="5" fill="#fff" stroke="#1b1b1b" stroke-width=".7"/>
+    <path d="M36 104.6Q38 102.6 40 104.4Q39 107 36.6 106.8Z" fill="#1b1b1b"/><path d="M43.4 103.6Q45.6 104.4 45.2 106.6Q43.6 106.4 43.4 103.6Z" fill="#1b1b1b"/>
+    <circle cx="38.4" cy="107" r=".7" fill="#1b1b1b"/><circle cx="42.8" cy="107" r=".7" fill="#1b1b1b"/>
+    <ellipse cx="40.6" cy="110.6" rx="3.4" ry="1.9" fill="#f3b6c4" stroke="#1b1b1b" stroke-width=".5"/>
+    <g fill="#e2312a"><circle cx="49.6" cy="110" r="1.3"/><circle cx="51.6" cy="111.2" r="1.3"/><circle cx="51" cy="113.4" r="1.3"/><circle cx="48.6" cy="113.4" r="1.3"/><circle cx="47.8" cy="111.2" r="1.3"/></g><circle cx="49.7" cy="111.8" r=".8" fill="#f6c600"/>
+    ${T(62.4, 117, 4.2, '#1d3f8c', '2 ליטר', 12, { weight: 800 })}${greenMark(74, 115.6, 4)}`;
+  const side = `<rect x="80" y="36" width="20" height="86" fill="#98bfe8"/>${sidePrint([84, 87, 90, 93, 96], 50, 112, '#1d3f8c')}`;
+  return carton({ b: TWO_LITRE, front, side, frontFill: '#a9cbef', sideFill: '#98bfe8', topFill: '#b9d6f3' });
+}
+
+/** Yotvata enriched milk 3% (1 L): white plastic bottle, blue cap; label with yellow / orange / red waves, the palm logo, navy 3% circle, "חלב מועשר". */
+function yotvataMilk() {
+  const bottle = 'M54 20V25Q54 29 49 33Q36 42 36 56V108Q36 121 49 121H79Q92 121 92 108V56Q92 42 79 33Q74 29 74 25V20Z';
+  const label = `<rect x="30" y="62" width="68" height="44" fill="#fff"/>
+    <path d="M30 62H98V66Q80 64 64 68Q46 72 30 66Z" fill="#3aa6dc"/>
+    <path d="M30 66Q46 72 64 68Q80 64 98 66V72Q80 69 64 73Q46 77 30 71Z" fill="#f6c234"/>
+    <path d="M30 71Q46 77 64 73Q80 69 98 72V75.4Q80 73 64 77Q46 81 30 74.6Z" fill="#ef8b25"/>
+    <path d="M30 74.6Q46 81 64 77Q80 73 98 75.4V77.2Q80 75 64 79Q46 83 30 76.6Z" fill="#e2412b"/>
+    <circle cx="64" cy="70" r="7" fill="#fff" stroke="#e9eef2" stroke-width=".5"/>
+    <path d="M59.4 73.8A4.6 4.6 0 0 1 68.6 73.8Z" fill="#e8402c"/>
+    <path d="M64 74V66.4" stroke="#2f8a3c" stroke-width="1.3"/>
+    <path d="M64 66.4Q60.4 64.6 58.6 67.2Q61.4 66.2 64 66.4ZM64 66.4Q67.6 64.6 69.4 67.2Q66.6 66.2 64 66.4ZM64 66.4Q62.4 63 59.6 63.6Q62.6 64.4 64 66.4ZM64 66.4Q65.6 63 68.4 63.6Q65.4 64.4 64 66.4Z" fill="#2f8a3c"/>
+    ${T(64, 81.6, 4.4, '#2f8a3c', 'יטבתה', 12, { weight: 900 })}
+    <circle cx="43.6" cy="85" r="5.6" fill="#1d3f8c"/>${T(43.6, 85.4, 4.6, '#fff', '3%', 6.6, { weight: 800 })}${T(43.6, 88.6, 2.4, '#fff', 'שומן', 5.4, { weight: 700 })}
+    ${T(66, 93.6, 10, '#1d3f8c', 'חלב מועשר', 42, { weight: 900 })}
+    ${T(65, 98.2, 3, '#1d3f8c', 'חלב מועשר בסידן ובוויטמין D', 36, { weight: 600 })}
+    <path d="${rbox(56, 99.6, 18, 5, 2.4)}" fill="#1d3f8c"/>${T(65, 103.2, 3.4, '#fff', '1 ליטר', 10, { weight: 800 })}`;
+  return `<g transform="matrix(.84 0 0 1 10.24 0)"><defs>${grad('yb', [[0, '#e5e9ed'], [0.3, '#ffffff'], [0.7, '#f6f8fa'], [1, '#d9dfe5']])}${grad('yc', [[0, '#1f43be'], [0.45, '#4a72e4'], [1, '#1d3fb2']])}${shade('ysh', 0.1, 0.16)}<clipPath id="yk"><path d="${bottle}"/></clipPath></defs>
+  <path d="${bottle}" fill="url(#yb)"/>
+  <g clip-path="url(#yk)">${label}<path d="M40 44Q64 38 88 44M38 50Q64 44 90 50M37 112Q64 116 91 112" stroke="#d3d9df" stroke-width="1" fill="none"/></g>
+  <path d="${bottle}" fill="url(#ysh)"/>
+  <path d="${bottle}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M41 60Q42 44 52 37" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/>
+  <rect x="51" y="16.6" width="26" height="4" rx="1" fill="#e9edf1" stroke="${INK}" stroke-width="1.6"/>
+  <path d="M53 6.4V16.8H75V6.4Z" fill="url(#yc)" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M56 8V15.6M59 8V15.6M62 8V15.6M65 8V15.6M68 8V15.6M71 8V15.6" stroke="#1a3596" stroke-width=".8"/>
+  <ellipse cx="64" cy="6.4" rx="11" ry="2.4" fill="#5a80ea" stroke="${INK}" stroke-width="1.6"/></g>`;
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -287,6 +552,13 @@ const PICS: Record<string, () => string> = {
   'tara-cottage-5': taraCottage,
   'tnuva-white-5': tnuvaWhite,
   'piraeus-feta-5': piraeusFeta,
+  'tnuva-yogurt-3': tnuvaYogurt,
+  'danone-bio-3': danoneBio,
+  'danone-multi-3': danoneMulti,
+  'tnuva-milk-1': tnuvaMilk1,
+  'tnuva-milk-3': tnuvaMilk3,
+  'tara-milk-3': taraMilk,
+  'yotvata-milk-3': yotvataMilk,
 };
 
 /** True when the product has its own drawing. */

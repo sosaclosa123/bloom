@@ -208,6 +208,48 @@ const RUNS = [
     await search.fill(he ? 'אין כזה מותג' : 'nosuchbrand');
     const hint = await p.locator('.kt-search-by .muted').textContent().catch(() => '');
     if (!(he ? /תנובה/ : /Tnuva/).test(hint)) bad(`no "brands so far" hint when nothing matches: "${hint}"`);
+
+    // ---- milk (label per 100 ml; this Tnuva 1% carton doesn't print saturated fat) + yogurt
+    await search.fill(he ? 'שיבולת שועל של לילה' : 'overnight oats');
+    await p.waitForSelector('.kt-search-by');
+    await p.locator('.kt-search-by [role=radio]').nth(0).click();
+    await p.locator('.kt-recipes .kt-found-row').first().click();
+    await p.waitForSelector('.kt-view .kt-ing2');
+    await settle();
+    const milkRow = p.locator('.kt-ing2 > li', { hasText: he ? 'חלב טרי 1%' : 'Fresh milk 1%' });
+    if ((await milkRow.count()) !== 1) bad('overnight oats: no "Fresh milk 1%" row');
+    else {
+      await milkRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 4) bad(`milk has ${n} brand tiles (want 4)`);
+      const lm = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!lm.includes(he ? 'ל-100 מ״ל' : 'Per 100 ml')) bad(`milk label not per 100 ml: ${lm.slice(0, 120)}`);
+      if (!lm.includes('—') || !lm.includes('43') || !lm.includes('3.35')) bad(`Tnuva 1% label: want 43 kcal, 3.35 g protein and "—" for the unprinted value: ${lm.slice(0, 200)}`);
+      if (await p.locator('.pr-better').count()) bad('nothing should be "healthier" than 1% milk');
+      if (await p.locator('.pr-cur .hl-red').count()) bad('plain milk shows a red label (its packs have none)');
+      await p.locator('.pr-win .pr-tile').nth(3).click();
+      const ly = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!(he ? /קרגינן/ : /carrageenan/).test(ly) || !ly.includes('41')) bad(`Yotvata label: ${ly.slice(0, 220)}`);
+      await shot('milk');
+      await cut('milk');
+      await reachable('milk');
+      await p.keyboard.press('Escape');
+      await p.waitForTimeout(250);
+    }
+    const yogRow = p.locator('.kt-ing2 > li', { hasText: he ? 'יוגורט ביו 3%' : 'Bio yogurt 3%' });
+    if ((await yogRow.count()) !== 1) bad('overnight oats: no "Bio yogurt 3%" row');
+    else {
+      await yogRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`yogurt has ${n} brand tiles (want 3)`);
+      await settle();
+      await shot('yogurt');
+      await cut('yogurt');
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

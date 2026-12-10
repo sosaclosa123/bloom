@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BRANDS, DEFAULT_PRODUCT, PRODUCTS } from '../data/products';
 import { INGREDIENT } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
-import { addClass, healthierThan, listKnown, per100g, productFor, productsOf, whyBetter, withProducts, type Product } from './products';
+import { addClass, factsFor, healthierThan, listKnown, per100g, productFor, productsOf, whyBetter, withProducts, type Product } from './products';
+import { redLabels } from './nutrition';
 import { recipeNutrition } from './kitchen';
 import type { FoodsIL } from './food';
 import foods from '../data/foods-il.json';
@@ -107,6 +108,16 @@ describe('healthier brand', () => {
     const why = whyBetter(P('tara-cottage-5'), P('strauss-cottage-5'));
     expect(why).toContainEqual({ k: 'fewerAdds', a: 0, b: 3 });
     expect(why).toContainEqual({ k: 'butSalt', a: 380, b: 320 });
+  });
+
+  it('plain milk has no red "high sugar" label (lactose; none of the packs has one), feta has "high sodium"', () => {
+    for (const id of ['tnuva-milk-1', 'tnuva-milk-3', 'tara-milk-3', 'yotvata-milk-3']) {
+      const p = P(id);
+      const f = factsFor(INGREDIENT.get('milk')!, p);
+      expect(redLabels(f.kind === 'drink' ? p.n : per100g(p), f)).toEqual([]);
+    }
+    const feta = P('piraeus-feta-5');
+    expect(redLabels(per100g(feta), factsFor(INGREDIENT.get('feta')!, feta))).toEqual(['sodium']);
   });
 
   it('nothing is "healthier" than the healthiest one', () => {
