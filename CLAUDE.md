@@ -619,6 +619,34 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         "★ Healthier" with the reason (kcal / salt / additives, colorings),
         tapping a brand shows its label, "Use it" changes the meal's numbers.
         OFF photos: images.openfoodfacts.org (allowed in the environment).
+        Approved demos (Dec 8, scratchpad demo/): A (photo -> sticker), B (the
+        ⓘ panel: In this recipe · ★ Healthier + reason + Use it · All brands
+        tiles with "meal 413 (−11)" · label of the tapped brand · meal line),
+        C column 2 = DETAILED drawing (3/4 view, lid top, real colours/text).
+        Plan: 6a system + dairy, 6b spreads/sauces, 6c grains/bakery, 6d
+        cans/frozen/sweets, 6e QA. Progress (Dec 10):
+        [~] 6a: `src/shared/products.ts` written (not wired yet): Product type
+            (label per 100 g/ml as printed, ingredients HE/EN, E-numbers,
+            checked date), healthPoints = Nutri-Score points + colours (+2
+            Southampton six / +1) + sweeteners +2 + preservatives +1 + other
+            +0.25; healthierThan (>= 1 point better), whyBetter (real label
+            differences + trade-offs), withProducts (product numbers replace
+            the MoH ones in every dish total; default product per ingredient).
+            NEXT: tests, data file src/data/products.ts, Kitchen record
+            `brand` (ingredient -> product, follows the account), ⓘ panel
+            (KitchenProducts.tsx), ProductArt (data-URL images like DishArt),
+            Products search switch, drawings.
+        Data tools (scratchpad prod/): OFF v2 search needs an account now, but
+        `cgi/search.pl?...&json=1` works (search.mjs, 7 s apart, 503s happen);
+        product API + images work (detail.mjs -> det/<code>/{p.json,front,nut,
+        ing}.jpg); sheet.cjs = contact sheet; crop.py = zoom. OFF numbers DO
+        have mistakes: Tnuva cottage 3% sat fat label 1.8 (OFF 1.95), Tara
+        cottage sodium 380 (OFF 350) -> always read the photo.
+        Verified so far (label photos): cottage Tnuva 5% 95/p11/c1.5/s1.5/f5/
+        sf3.25/na350; Tnuva 3% 77/11/1.5/1.5/3/1.8/350; Tnuva 9% 128/10.5/1.2/
+        1.2/9/5.85/350 (milk, salt, calcium); Strauss 5% 97/10.2/2.4/2.4/5/3/
+        320 (+cream, carrageenan, locust bean, guar); Tara 5% 97/10.1/3/3/5/3/
+        380 (milk, milk components, salt).
   - [ ] 7 +100 recipes: kosher only (no shellfish, no meat+dairy), from all
         over the world, made with Israeli products, recommended product per
         ingredient.

@@ -1,0 +1,217 @@
+// Brand products (owner, Dec 2026, phase 6): the ⓘ next to an ingredient in
+// a recipe shows the product the recipe uses and the main Israeli brands of
+// it, which one is healthier and why, and "Use it" puts that product's numbers
+// into the dish. Pure logic, tested (products.test.ts). Data:
+// src/data/products.ts (numbers from each product's own label).
+//
+// Healthier = lower Nutri-Score 2023 points (the same score as the Food tab's
+// healthy dot, src/shared/nutrition.ts) plus points for additives with a
+// health reason behind them:
+//  - colourings: +2 for the six "Southampton" colours that must carry the EU
+//    warning "may have an adverse effect on activity and attention in
+//    children" (Regulation (EC) 1333/2008, Annex V: E102, E104, E110, E122,
+//    E124, E129), +1 for any other added colouring;
+//  - non-sugar sweeteners: +2 (WHO guideline, May 2023: not recommended for
+//    weight control or to lower disease risk);
+//  - preservatives: +1, every other additive +0.25 (safe at permitted levels;
+//    "fewer additives" only decides between products that are otherwise
+//    about the same, as in the owner's example).
+// A product is shown as "★ Healthier" only when it is at least 1 point better
+// than the one in the recipe, and the reasons are the real differences
+// between the two labels (with the trade-offs, if any).
+import type { Ingredient } from '../data/ingredients';
+import { nutriScore, type FoodFacts, type Grade } from './nutrition';
+
+/** Per 100 g (or 100 ml when the label is per ml) exactly as printed on the label. Sodium in mg. */
+export interface LabelN {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  sugars: number;
+  fat: number;
+  satFat: number;
+  sodium: number;
+  fiber: number;
+}
+
+export interface Product {
+  /** "tnuva-cottage-5" */
+  id: string;
+  /** The ingredient it is (src/data/ingredients.ts). */
+  ing: string;
+  /** Brand key (BRANDS in src/data/products.ts). */
+  brand: string;
+  /** Name without the brand, as on the pack. */
+  he: string;
+  en: string;
+  /** Pack size, e.g. "250 g". */
+  size: string;
+  /** Barcode (EAN-13). */
+  code: string;
+  n: LabelN;
+  /** The label is per 100 ml: grams per ml to turn it into per 100 g. */
+  perMl?: number;
+  /** Ingredients as printed (Hebrew) and in English. */
+  ingHe: string;
+  ingEn: string;
+  /** Additives in the ingredient list (E-numbers; "flavor" = flavourings). */
+  adds: string[];
+  /** Fruit / vegetables / legumes % when the label says it (Nutri-Score). */
+  fvl?: number;
+  /** Date the numbers were checked against the package photo. */
+  checked: string;
+}
+
+export type AddClass = 'color' | 'sweetener' | 'preservative' | 'other';
+
+/** E-number -> what it does (EU numbering). */
+export function addClass(e: string): AddClass {
+  const m = /^E(\d{3,4})/i.exec(e);
+  if (!m) return 'other';
+  const n = +m[1];
+  if (n >= 100 && n < 200) return 'color';
+  if ((n >= 200 && n <= 252) || (n >= 280 && n <= 285) || n === 1105) return 'preservative';
+  if ((n >= 950 && n <= 969) || n === 420 || n === 421 || n === 953) return 'sweetener';
+  return 'other';
+}
+
+/** The six colours with the EU warning for children (Regulation (EC) 1333/2008, Annex V). */
+const SOUTHAMPTON = new Set(['E102', 'E104', 'E110', 'E122', 'E124', 'E129']);
+
+/** Label numbers per 100 g. */
+export function per100g(p: Pick<Product, 'n' | 'perMl'>): LabelN {
+  if (!p.perMl) return p.n;
+  const k = 1 / p.perMl;
+  const n = p.n;
+  return { kcal: n.kcal * k, protein: n.protein * k, carbs: n.carbs * k, sugars: n.sugars * k, fat: n.fat * k, satFat: n.satFat * k, sodium: n.sodium * k, fiber: n.fiber * k };
+}
+
+/** How the Nutri-Score treats this ingredient's products. */
+export function factsFor(i: Pick<Ingredient, 'id' | 'group'>, p?: Pick<Product, 'fvl' | 'perMl'>): FoodFacts {
+  const drink = !!p?.perMl && (i.id === 'milk' || i.id === 'soy-drink');
+  const fat = i.group === 'fat' || i.group === 'nut';
+  const cheese = i.group === 'dairy' && !['milk', 'yogurt', 'yogurt-0', 'sour-cream'].includes(i.id);
+  const plant = i.group === 'veg' || i.group === 'fruit' || ['chickpeas-cooked', 'white-beans-cooked', 'kidney-beans'].includes(i.id);
+  return { kind: drink ? 'drink' : fat ? 'fat' : 'food', fvl: p?.fvl ?? (plant ? 100 : 0), cheese, liquid: drink };
+}
+
+/** Nutri-Score of a product (on the label's own basis: per 100 ml for drinks). */
+export function gradeOf(p: Product, i: Pick<Ingredient, 'id' | 'group'>): { score: number; grade: Grade } | null {
+  const f = factsFor(i, p);
+  return nutriScore(f.kind === 'drink' ? p.n : per100g(p), f);
+}
+
+export interface Adds {
+  colors: string[];
+  sweeteners: string[];
+  preservatives: string[];
+  other: string[];
+}
+export function addsOf(p: Pick<Product, 'adds'>): Adds {
+  const a: Adds = { colors: [], sweeteners: [], preservatives: [], other: [] };
+  for (const e of p.adds) {
+    const c = addClass(e);
+    (c === 'color' ? a.colors : c === 'sweetener' ? a.sweeteners : c === 'preservative' ? a.preservatives : a.other).push(e);
+  }
+  return a;
+}
+
+/** Health points (lower = healthier): Nutri-Score points + additives (see the top of the file). */
+export function healthPoints(p: Product, i: Pick<Ingredient, 'id' | 'group'>): number {
+  const s = gradeOf(p, i)?.score ?? 0;
+  const a = addsOf(p);
+  const colors = a.colors.reduce((t, e) => t + (SOUTHAMPTON.has(e.toUpperCase()) ? 2 : 1), 0);
+  return s + colors + (a.sweeteners.length ? 2 : 0) + (a.preservatives.length ? 1 : 0) + a.other.length * 0.25;
+}
+
+/** One difference between two products, for "★ Healthier: …" (a = the healthier one, b = the one in the recipe). */
+export type Why =
+  | { k: 'kcal'; n: number }
+  | { k: 'sat' | 'salt' | 'sugar'; a: number; b: number }
+  | { k: 'protein' | 'fiber'; a: number; b: number }
+  | { k: 'sameProtein'; a: number }
+  | { k: 'noColor' | 'noSweet' | 'noPres' }
+  | { k: 'fewerAdds'; a: number; b: number }
+  | { k: 'butSalt' | 'butSugar' | 'butSat' | 'butKcal'; a: number; b: number };
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/** The real differences between product `a` and `b` (per 100 g of each label), most important first. */
+export function whyBetter(a: Product, b: Product): Why[] {
+  const x = per100g(a);
+  const y = per100g(b);
+  const more = (u: number, v: number, abs: number, rel: number) => u - v >= Math.max(abs, v * rel);
+  const pros: Why[] = [];
+  const cons: Why[] = [];
+  if (more(y.kcal, x.kcal, 5, 0.05)) pros.push({ k: 'kcal', n: Math.round(y.kcal - x.kcal) });
+  if (y.satFat - x.satFat >= 0.5) pros.push({ k: 'sat', a: r1(x.satFat), b: r1(y.satFat) });
+  if (more(y.sodium, x.sodium, 20, 0.1)) pros.push({ k: 'salt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
+  if (y.sugars - x.sugars >= 1) pros.push({ k: 'sugar', a: r1(x.sugars), b: r1(y.sugars) });
+  const ax = addsOf(a);
+  const ay = addsOf(b);
+  if (ay.colors.length && !ax.colors.length) pros.push({ k: 'noColor' });
+  if (ay.sweeteners.length && !ax.sweeteners.length) pros.push({ k: 'noSweet' });
+  if (ay.preservatives.length && !ax.preservatives.length) pros.push({ k: 'noPres' });
+  if (b.adds.length - a.adds.length >= 2) pros.push({ k: 'fewerAdds', a: a.adds.length, b: b.adds.length });
+  if (x.fiber - y.fiber >= 1) pros.push({ k: 'fiber', a: r1(x.fiber), b: r1(y.fiber) });
+  if (x.protein - y.protein >= 1) pros.push({ k: 'protein', a: r1(x.protein), b: r1(y.protein) });
+  else if (Math.abs(x.protein - y.protein) < 0.5 && x.protein >= 5) pros.push({ k: 'sameProtein', a: r1(x.protein) });
+  if (more(x.sodium, y.sodium, 20, 0.1)) cons.push({ k: 'butSalt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
+  if (x.sugars - y.sugars >= 1) cons.push({ k: 'butSugar', a: r1(x.sugars), b: r1(y.sugars) });
+  if (x.satFat - y.satFat >= 0.5) cons.push({ k: 'butSat', a: r1(x.satFat), b: r1(y.satFat) });
+  if (more(x.kcal, y.kcal, 5, 0.05)) cons.push({ k: 'butKcal', a: Math.round(x.kcal), b: Math.round(y.kcal) });
+  return [...pros.slice(0, 3), ...cons];
+}
+
+/** The healthiest product of the list when it is at least 1 point better than `cur`. */
+export function healthierThan(list: Product[], cur: Product, i: Pick<Ingredient, 'id' | 'group'>): Product | null {
+  const base = healthPoints(cur, i);
+  let best: Product | null = null;
+  let bestPts = base - 1 + 1e-9;
+  for (const p of list) {
+    if (p.id === cur.id) continue;
+    const v = healthPoints(p, i);
+    if (v < bestPts || (best && v === bestPts && p.adds.length < best.adds.length)) {
+      best = p;
+      bestPts = v;
+    }
+  }
+  return best;
+}
+
+/** Products of one ingredient (in data order). */
+export function productsOf(all: readonly Product[], ingId: string): Product[] {
+  return all.filter((p) => p.ing === ingId);
+}
+
+/**
+ * The product a recipe uses for an ingredient: your pick (Kitchen "Use it"),
+ * else the ingredient's default product, else none (no brands).
+ */
+export function productFor(all: readonly Product[], defaults: Readonly<Record<string, string>>, picks: Readonly<Record<string, string>> | undefined, ingId: string): Product | null {
+  const list = productsOf(all, ingId);
+  if (!list.length) return null;
+  return list.find((p) => p.id === picks?.[ingId]) ?? list.find((p) => p.id === defaults[ingId]) ?? list[0];
+}
+
+/**
+ * The ingredient list with each branded ingredient's numbers taken from the
+ * product the recipe uses (so every dish total, idea card and logged meal
+ * uses the real label). Ingredients without products keep their MoH values.
+ */
+export function withProducts(
+  ing: ReadonlyMap<string, Ingredient>,
+  all: readonly Product[],
+  defaults: Readonly<Record<string, string>>,
+  picks?: Readonly<Record<string, string>>,
+): Map<string, Ingredient> {
+  const out = new Map(ing);
+  for (const id of new Set(all.map((p) => p.ing))) {
+    const i = ing.get(id);
+    const p = productFor(all, defaults, picks, id);
+    if (!i || !p) continue;
+    const n = per100g(p);
+    out.set(id, { ...i, per100: { kcal: n.kcal, protein: n.protein, fat: n.fat, carbs: n.carbs, sugars: n.sugars, fiber: n.fiber, satFat: n.satFat, sodium: n.sodium } });
+  }
+  return out;
+}
