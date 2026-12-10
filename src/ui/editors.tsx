@@ -164,22 +164,31 @@ const DAY_UNITS = [
   { key: 'remindWeeksBefore', days: 7 },
 ] as const;
 const MAX_NOTIFY = 20;
+/** Same range as "Repeat every" (1–99): 90 minutes before works too. */
+const MAX_AMOUNT = 99;
 
 /**
- * "Notify me": one small row — [number 1–60] [unit ▾] [+] — and a chip per notification.
+ * "Notify me": one small row — [number 1–99] [unit ▾] [+] — and a chip per notification.
  * All-day events: [number] [On the day | days before | weeks before] at [09:00] [+].
  */
 export function RemindersPicker({ value, onChange, allDay = false }: { value: number[]; onChange: (v: number[]) => void; allDay?: boolean }) {
   const { t, settings } = useBloom();
   const [amount, setAmount] = useState(allDay ? 1 : 15);
+  // What is typed while the box has focus. It may be empty, so the number can
+  // be cleared and any new one typed (it used to jump back to 1 when cleared,
+  // so on the phone no other number could be typed - owner, Dec 2026).
+  const [draft, setDraft] = useState<string | null>(null);
   const [unit, setUnit] = useState<number>(1);
   const [dayUnit, setDayUnit] = useState<number>(0);
   const [at, setAt] = useState('09:00');
   const atMin = Number(at.slice(0, 2)) * 60 + Number(at.slice(3, 5));
-  const mins = allDay ? amount * dayUnit * 1440 - atMin : amount * unit;
   const showAmount = allDay ? dayUnit !== 0 : unit !== 0;
+  const typed = draft === null ? amount : draft === '' ? 0 : Number(draft);
+  const amountOk = !showAmount || (typed >= 1 && typed <= MAX_AMOUNT);
+  const n = amountOk ? typed : amount;
+  const mins = allDay ? n * dayUnit * 1440 - atMin : n * unit;
   const full = value.length >= MAX_NOTIFY;
-  const add = () => !full && !value.includes(mins) && onChange([...value, mins].sort((a, b) => a - b));
+  const add = () => amountOk && !full && !value.includes(mins) && onChange([...value, mins].sort((a, b) => a - b));
   const label = (m: number) => (allDay ? formatAllDayRemind(settings.language, m) : formatRemindBefore(settings.language, m));
   return (
     <div className="notify">
@@ -188,11 +197,17 @@ export function RemindersPicker({ value, onChange, allDay = false }: { value: nu
           <input
             type="number"
             min={1}
-            max={60}
+            max={MAX_AMOUNT}
             inputMode="numeric"
-            value={amount}
-            aria-label={t('amount')}
-            onChange={(e) => setAmount(Math.min(60, Math.max(1, Math.round(Number(e.target.value) || 1))))}
+            dir="ltr"
+            value={draft ?? amount}
+            aria-label={`${t('amount')} (1–${MAX_AMOUNT})`}
+            onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 2))}
+            onBlur={() => {
+              // Keep a good number; an empty / 0 box goes back to the last good one.
+              if (amountOk) setAmount(n);
+              setDraft(null);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -228,7 +243,7 @@ export function RemindersPicker({ value, onChange, allDay = false }: { value: nu
             ))}
           </select>
         )}
-        <button type="button" className="notify-plus" aria-label={t('addAnother')} title={t('addAnother')} disabled={full || value.includes(mins)} onClick={add}>
+        <button type="button" className="notify-plus" aria-label={t('addAnother')} title={t('addAnother')} disabled={!amountOk || full || value.includes(mins)} onClick={add}>
           <Icon name="plus" size={16} />
         </button>
       </div>

@@ -12,6 +12,8 @@ const KB = 320;
     for (const mode of ['resize', 'overlay']) {
       const ctx = await b.newContext({ viewport: { width: 412, height: 860 }, isMobile: true, hasTouch: true });
       const p = await ctx.newPage();
+      // The sample days are in Nov 2026: open the app on one of them (as phone-fps.cjs).
+      await p.clock.setFixedTime(new Date(2026, 10, 19, 11, 40));
       await p.goto('http://localhost:4173/?phone');
       await p.evaluate(([d, lang]) => {
         localStorage.clear();

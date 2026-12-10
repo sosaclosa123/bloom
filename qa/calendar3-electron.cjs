@@ -82,6 +82,24 @@ async function run(lang, problems) {
   if (!single || single.repeat !== 'none' || single.start !== `${nextYoga}T18:00`) problems.push(`${lang}: file single ${JSON.stringify(single && [single.repeat, single.start])}`);
   await p.screenshot({ path: path.join(__dirname, 'shots', `c3e-main-${lang}.png`) });
 
+  // 1b) The reminder number box (owner's bug, Dec 2026): empty it key by key, type 45.
+  await p.locator('.up-row', { hasText: 'Yoga (moved)' }).first().click();
+  await p.waitForTimeout(400);
+  const box = p.locator('.notify-add input[type="number"]');
+  await box.click();
+  await box.press('End');
+  await box.press('Backspace');
+  await box.press('Backspace');
+  if ((await box.inputValue()) !== '') problems.push(`${lang}: emptied number box shows "${await box.inputValue()}"`);
+  await box.press('4');
+  await box.press('5');
+  await p.locator('.notify-plus').click();
+  await p.waitForTimeout(200);
+  await p.locator('.modal-foot button', { hasText: L.save }).click();
+  await p.waitForTimeout(1500);
+  const moved = JSON.parse(fs.readFileSync(path.join(ud, 'bloom-data.json'), 'utf8')).events.find((e) => e.title === 'Yoga (moved)');
+  if (JSON.stringify(moved?.remindBefore) !== '[45]') problems.push(`${lang}: number box saved ${JSON.stringify(moved?.remindBefore)} (want [45])`);
+
   // 2) The all-day reminder pop-up.
   if (!tomorrowIsToday) {
     const deadline = ring.getTime() + 20000;

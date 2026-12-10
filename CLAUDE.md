@@ -158,7 +158,10 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
 - **Repeating events** (owner, Dec 2026): "Repeat until" (old ones = no end);
   the window opens the clicked day; a change or delete asks "Only this day /
   All days" (repeat-rule changes never ask). All-day reminders = a day + a
-  time ("On the day, 09:00"); "When it starts" for timed events. Scheduled
+  time ("On the day, 09:00"); "When it starts" for timed events. The "N
+  before" number box takes 1-99 and can be emptied and retyped (owner's
+  phone bug, Dec 10: it jumped back to 1; draft text in `RemindersPicker`,
+  QA step "reminder number box" in calendar3.cjs). Scheduled
   keeps unticked to-dos of past days on top ("Not done yet"); passed one-time
   countdowns fold into "Past". **Bell reminders work exactly the same**
   (owner chose after a video demo): every N, until, the clicked day,
@@ -436,6 +439,11 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   the session scratchpad were approved).** Owner rule for this job: every
   change must be logical, true to real life, fact-checked; check-in pause
   every ~15-20 min; release only when the owner says. Order + checklist:
+  RELEASED Dec 10 (owner: "after full check"): phases 1-5, 6a and 6b so far
+  (tahini, silan, hummus, peanut butter) + the owner's phone bug (reminder
+  "N before" number box). Full check before it: every qa/ browser script,
+  every desktop script, unit tests, test exe + APK build (run 83). Ask the
+  owner how the reminder box works on the phone now.
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
         window per reminder, test); yearly countdown 29 Feb = same day as the
         calendar (`countdownTarget` in schedule.ts, test); ALLERGIES complete

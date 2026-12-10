@@ -71,8 +71,8 @@ const onScreen = (sel) => {
 };
 
 const W = {
-  en: { only: 'Only this day', all: 'All days', save: 'Save', del: 'Delete', undo: 'Undo', start: 'When it starts', notDone: 'Not done yet', ago5: '5 days ago', ago2m: '2 months ago', chips: ['On the day, 09:00', '1 day before, 09:00'], added: '1 day before, 18:00', more: '+2 more', tomorrow: 'Tomorrow', in5: 'In 5 days', noEnd: 'No end', aDate: 'A date', askRem: 'This reminder repeats' },
-  he: { only: 'רק ביום הזה', all: 'בכל הימים', save: 'שמירה', del: 'מחיקה', undo: 'ביטול', start: 'כשזה מתחיל', notDone: 'עוד לא בוצעו', ago5: 'לפני 5 ימים', ago2m: 'לפני חודשיים', chips: ['ביום עצמו, 09:00', 'יום לפני, 09:00'], added: 'יום לפני, 18:00', more: 'ועוד 2', tomorrow: 'מחר', in5: 'בעוד 5 ימים', noEnd: 'בלי סוף', aDate: 'תאריך', askRem: 'התזכורת הזאת חוזרת' },
+  en: { only: 'Only this day', all: 'All days', save: 'Save', del: 'Delete', undo: 'Undo', start: 'When it starts', notDone: 'Not done yet', ago5: '5 days ago', ago2m: '2 months ago', chips: ['On the day, 09:00', '1 day before, 09:00'], added: '1 day before, 18:00', more: '+2 more', tomorrow: 'Tomorrow', in5: 'In 5 days', noEnd: 'No end', aDate: 'A date', askRem: 'This reminder repeats', min90: '90 min before', days3: '3 days before, 09:00' },
+  he: { only: 'רק ביום הזה', all: 'בכל הימים', save: 'שמירה', del: 'מחיקה', undo: 'ביטול', start: 'כשזה מתחיל', notDone: 'עוד לא בוצעו', ago5: 'לפני 5 ימים', ago2m: 'לפני חודשיים', chips: ['ביום עצמו, 09:00', 'יום לפני, 09:00'], added: 'יום לפני, 18:00', more: 'ועוד 2', tomorrow: 'מחר', in5: 'בעוד 5 ימים', noEnd: 'בלי סוף', aDate: 'תאריך', askRem: 'התזכורת הזאת חוזרת', min90: '90 דק׳ לפני', days3: '3 ימים לפני, 09:00' },
 };
 
 // Narrow with env: DEVS=pc LANGS=he SIZES=medium ALERT=0
@@ -350,6 +350,61 @@ function seedData(lang, size, extra = {}) {
       if (await p.locator('.repeat-ask').count()) report(tag, 'asked for a one-time event');
       const w1 = (await data()).events.find((e) => e.id === 'w1');
       if (JSON.stringify(w1.remindBefore) !== '[0,15]') report(tag, `start saved ${JSON.stringify(w1.remindBefore)}`);
+    });
+
+    // ---------------------------------------------------------- The number box (owner's bug, Dec 2026)
+    // Typed key by key like a person on the phone: clearing the box used to
+    // put "1" back at once, so no other number could be typed.
+    await step('reminder number box', async () => {
+      await reset('upcoming');
+      await p.locator('.up-col button.up-row', { hasText: 'Work' }).first().click();
+      await p.waitForTimeout(500);
+      const box = p.locator('.notify-add input[type="number"]');
+      const plus = p.locator('.notify-plus');
+      const typeIn = async (keys) => {
+        await box.click();
+        await box.press('End');
+        for (const k of keys) await box.press(k);
+        await p.waitForTimeout(100);
+      };
+      if ((await box.inputValue()) !== '15') report(tag, `number box starts at "${await box.inputValue()}"`);
+      await typeIn(['Backspace', 'Backspace']);
+      if ((await box.inputValue()) !== '') report(tag, `cleared box shows "${await box.inputValue()}"`);
+      if (!(await plus.isDisabled())) report(tag, '+ works with an empty box');
+      await typeIn(['9', '0', '5']);
+      if ((await box.inputValue()) !== '90') report(tag, `typed 905, box shows "${await box.inputValue()}" (want 90)`);
+      await plus.click();
+      await p.waitForTimeout(150);
+      let chips = (await p.locator('.modal .remind-picker .chip').allTextContents()).map((s) => s.trim());
+      if (!chips.includes(L.min90)) report(tag, `90 min chip missing: ${JSON.stringify(chips)}`);
+      await typeIn(['Backspace', 'Backspace', '0']);
+      if (!(await plus.isDisabled())) report(tag, '+ works with 0');
+      await p.locator('.modal-head h2, .modal h2').first().click(); // leave the box
+      await p.waitForTimeout(150);
+      if ((await box.inputValue()) !== '90') report(tag, `left with 0, box shows "${await box.inputValue()}" (want the last good 90)`);
+      await cut('.modal', 'event window (number box)');
+      await shot('number');
+      await clickText('.modal-foot button', L.save);
+      await p.waitForTimeout(300);
+      const w1 = (await data()).events.find((e) => e.id === 'w1');
+      if (JSON.stringify(w1.remindBefore) !== '[15,90]') report(tag, `number box saved ${JSON.stringify(w1.remindBefore)}`);
+      // All-day: "1 days before" -> clear -> 3
+      await p.locator('.up-col button.up-row', { hasText: 'Trip' }).first().click();
+      await p.waitForTimeout(500);
+      await p.locator('.notify-add select').selectOption('1');
+      await p.waitForTimeout(150);
+      if ((await box.inputValue()) !== '1') report(tag, `all-day box starts at "${await box.inputValue()}"`);
+      await typeIn(['Backspace']);
+      if ((await box.inputValue()) !== '') report(tag, `all-day cleared box shows "${await box.inputValue()}"`);
+      await typeIn(['3']);
+      await plus.click();
+      await p.waitForTimeout(150);
+      chips = (await p.locator('.modal .remind-picker .chip').allTextContents()).map((s) => s.trim());
+      if (!chips.includes(L.days3)) report(tag, `3 days chip missing: ${JSON.stringify(chips)}`);
+      await clickText('.modal-foot button', L.save);
+      await p.waitForTimeout(300);
+      const t1 = (await data()).events.find((e) => e.id === 't1');
+      if (JSON.stringify(t1.remindBefore) !== '[-540,900,3780]') report(tag, `all-day number saved ${JSON.stringify(t1.remindBefore)}`);
     });
 
     // ---------------------------------------------------------- Reminders work like events (owner, Dec 2026)
