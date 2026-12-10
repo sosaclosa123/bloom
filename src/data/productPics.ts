@@ -1136,6 +1136,56 @@ function kaliatGatSilan() {
   return `${packBody('kg', bottle, '#bcbcb6', print, 0.12, 0.22)}${cap}`;
 }
 
+// ---------------------------------------------------------------- hummus (round tubs with clear lids)
+
+/** A chickpea: round with a little beak, golden-orange with a crease and a shine. */
+const chickpea = (x: number, y: number, r: number) => {
+  const f = (v: number) => +v.toFixed(2);
+  return `<path d="M${f(x + r * 0.3)} ${f(y - r * 0.95)}Q${f(x + r * 1.05)} ${f(y - r * 1.35)} ${f(x + r * 0.98)} ${f(y - r * 0.3)}Z" fill="#e8952f"/>
+  <circle cx="${x}" cy="${y}" r="${r}" fill="#f2a641"/><path d="M${f(x - r * 0.15)} ${f(y - r * 0.95)}Q${f(x + r * 0.1)} ${f(y - r * 0.15)} ${f(x + r * 0.75)} ${f(y - r * 0.05)}" stroke="#c9741e" stroke-width="${f(r * 0.12)}" fill="none" stroke-linecap="round"/>
+  <circle cx="${f(x - r * 0.38)}" cy="${f(y + r * 0.1)}" r="${f(r * 0.32)}" fill="#fff" opacity=".3"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#b0611a" stroke-width=".4" opacity=".6"/>`;
+};
+
+/** The hummus surface seen through a clear lid (top-down, around 0,0). */
+const hummusTop = (c: string, line: string) =>
+  `<circle r="56" fill="${c}"/><path d="M-34 -6Q-14 -26 14 -16Q34 -6 24 12Q8 26 -16 16Q-30 8 -22 -4M-10 -2Q2 -12 10 -2Q12 6 0 6" stroke="${line}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M30 -30Q44 -18 40 0M-44 20Q-30 34 -8 36" stroke="${line}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/><ellipse cx="-20" cy="-30" rx="18" ry="6" fill="#fff" opacity=".35"/>`;
+
+/** Tzabar restaurant hummus 700 g: big clear tub, maroon band "חומוס מסעדה 700 גרם" (white worn letters), chickpeas, green "צבר" tag. */
+function tzabarHummus() {
+  const M = '#8c2b36';
+  const body = `<rect x="0" y="20" width="128" height="100" fill="#efe1bf"/>
+  <path d="M8 40Q30 36.4 52 39Q80 42 120 38M8 104.6Q40 101 70 103.6Q96 106 120 102" stroke="#e0ca98" stroke-width="1.4" fill="none"/>
+  <path d="${rbox(16, 46, 96, 54, 4)}" fill="${M}"/>
+  ${T(56.9, 63.1, 17.5, '#fbf3ea', 'חומוס', 44.2, { weight: 900 })}${T(57.4, 78.5, 16, '#fbf3ea', 'מסעדה', 44, { weight: 900 })}
+  ${T(66, 97.2, 19.8, '#fbf3ea', '700', 25.9, { weight: 900 })}${T(44.7, 96.1, 10, '#fbf3ea', 'גרם', 13.2, { weight: 900 })}
+  ${grains(160, [34, 49, 46, 49], 1.4, 0.8, [M], 31)}
+  ${chickpea(24.4, 67.6, 5)}${chickpea(21.2, 91.2, 5.6)}${chickpea(30.8, 91.6, 6)}
+  <path d="${rbox(81.2, 52.6, 40, 34.7, 3)}" fill="#3ea35f"/>
+  ${T(101, 75.3, 16, '#fff', 'צבר', 26.5, { weight: 900 })}
+  <path d="M93.6 81.8Q95.4 79.8 97.4 81.6T101.4 81.4T105.4 81.6T110.4 81.2" stroke="#fff" stroke-width=".55" fill="none"/>`;
+  return roundTub({ body, lid: hummusTop('#ead6a3', '#d6bb82'), geo: { lidY: 27, rx: 56, ry: 16, band: 6, botY: 110, brx: 48, bry: 11 } });
+}
+
+/** Shamir Abu Gosh hummus 200 g: low clear tub full of pale hummus, black print "חומוס אבו גוש / רכיבים איכותיים בלבד", round "סדרת גורמה" stamp, Shamir logo, vegan heart. */
+function shamirHummus() {
+  const K = '#1d1d1b';
+  const body = `<path d="M0 76Q18 72 36 75Q58 79 80 74.6Q100 71 128 75V120H0Z" fill="#f1e3ad"/>
+  <path d="M0 76Q18 72 36 75Q58 79 80 74.6Q100 71 128 75" stroke="#e3cf8c" stroke-width="1" fill="none"/>
+  <path d="M14 62Q20 56 28 60Q32 66 24 68Q16 69 14 62ZM84 58Q92 54 98 58Q100 64 92 64Q86 64 84 58ZM40 56Q46 53 50 56Q50 60 45 60Q40 60 40 56Z" fill="#f0e2ae" opacity=".75"/>
+  <path d="M20 52Q22 64 20 74M110 52Q112 62 110 70" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
+  ${T(65.4, 72, 10.4, K, 'חומוס', 30.3, { weight: 700 })}${T(66.3, 81.2, 11.2, K, 'אבו גוש', 40.2, { weight: 700 })}
+  ${T(68.6, 90.5, 4.4, K, 'רכיבים איכותיים בלבד', 42.2, { weight: 600 })}
+  <circle cx="104" cy="70.6" r="8" fill="none" stroke="#333" stroke-width=".55" stroke-dasharray=".35 .55"/>
+  <circle cx="104" cy="70.6" r="6.6" fill="none" stroke="#333" stroke-width=".6"/>
+  ${T(104, 67.8, 2, '#333', 'סדרת', 4.6, { weight: 700 })}${T(104, 73, 4, '#333', 'גורמה', 9.4, { weight: 800 })}
+  <ellipse cx="30" cy="71.4" rx="4.2" ry="2.4" fill="#f2c12e"/><path d="M25.8 71.4Q26.4 76 30 76.4Q33.6 76 34.2 71.4Z" fill="#7ab648"/><path d="M26.6 71.6Q30 69.6 33.4 71.6" stroke="#e8502f" stroke-width=".8" fill="none"/>
+  ${T(30, 79.8, 3, '#4f9a37', 'שמיר', 7, { weight: 800 })}${T(30, 82, 1.3, '#444', 'בית של טעמים', 8, { weight: 500 })}
+  ${stamp(30.6, 87, 6.6, 4.2, '#333')}
+  ${veganHeart(39.8, 88, 4.4, '#e7a3b8')}`;
+  return roundTub({ body, lid: hummusTop('#efdfa6', '#dcc683'), geo: { lidY: 42, rx: 56, ry: 16, band: 5, botY: 96, brx: 50, bry: 12 } });
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -1168,6 +1218,8 @@ const PICS: Record<string, () => string> = {
   'shufersal-tahini': shufersalTahini,
   'yadmordechai-silan': yadMordechaiSilan,
   'kaliatgat-silan': kaliatGatSilan,
+  'tzabar-hummus': tzabarHummus,
+  'shamir-hummus': shamirHummus,
 };
 
 /** True when the product has its own drawing. */

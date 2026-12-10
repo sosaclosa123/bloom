@@ -27,6 +27,8 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   shufersal: { he: 'שופרסל', en: 'Shufersal' },
   yadmordechai: { he: 'יד מרדכי', en: 'Yad Mordechai' },
   kaliatgat: { he: 'קליית גת', en: 'Kaliat Gat' },
+  tzabar: { he: 'צבר', en: 'Tzabar' },
+  shamir: { he: 'שמיר', en: 'Shamir' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -188,6 +190,24 @@ export const PRODUCTS: Product[] = [
     n: N(304, 0, 75, 73, 0, 0, 0, 2), red: [],
     ingHe: 'תמרים (100%)', ingEn: 'Dates (100%)', adds: [], checked: '2026-12-10',
   },
+  // ---- hummus (ready-made spread). Neither front has a red label (sodium
+  // under 400 mg, saturated fat under 4 g). `fvl` = the cooked chickpeas'
+  // share on the list (legumes count in the Nutri-Score).
+  {
+    id: 'tzabar-hummus', ing: 'hummus', brand: 'tzabar', he: 'חומוס מסעדה', en: 'Restaurant-style hummus', size: '700 g', code: '7290106576537',
+    // No fiber line on the label: 6.4 = MoH 41205119 (hummus salad), for totals only.
+    n: N(185, 7.9, 14, 0.6, 10.8, 1.9, 395, 6.4), notPrinted: ['fiber'], fvl: 69,
+    ingHe: 'חומוס מבושל 69% (מים, חומוס, מווסת חומציות (סודיום ביקרבונט - סודה לשתייה)), טחינה גולמית 15% (מכיל שומשום), מים, מלח שולחן, חומצת מאכל (חומצת לימון), חומר משמר (פוטסיום סורבט), שום',
+    ingEn: 'Cooked chickpeas 69% (water, chickpeas, acidity regulator (sodium bicarbonate, baking soda)), raw tahini 15% (contains sesame), water, table salt, food acid (citric acid), preservative (potassium sorbate), garlic',
+    adds: ['E500', 'E330', 'E202'], checked: '2026-12-10',
+  },
+  {
+    id: 'shamir-hummus', ing: 'hummus', brand: 'shamir', he: 'חומוס אבו גוש', en: 'Abu Gosh hummus', size: '200 g', code: '7290015282642',
+    n: N(272, 6.6, 13.5, 2.6, 20.1, 3, 219, 4.7), fvl: 55,
+    ingHe: 'חומוס מבושל 55% (מים, חומוס, מווסת חומציות (E500)), מים, שמן צמחי (סויה), טחינה 15% (מכיל שומשום), שמן זית, עמילן תירס, מלח שולחן, מווסת חומציות (חומצת לימון), שום, חומר משמר (פוטסיום סורבט), פטרוזיליה מיובשת',
+    ingEn: 'Cooked chickpeas 55% (water, chickpeas, acidity regulator (E500)), water, vegetable oil (soy), tahini 15% (contains sesame), olive oil, corn starch, table salt, acidity regulator (citric acid), garlic, preservative (potassium sorbate), dried parsley',
+    adds: ['E500', 'E330', 'E202'], checked: '2026-12-10',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -200,4 +220,5 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   mozzarella: 'tnuva-mozzarella-22',
   tahini: 'alarz-tahini',
   silan: 'yadmordechai-silan',
+  hummus: 'tzabar-hummus',
 };

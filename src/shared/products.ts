@@ -109,12 +109,13 @@ export function factsFor(i: Pick<Ingredient, 'id' | 'group'>, p?: Pick<Product, 
 }
 
 /** Nutri-Score of a product (on the label's own basis: per 100 ml for drinks). */
-export function gradeOf(p: Product, i: Pick<Ingredient, 'id' | 'group'>): { score: number; grade: Grade } | null {
+export function gradeOf(p: Product, i: Pick<Ingredient, 'id' | 'group'>, noFiber = false): { score: number; grade: Grade } | null {
   const f = factsFor(i, p);
   const n = f.kind === 'drink' ? p.n : per100g(p);
   // A label without a fiber line gets no fiber points (the Nutri-Score's own
   // rule for fiber that isn't declared): an estimate never makes a pack win.
-  return nutriScore(p.notPrinted?.includes('fiber') ? { ...n, fiber: 0 } : n, f);
+  // `noFiber` = leave fiber out (comparing with a pack that doesn't print it).
+  return nutriScore(noFiber || p.notPrinted?.includes('fiber') ? { ...n, fiber: 0 } : n, f);
 }
 
 /** The pack's red labels: as printed on its front when known, else by the rules. */
@@ -140,8 +141,8 @@ export function addsOf(p: Pick<Product, 'adds'>): Adds {
 }
 
 /** Health points (lower = healthier): Nutri-Score points + additives (see the top of the file); `adds` false = Nutri-Score only. */
-export function healthPoints(p: Product, i: Pick<Ingredient, 'id' | 'group'>, adds = true): number {
-  const s = gradeOf(p, i)?.score ?? 0;
+export function healthPoints(p: Product, i: Pick<Ingredient, 'id' | 'group'>, adds = true, noFiber = false): number {
+  const s = gradeOf(p, i, noFiber)?.score ?? 0;
   if (!adds) return s;
   const a = addsOf(p);
   const colors = a.colors.reduce((t, e) => t + (SOUTHAMPTON.has(e.toUpperCase()) ? 2 : 1), 0);
@@ -211,8 +212,12 @@ export function healthierThan(list: Product[], cur: Product, i: Pick<Ingredient,
   let bestGain = 0;
   for (const p of list) {
     if (p.id === cur.id) continue;
+    // Compare only what both packs tell: additives when both ingredient lists
+    // are known, fiber when both labels print it (Tzabar's hummus prints no
+    // fiber line, so another hummus can't win on fiber it may also have).
     const both = listKnown(p) && listKnown(cur);
-    const gain = healthPoints(cur, i, both) - healthPoints(p, i, both);
+    const noFiber = !!(p.notPrinted?.includes('fiber') || cur.notPrinted?.includes('fiber'));
+    const gain = healthPoints(cur, i, both, noFiber) - healthPoints(p, i, both, noFiber);
     if (gain < 1 - 1e-9) continue;
     if (!best || gain > bestGain + 1e-9 || (Math.abs(gain - bestGain) < 1e-9 && p.adds.length < best.adds.length)) {
       best = p;

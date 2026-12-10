@@ -360,6 +360,31 @@ const RUNS = [
       await cut('silan-kg');
       await p.keyboard.press('Escape');
     }
+    // ---- hummus (Tzabar = default, prints no fiber line; Shamir prints fiber; nothing healthier than Tzabar)
+    await openRecipe(he ? 'חומוס עם מקלות ירקות' : 'Hummus with vegetable sticks');
+    const huRow = p.locator('.kt-ing2 > li', { hasText: he ? 'חומוס' : 'Hummus' });
+    if ((await huRow.count()) !== 1) bad(`veg sticks: ${await huRow.count()} "hummus" rows (want 1)`);
+    else {
+      await huRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`hummus has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Tzabar hummus: its front has no red label');
+      if (await p.locator('.pr-better').count()) bad('hummus: a "healthier" card for Tzabar (want none)');
+      const tz = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!tz.includes('185') || !tz.includes('395') || !tz.includes('7.9') || !(he ? /סורבט/ : /sorbate/).test(tz)) bad(`Tzabar hummus label: ${tz.slice(0, 260)}`);
+      if (/fiber|סיבים/i.test(tz)) bad('Tzabar hummus label shows a fiber line (the pack prints none)');
+      await shot('hummus');
+      await cut('hummus');
+      await reachable('hummus');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'שמיר' : 'Shamir' }).click();
+      await settle();
+      const sh = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sh.includes('272') || !sh.includes('219') || !sh.includes('4.7') || !/fiber|סיבים/i.test(sh)) bad(`Shamir hummus label: ${sh.slice(0, 260)}`);
+      await cut('hummus-shamir');
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

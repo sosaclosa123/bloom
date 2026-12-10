@@ -161,6 +161,26 @@ describe('healthier brand', () => {
     for (const p of productsOf(PRODUCTS, 'silan')) expect(healthierThan(productsOf(PRODUCTS, 'silan'), p, silan)).toBeNull();
   });
 
+  it('hummus: label numbers as printed; fiber only counts when both labels print it', () => {
+    const hummus = INGREDIENT.get('hummus')!;
+    const tz = P('tzabar-hummus');
+    const sh = P('shamir-hummus');
+    // Shamir prints fiber (4.7 g) and its energy adds up with it; Tzabar prints none (4 x protein + 4 x carbs + 9 x fat).
+    expect(Math.abs(4 * sh.n.protein + 4 * sh.n.carbs + 9 * sh.n.fat + 2 * sh.n.fiber - sh.n.kcal)).toBeLessThanOrEqual(2);
+    expect(Math.abs(4 * tz.n.protein + 4 * tz.n.carbs + 9 * tz.n.fat - tz.n.kcal)).toBeLessThanOrEqual(2);
+    expect(tz.notPrinted).toEqual(['fiber']);
+    for (const p of [tz, sh]) expect(redOf(p, hummus), p.id).toEqual([]); // sodium < 400 mg, sat fat < 4 g
+    // By the official rule Shamir's printed fiber would tie the two (both B);
+    // compared fairly (no fiber for either) Tzabar is lighter with more protein.
+    expect(gradeOf(sh, hummus)!.score).toBe(gradeOf(tz, hummus)!.score);
+    expect(healthierThan(productsOf(PRODUCTS, 'hummus'), tz, hummus)).toBeNull();
+    expect(healthierThan(productsOf(PRODUCTS, 'hummus'), sh, hummus)?.id).toBe('tzabar-hummus');
+    const why = whyBetter(tz, sh, hummus);
+    expect(why.some((w) => w.k === 'fiber')).toBe(false);
+    expect(why).toContainEqual({ k: 'kcal', n: 87 });
+    expect(why).toContainEqual({ k: 'butSalt', a: 395, b: 219 });
+  });
+
   it('a label without a fiber line gets no fiber points and no fiber reason (Har Bracha)', () => {
     const tahini = INGREDIENT.get('tahini')!;
     const hb = P('harbracha-tahini');
