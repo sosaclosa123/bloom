@@ -335,6 +335,31 @@ const RUNS = [
       await cut('tahini-hb');
       await p.keyboard.press('Escape');
     }
+    // ---- silan (2 brands, 100% dates: no red label, no healthier pick; Yad Mordechai prints no fiber line)
+    await openRecipe(he ? 'פרגיות בסילאן' : 'Chicken thighs with silan');
+    const siRow = p.locator('.kt-ing2 > li', { hasText: he ? 'סילאן' : 'Silan' });
+    if ((await siRow.count()) !== 1) bad(`chicken thighs: ${await siRow.count()} "silan" rows (want 1)`);
+    else {
+      await siRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`silan has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('silan: 100% dates, its front has no red label');
+      if (await p.locator('.pr-better').count()) bad('silan: a "healthier" card (both are the same Nutri-Score, want none)');
+      const ym = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ym.includes('304') || !ym.includes('64') || !(he ? /מג׳הול/ : /Medjool/).test(ym)) bad(`Yad Mordechai silan label: ${ym.slice(0, 220)}`);
+      if (/fiber|סיבים/i.test(ym)) bad('Yad Mordechai silan label shows a fiber line (the pack prints none)');
+      await shot('silan');
+      await cut('silan');
+      await reachable('silan');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'קליית גת' : 'Kaliat Gat' }).click();
+      await settle();
+      const kg = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!kg.includes('304') || !kg.includes('73') || !/fiber|סיבים/i.test(kg)) bad(`Kaliat Gat silan label: ${kg.slice(0, 220)}`);
+      await cut('silan-kg');
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

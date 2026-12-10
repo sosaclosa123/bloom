@@ -25,6 +25,8 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   achva: { he: 'אחוה', en: 'Achva' },
   baraka: { he: 'בארכה', en: 'Baraka' },
   shufersal: { he: 'שופרסל', en: 'Shufersal' },
+  yadmordechai: { he: 'יד מרדכי', en: 'Yad Mordechai' },
+  kaliatgat: { he: 'קליית גת', en: 'Kaliat Gat' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -173,6 +175,19 @@ export const PRODUCTS: Product[] = [
     n: N(691, 23, 9.7, 0.9, 62, 10.7, 12, 1.3), red: [],
     ingHe: 'זרעי שומשום', ingEn: 'Sesame seeds', adds: [], checked: '2026-12-10',
   },
+  // ---- silan (date syrup). 100% dates: neither front has a red label (Yad
+  // Mordechai's has the green mark). Fat 0 on both labels, so saturated fat is 0.
+  {
+    id: 'yadmordechai-silan', ing: 'silan', brand: 'yadmordechai', he: 'סילאן טבעי', en: 'Natural silan', size: '630 g', code: '7290112351067',
+    // No fiber line on the label: 0 = MoH 91302039 (silan).
+    n: N(304, 0, 76, 64, 0, 0, 11, 0), notPrinted: ['fiber'], red: [],
+    ingHe: 'תמרים מזן מג׳הול', ingEn: 'Medjool dates', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'kaliatgat-silan', ing: 'silan', brand: 'kaliatgat', he: 'סילאן 100% תמרים טבעי', en: 'Silan, 100% dates', size: '840 g', code: '7290111352508',
+    n: N(304, 0, 75, 73, 0, 0, 0, 2), red: [],
+    ingHe: 'תמרים (100%)', ingEn: 'Dates (100%)', adds: [], checked: '2026-12-10',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -184,4 +199,5 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'yellow-cheese': 'gilboa-yellow-5',
   mozzarella: 'tnuva-mozzarella-22',
   tahini: 'alarz-tahini',
+  silan: 'yadmordechai-silan',
 };

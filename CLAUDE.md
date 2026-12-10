@@ -687,9 +687,20 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             Drawings: `packBody`, `screwCap`, `grains` (seeds, one path per
             colour = small SVG). `.pr-better` wraps on narrow phones (Use it
             under the reason). QA brands.cjs opens homemade hummus too.
-            NEXT: silan, honey, mustard, soy sauce, mayo-light, hummus, amba,
-            peanut butter, halva, broth (OFF search results in scratchpad
-            prod/dl2; `python3 -I cands.py dl2 <keys>` lists them).
+            Silan DONE (Dec 10): Yad Mordechai 630 g (default; no fiber line
+            -> `notPrinted`) and Kaliat Gat 840 g; 100% dates = single food,
+            no red label on either front, same Nutri-Score (D) -> no ★ pick.
+            Drawings `yadMordechaiSilan` / `kaliatGatSilan` (+ helpers
+            `dateFruit` = a crinkled Medjool date, `veganHeart`). QA
+            brands.cjs opens "Chicken thighs with silan" too.
+            Skipped (no label photo on OFF): honey, mustard, soy sauce,
+            mayo-light; amba / halva / broth not checked yet.
+            NEXT: hummus (Shamir Abu Gosh + Shufersal Asli labels readable;
+            Tzabar / Achla: check their raw photos) and peanut butter (B&D,
+            Shkedei Tavor, Shufersal labels; Skippy raws). Photos are in
+            scratchpad prod/det/<code>; `node sheet.cjs $PWD/det $PWD/out.png
+            codes...` (FULL paths) = label sheet; OFF search results in
+            prod/dl2 (`python3 -I cands.py dl2 <keys>`).
             Israeli shop / maker sites are blocked here (only OFF works).
         Data tools (scratchpad prod/): OFF v2 search needs an account now, but
         `cgi/search.pl?...&json=1` works (search.mjs, 7 s apart, 503s happen);

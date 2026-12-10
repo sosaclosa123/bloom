@@ -1029,6 +1029,113 @@ function shufersalTahini() {
   return `${packBody('sh', bottle, '#f7f5f0', print, 0.12, 0.2)}${cap}`;
 }
 
+// ---------------------------------------------------------------- silan (date syrup squeeze bottles)
+
+/** A Medjool date from the side: a blunt oval with a gradient `fill`, soft crinkles along it (darker grooves, lighter glints), a shine. */
+function dateFruit(x: number, y: number, rx: number, ry: number, a: number, fill: string, seed: number) {
+  const r = rng(seed);
+  const f = (v: number) => +v.toFixed(2);
+  const k = 0.62;
+  const body = `M${f(x - rx)} ${y}C${f(x - rx)} ${f(y - ry * k)} ${f(x - rx * k)} ${f(y - ry)} ${x} ${f(y - ry)}C${f(x + rx * k)} ${f(y - ry)} ${f(x + rx)} ${f(y - ry * k)} ${f(x + rx)} ${y}C${f(x + rx)} ${f(y + ry * k)} ${f(x + rx * k)} ${f(y + ry)} ${x} ${f(y + ry)}C${f(x - rx * k)} ${f(y + ry)} ${f(x - rx)} ${f(y + ry * k)} ${f(x - rx)} ${y}Z`;
+  const line = (s: number, len: number) => {
+    const half = Math.sqrt(Math.max(0, 1 - s * s)) * rx * len;
+    const yy = y + s * ry;
+    const x0 = x - half + (r() - 0.5) * rx * 0.2;
+    const x1 = x + half + (r() - 0.5) * rx * 0.2;
+    const xm = (x0 + x1) / 2;
+    return `M${f(x0)} ${f(yy)}Q${f((x0 + xm) / 2)} ${f(yy + (r() - 0.5) * ry * 0.5)} ${f(xm)} ${f(yy + (r() - 0.5) * ry * 0.15)}T${f(x1)} ${f(yy + (r() - 0.5) * ry * 0.2)}`;
+  };
+  let dark = '';
+  let light = '';
+  for (let i = 0; i < 6; i++) dark += line(-0.62 + i * 0.25 + (r() - 0.5) * 0.08, 0.55 + r() * 0.3);
+  for (let i = 0; i < 4; i++) light += line(-0.5 + i * 0.3 + (r() - 0.5) * 0.1, 0.3 + r() * 0.3);
+  return `<g transform="rotate(${a} ${x} ${y})"><path d="${body}" fill="${fill}"/>
+  <path d="${dark}" stroke="#000" stroke-opacity=".22" stroke-width=".5" fill="none" stroke-linecap="round"/>
+  <path d="${light}" stroke="#fff" stroke-opacity=".26" stroke-width=".42" fill="none" stroke-linecap="round"/>
+  <ellipse cx="${f(x - rx * 0.2)}" cy="${f(y - ry * 0.5)}" rx="${f(rx * 0.42)}" ry="${f(ry * 0.14)}" fill="#fff" opacity=".24"/>
+  <path d="${body}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".4"/></g>`;
+}
+
+/** A small "vegan friendly" heart (pink, green leaf, white text lines), centre x/y, width w. */
+const veganHeart = (x: number, y: number, w: number, fill: string) => {
+  const s = w / 10;
+  return `<g transform="translate(${x} ${y}) scale(${s.toFixed(3)})"><path d="M-2.6 -6.4Q-1.4 -9.6 1 -8.6Q-1 -8.4 -2.6 -6.4Z" fill="#5aa046"/>
+  <path d="M0 -3.4C-1.6 -6.4 -5 -5.6 -5 -2.6C-5 0.6 -1.6 2.6 0 4.4C1.6 2.6 5 0.6 5 -2.6C5 -5.6 1.6 -6.4 0 -3.4Z" fill="${fill}"/>
+  <path d="M-3 -1.4H3M-2.4 0.6H2.4" stroke="#fff" stroke-width=".9" stroke-dasharray="1 .5"/></g>`;
+};
+
+/** Yad Mordechai natural silan 630 g: dark flip cap, golden top, wooden arch label with the green shield logo, slanted dark-green box "סילאן טבעי / 100% תמר מג׳הול / ללא תוספת סוכר", the green mark (הסימון הירוק), a pile of dark dates. */
+function yadMordechaiSilan() {
+  const bottle = 'M45 24Q41.5 25 41.5 30V60C41.5 70 45.6 74 45.6 82C45.6 90 43 94 43 100V116Q43 122.6 49 122.8H79Q85 122.6 85 116V100C85 94 82.4 90 82.4 82C82.4 74 86.5 70 86.5 60V30Q86.5 25 83 24Z';
+  const label = 'M47 52C47 45.6 54.6 42 64 42C73.4 42 81 45.6 81 52V62C81 70 79.6 74 79.6 82C79.6 90 81 94 81 100V119.4H47V100C47 94 48.4 90 48.4 82C48.4 74 47 70 47 62Z';
+  const planks = [54.6, 62.2, 69.8, 77.4].map((x) => `M${x} 42V120`).join('');
+  const print = `<defs>${grad('ymA', [[0, '#e88a10'], [0.45, '#f7c531'], [1, '#e39418']], true)}
+  <radialGradient id="ymD" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#6a2a1c"/><stop offset=".55" stop-color="#3a160e"/><stop offset="1" stop-color="#1c0a07"/></radialGradient>
+  <clipPath id="ymL"><path d="${label}"/></clipPath></defs>
+  <rect x="38" y="20" width="52" height="106" fill="#2a1710"/><path d="M38 20H90V67Q64 64.4 38 67Z" fill="url(#ymA)"/>
+  <path d="M44.2 30V62M84 31V60" stroke="#fff6cf" stroke-width="1.3" opacity=".5"/>
+  <path d="${label}" fill="#dcc29c"/><g clip-path="url(#ymL)"><path d="${planks}" stroke="#b8956a" stroke-width=".5"/>
+  <path d="M50.6 56Q51.2 74 50.8 96M58.4 50Q59 80 58.6 112M66 54Q66.4 70 66.1 84M73.6 49Q74.2 70 73.8 88M66 100Q66.4 108 66.2 118" stroke="#c9a77c" stroke-width=".35" fill="none"/></g>
+  <path d="M53.2 45.4C56.4 43 60 42.1 64 42.1C68 42.1 71.6 43 74.8 45.4C74.8 49.4 69.6 52.8 64 54.8C58.4 52.8 53.2 49.4 53.2 45.4Z" fill="#1e5f37"/>
+  ${T(64, 47.9, 3.4, '#fff', 'יד מרדכי', 14.2, { weight: 800 })}${T(64, 50, 1.4, '#fff', 'משנת', 4.4, { weight: 600 })}${T(64, 52.2, 2.1, '#fff', '1936', 5.6, { weight: 800 })}
+  <path d="M52.7 62L81.4 58.2V91.5L52.7 95.3Z" fill="#14362c"/>
+  ${T(66.2, 68, 6.6, '#fff', 'סילאן', 16.6, { weight: 500 })}${T(69.6, 74.8, 6.6, '#fff', 'טבעי', 13, { weight: 500 })}
+  ${T(70, 80.6, 3.2, '#fff', '100% תמר', 13.3, { weight: 500 })}${T(71.6, 83.6, 3.2, '#fff', 'מג׳הול', 9, { weight: 500 })}
+  ${T(74.5, 86.5, 2.4, '#fff', 'ללא', 3.8, { weight: 800 })}${T(73.6, 88.9, 2.4, '#fff', 'תוספת', 5.7, { weight: 800 })}${T(74.4, 91.2, 2.4, '#fff', 'סוכר', 4.1, { weight: 800 })}
+  <path d="M67.7 93.5L81.4 91.6" stroke="#7cc24a" stroke-width=".45"/>
+  ${veganHeart(54.6, 75.9, 4.8, '#d9577f')}
+  ${dateFruit(59.5, 97.4, 8.6, 4.1, -20, 'url(#ymD)', 12)}${dateFruit(56.8, 103.4, 9.8, 4.1, 36, 'url(#ymD)', 11)}${dateFruit(73.4, 100.4, 9.6, 4.1, -50, 'url(#ymD)', 13)}
+  <path d="M66.6 104.6Q67.4 102.6 69.6 103.2Q72.4 103.8 71.8 106.2Q71 108 68.4 107.6Q66 107 66.6 104.6Z" fill="#241009"/><path d="M68 104.2Q69.4 103.6 70.6 104.4" stroke="#fff" stroke-width=".35" opacity=".45" fill="none"/>
+  <circle cx="59.8" cy="88.2" r="7.9" fill="#66ad43" stroke="#fff" stroke-width=".45"/>
+  <circle cx="59.8" cy="88.2" r="4.1" fill="none" stroke="#fff" stroke-width=".55"/>
+  <path d="M54.16 86.15A6 6 0 0 1 65.44 86.15M65.44 90.25A6 6 0 0 1 54.16 90.25" stroke="#fff" stroke-width=".7" stroke-dasharray=".9 .25 .5 .25 1.1 .25 .7 .55" fill="none"/>
+  ${T(66, 116.2, 2.7, '#3a3a3a', '630 גרם', 9.8, { weight: 500 })}`;
+  const cap = `<path d="M44 7V22.4Q44 25 47 25.4Q64 27 81 25.4Q84 25 84 22.4V7Z" fill="#17302a"/>
+  <path d="M59 7.6Q64 12.4 69 7.6" fill="#0f231c"/><path d="M47.6 9V23" stroke="#fff" stroke-width="1.6" opacity=".16"/>
+  <path d="M44 7V22.4Q44 25 47 25.4Q64 27 81 25.4Q84 25 84 22.4V7" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="7" rx="20" ry="3" fill="#24443a" stroke="${INK}" stroke-width="2"/>`;
+  return `${packBody('ym', bottle, '#2a1710', print, 0.12, 0.22)}${cap}`;
+}
+
+/** Kaliat Gat silan 840 g: plump squeeze bottle, white flip cap with silan drips; grey splashed sleeve with the red-arch logo, blue "made in Israel" badge and vegan heart; white box "סילאן 100% תמרים טבעי"; green lower half with two big dates and the white net weight; dark silan at the bottom. */
+function kaliatGatSilan() {
+  const bottle = 'M49.6 19.6V23.5C49 28 44.5 40 44.5 46C44.5 56 47 64 47 75C47 86 44.7 92 44.7 100V114Q44.7 123.5 52 123.5H76Q83.3 123.5 83.3 114V100C83.3 92 81 86 81 75C81 64 83.5 56 83.5 46C83.5 40 79 28 78.4 23.5V19.6Z';
+  const print = `<defs><radialGradient id="kgD" cx=".42" cy=".36" r=".72"><stop offset="0" stop-color="#b0705a"/><stop offset=".55" stop-color="#7c3f2b"/><stop offset="1" stop-color="#4c2116"/></radialGradient></defs>
+  <rect x="38" y="16" width="52" height="112" fill="#bcbcb6"/>
+  <path d="M38 16H90V23.4L38 26.2Z" fill="#4d2a26"/>
+  <path d="M38 26.2L90 23.4" stroke="#000" stroke-width=".3" opacity=".25"/>
+  <path d="M44 34Q50 30 54 36Q57 41 52 44Q46 46 44 40Z" fill="#d6d6d0"/><path d="M60 39Q68 36 76 40Q82 44 80 52Q72 50 66 46Q60 44 60 39Z" fill="#a4a49e"/>
+  <path d="M70 28Q76 26 82 30L84 36Q78 34 72 33Z" fill="#d2d2cc"/><path d="M47 52Q54 50 58 55Q54 58 48 57Z" fill="#a9a9a3"/>
+  <path d="M38 63Q64 60 90 61.4V128H38Z" fill="#3f7e3b"/>
+  <path d="M38 63Q64 60 90 61.4" stroke="#2b5c2a" stroke-width=".4" fill="none"/>
+  <path d="M57.9 29.6A5.5 5.2 0 0 1 68.9 29.6Z" fill="#e2231a" stroke="#1b1b1b" stroke-width=".5"/>
+  <path d="M59.3 29.6A4.1 3.8 0 0 1 67.5 29.6Z" fill="#f9d71c"/>
+  <path d="M60.6 29.6Q60.4 27.4 62 26.6Q61.8 28 62.8 28.4Q63 26.6 64.2 25.8Q64 27.6 65.2 28.2Q65.8 27.2 66.6 27.2Q66.4 28.6 66.4 29.6Z" fill="#f05a1a"/>
+  <path d="M55.9 29.5H71.4L70.9 34.4H56.4Z" fill="#f9d71c" stroke="#1b1b1b" stroke-width=".55" stroke-linejoin="round"/>
+  ${T(66.1, 33.6, 4.2, '#1b1b1b', 'קליית', 9.6, { weight: 900 })}${T(58.9, 33.6, 4.2, '#e2231a', 'גת', 3.8, { weight: 900 })}
+  ${T(64.2, 36.8, 1.7, '#222', 'רק טוב יצא לך מזה', 10.7, { weight: 600 })}
+  ${veganHeart(78.6, 41.4, 5, '#e7a3b8')}
+  <path d="M47 47.5H80.2V78H47Z" fill="#fbfbf9" stroke="#9fa39c" stroke-width=".35"/>
+  ${T(63.4, 54.1, 5.6, '#2d6a32', 'סילאן', 15, { weight: 900 })}${T(63.2, 61.5, 6.4, '#2d6a32', '100% תמרים', 29.4, { weight: 900 })}${T(63.9, 66.6, 5.4, '#2d6a32', 'טבעי', 10.2, { weight: 900 })}
+  ${T(63.3, 71.9, 3.3, '#2d6a32', 'Silan 100% Dates', 21.5, { weight: 500 })}${T(63.3, 76.2, 3.3, '#2d6a32', 'Natural', 12, { weight: 500 })}
+  <circle cx="50.5" cy="45.8" r="5.5" fill="#2e3f8f"/>
+  <path d="M47.6 44.6Q50.5 39.6 53.4 44.6H52.2Q50.5 41.8 48.8 44.6Z" fill="#fff"/>
+  <g transform="rotate(-12 50.5 47.6)">${T(50.6, 46.9, 1.6, '#fff', 'מיוצר', 5, { weight: 800 })}${T(50.4, 49, 1.6, '#fff', 'בישראל', 6.2, { weight: 800 })}</g>
+  ${dateFruit(56.4, 97.7, 7.6, 5, -12, 'url(#kgD)', 21)}${dateFruit(67.5, 92, 11.4, 5.6, 36, 'url(#kgD)', 22)}
+  <circle cx="47.6" cy="100.3" r="2.1" fill="none" stroke="#fff" stroke-width=".35" opacity=".8"/><path d="M46.4 100H48.8M46.6 101H48.6" stroke="#fff" stroke-width=".3" stroke-dasharray=".6 .3" opacity=".8"/>
+  ${T(65, 112.4, 2.9, '#fff', 'משקל נקי: 840 גרם', 22, { weight: 800 })}${T(65.2, 115.2, 2.1, '#fff', 'Net weight: 840 gr / 29.6oz.', 21.7, { weight: 500 })}
+  <path d="M38 117Q64 116 90 116.4V128H38Z" fill="#5a2a20"/>`;
+  const cap = `<defs>${grad('kgC', [[0, '#cfcfc9'], [0.18, '#f4f4f1'], [0.5, '#ffffff'], [0.85, '#ecece7'], [1, '#c6c6c0']])}</defs>
+  <path d="M49.6 19.6V9.6Q49.6 7.2 52 6.6Q64 4.2 76 6.6Q78.4 7.2 78.4 9.6V19.6Z" fill="url(#kgC)"/>
+  <path d="M50.2 9.4Q50.6 7.4 52.4 7Q64 4.8 75.6 7Q77.4 7.4 77.8 9.4Q64 12 50.2 9.4Z" fill="#e6e6e0"/>
+  <path d="M49.8 10.4Q64 12.8 78.2 10.4" stroke="#c9c9c3" stroke-width=".5" fill="none"/><path d="M53 11L54 10.2L55 11.2M60 11.6L61.2 10.8L62 11.8M67 11.7L68 10.9L69.2 11.6" stroke="#bdbdb6" stroke-width=".4" fill="none"/>
+  <path d="M53.6 11.4V18.8" stroke="#fff" stroke-width="1.4"/>
+  <path d="M50.6 10.8Q51.4 13 51 16.4Q50.8 18.6 51.2 19.6" stroke="#b9742e" stroke-width=".7" fill="none" stroke-linecap="round"/>
+  <circle cx="73" cy="11.6" r=".45" fill="#b9742e"/><circle cx="74.8" cy="12.8" r=".35" fill="#b9742e"/><circle cx="72" cy="13.9" r=".3" fill="#b9742e"/><circle cx="75.6" cy="15.2" r=".3" fill="#b9742e"/>
+  <path d="M49.6 19.6V9.6Q49.6 7.2 52 6.6Q64 4.2 76 6.6Q78.4 7.2 78.4 9.6V19.6" fill="none" stroke="${INK}" stroke-width="1.9" stroke-linejoin="round"/>`;
+  return `${packBody('kg', bottle, '#bcbcb6', print, 0.12, 0.22)}${cap}`;
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -1059,6 +1166,8 @@ const PICS: Record<string, () => string> = {
   'achva-tahini': achvaTahini,
   'baraka-tahini-whole': barakaTahini,
   'shufersal-tahini': shufersalTahini,
+  'yadmordechai-silan': yadMordechaiSilan,
+  'kaliatgat-silan': kaliatGatSilan,
 };
 
 /** True when the product has its own drawing. */

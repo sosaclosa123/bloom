@@ -146,6 +146,21 @@ describe('healthier brand', () => {
     expect(healthierThan(productsOf(PRODUCTS, 'tahini'), best!, tahini)).toBeNull();
   });
 
+  it('silan: label numbers as printed, no red label on 100% dates, no healthier pick', () => {
+    const silan = INGREDIENT.get('silan')!;
+    expect(productsOf(PRODUCTS, 'silan').map((p) => p.id).sort()).toEqual(['kaliatgat-silan', 'yadmordechai-silan']);
+    for (const id of ['yadmordechai-silan', 'kaliatgat-silan']) {
+      const p = P(id);
+      expect(Math.abs(4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat + 2 * p.n.fiber - p.n.kcal), id).toBeLessThanOrEqual(2);
+      // A single-ingredient food (only dates): neither front has a red label.
+      expect(redOf(p, silan), id).toEqual([]);
+    }
+    expect(P('yadmordechai-silan').notPrinted).toEqual(['fiber']);
+    // Both are almost all sugar (64 / 73 g): the same Nutri-Score, so neither is offered as healthier.
+    expect(gradeOf(P('yadmordechai-silan'), silan)!.score).toBe(gradeOf(P('kaliatgat-silan'), silan)!.score);
+    for (const p of productsOf(PRODUCTS, 'silan')) expect(healthierThan(productsOf(PRODUCTS, 'silan'), p, silan)).toBeNull();
+  });
+
   it('a label without a fiber line gets no fiber points and no fiber reason (Har Bracha)', () => {
     const tahini = INGREDIENT.get('tahini')!;
     const hb = P('harbracha-tahini');
