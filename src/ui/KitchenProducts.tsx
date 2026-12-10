@@ -210,7 +210,12 @@ export function ProductWindow({ lib, recipe, ingId, onClose }: { lib: Lib; recip
               <span className="pr-tile-kcal">{t('hlKcal', { n: Math.round(p.n.kcal).toLocaleString(locale) })}</span>
               <span className="pr-tile-meal">
                 {t('prMealKcal', { n: kcalOf(p).toLocaleString(locale) })}
-                {d !== 0 && <span className="pr-diff"> ({d > 0 ? '+' : '−'}{Math.abs(d).toLocaleString(locale)})</span>}
+                {d !== 0 && (
+                  <span className="pr-diff">
+                    {' '}
+                    (<bdi dir="ltr">{d > 0 ? '+' : '−'}{Math.abs(d).toLocaleString(locale)}</bdi>)
+                  </span>
+                )}
               </span>
             </button>
           );

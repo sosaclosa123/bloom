@@ -35,6 +35,8 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   telma: { he: 'תלמה', en: 'Telma' },
   kelloggs: { he: 'קלוגס', en: 'Kellogg’s' },
   ramilevy: { he: 'רמי לוי', en: 'Rami Levy' },
+  eichut: { he: 'איכות הפיתה', en: 'Eichut HaPita' },
+  bernoli: { he: 'ברנולי', en: 'Bernoli' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -275,6 +277,26 @@ export const PRODUCTS: Product[] = [
     ingEn: 'Corn grits (91%), sugar, salt, barley malt, vitamin mix [niacinamide (B3), pantothenic acid (B5), riboflavin (B2), thiamine mononitrate (B1), folic acid, vitamin B12, potato and corn maltodextrin as carrier], ferrous fumarate',
     adds: [], checked: '2026-12-10',
   },
+
+  // ---- white pita (bags of 10). Labels per 100 g as printed; neither
+  // ingredient list is on the photos (ingHe '' = not known, so no additive
+  // claims either way). A third bag (Merkaz HaPita "אסלית") was left out:
+  // its label photo is too blurry to read the fat and sodium exactly.
+  {
+    id: 'eichut-pita', ing: 'pita-white', brand: 'eichut', he: 'פיתות', en: 'Pitas', size: '1000 g', code: '7290018527801',
+    // Baked by Sasha Breads, Holon ("אופים מאז 1972"). No saturated-fat line
+    // -> notPrinted (n holds the MoH homemade white pita's 0.3). Its fiber
+    // line says 0.1 g: shown as printed.
+    n: N(237, 7.7, 49.8, 2, 0.7, 0.3, 335, 0.1), notPrinted: ['satFat'], red: [],
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'bernoli-pita', ing: 'pita-white', brand: 'bernoli', he: 'פיתות ישראליות', en: 'Israeli pitas', size: '', code: '7290015950008',
+    // "About 110 g a pita", no total weight on the photos -> size ''. Allergens
+    // as printed: wheat gluten and soy; may contain sesame and nuts.
+    n: N(234, 6.8, 49.2, 1.4, 0.7, 0.1, 397, 1.8), red: [],
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -291,4 +313,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'peanut-butter': 'skippy-pb',
   // The Ministry of Health's cornflakes entry is Telma's.
   cornflakes: 'telma-cornflakes',
+  // Closest to the Ministry of Health white pita (kcal, salt).
+  'pita-white': 'eichut-pita',
 };

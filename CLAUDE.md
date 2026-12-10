@@ -753,14 +753,24 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             pick -> back to default, Rami Levy no red label). The kosher test
             in products.test.ts uses `nameKind` (whole words: "מתחלב" =
             emulsifier, not milk).
-            NEXT: other grains. Only ONE label photo so far for pita (איכות
-            ה-PITTA 7290018527801), tortilla (Saborito whole wheat
-            7290015009126) and ptitim (Osem whole wheat 7290106575011) ->
-            find a 2nd brand with a label photo (detail.mjs on more codes
-            from cands.py) before adding them. Also seen: labneh Rama
-            7290005318337 + Jacobs 7290008866705 both have label photos (6a
-            dairy); parmesan Zanelli only. Most used grains: rice 23 recipes,
-            pita 17, flour 15, whole wheat bread 14, whole wheat pita 10.
+            White pita DONE (Dec 10): Eichut HaPita 1 kg (default, closest
+            to the MoH white pita; no sat-fat line -> notPrinted; fiber 0.1
+            as printed) and Bernoli (no pack weight on the photos -> size
+            ''); neither ingredient list is visible (ingHe ''); no red
+            labels; no pick (one has less salt, the other more fiber).
+            Merkaz HaPita "אסלית" skipped (blurry label). Drawings `pitaBag`
+            (tied bag, pita inside), `wheat`. QA brands.cjs opens "Classic
+            sabich pita" (Hebrew row found by "פיתות": "פית" is also in
+            "כפית"). Fixed: tile "meal 734 (−3)" showed "(3−)" in Hebrew ->
+            `<bdi dir="ltr">` (QA checks the minus is on the left).
+            NEXT: other grains (only ONE label photo so far for tortilla
+            Saborito 7290015009126, ptitim Osem 7290106575011, whole wheat
+            pita Al-Shams 7290015410304, whole wheat bread Lachmenu
+            7290001009277) + cans. Labneh Rama 7290005318337 + Jacobs
+            7290008866705 both have label photos (6a dairy); parmesan
+            Zanelli only. Most used: crushed tomatoes 27 recipes, rice 23,
+            pita 17, flour 15, whole wheat bread 14, chickpeas 14, tomato
+            paste 11, olives 11.
             Photos are in scratchpad prod/det/<code>; `node sheet.cjs
             $PWD/det $PWD/out.png codes...` (FULL paths) = label sheet;
             `node raws.mjs det <code> full` = every raw photo; OFF search

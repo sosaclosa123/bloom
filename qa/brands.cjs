@@ -462,6 +462,47 @@ const RUNS = [
       await cut('cf-ramilevy');
       await p.keyboard.press('Escape');
     }
+    // ---- white pita (2 bags; Eichut HaPita = default, prints no saturated-fat line; no healthier pick
+    //      either way: one has less salt, the other more fiber)
+    await openRecipe(he ? 'סביח בפיתה' : 'Classic sabich pita');
+    const piRow = p.locator('.kt-ing2 > li', { hasText: he ? 'פיתות' : 'Pita' });
+    if ((await piRow.count()) !== 1) bad(`sabich: ${await piRow.count()} "pita" rows (want 1)`);
+    else {
+      await piRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`pita has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Eichut HaPita pita: no red label');
+      if (await p.locator('.pr-better').count()) bad('pita: a "healthier" card (want none: less salt vs more fiber)');
+      const ei = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ei.includes('237') || !ei.includes('335') || !ei.includes('1000') || !ei.includes('—')) bad(`Eichut HaPita label: ${ei.slice(0, 260)}`);
+      // "meal 734 (−3)": the minus sign must sit LEFT of the number in Hebrew too (was "(3−)")
+      const sign = await p.locator('.pr-win .pr-tile', { hasText: he ? 'ברנולי' : 'Bernoli' }).locator('.pr-diff bdi').evaluate((el) => {
+        // one x per character (React may split "−" and "3" into two text nodes)
+        const xs = [];
+        const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let tn = w.nextNode(); tn; tn = w.nextNode())
+          for (let i = 0; i < tn.length; i++) {
+            const r = document.createRange();
+            r.setStart(tn, i);
+            r.setEnd(tn, i + 1);
+            xs.push(r.getBoundingClientRect().left);
+          }
+        return { txt: el.textContent, ok: xs.length > 1 && xs[0] < xs[1] };
+      }).catch((e) => ({ txt: String(e).slice(0, 80), ok: false }));
+      if (sign.txt !== '−3' || !sign.ok) bad(`pita tile: meal difference "${sign.txt}" (want "−3" with the minus on the left)`);
+      await shot('pita');
+      await cut('pita');
+      await reachable('pita');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'ברנולי' : 'Bernoli' }).click();
+      await settle();
+      const be = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!be.includes('234') || !be.includes('397') || !be.includes('1.8')) bad(`Bernoli pita label: ${be.slice(0, 260)}`);
+      if (await p.locator('.pr-label .hl-red').count()) bad('Bernoli pita: no red label');
+      await cut('pita-bernoli');
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

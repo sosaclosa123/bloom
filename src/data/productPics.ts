@@ -1587,6 +1587,97 @@ function ramiLevyCornflakes() {
   return cerealBox({ front, side, defs, frontFill: red, sideFill: '#efd23c', topFill: '#c51f26' });
 }
 
+// ---------------------------------------------------------------- pita bags
+
+/** A bag of pitas lying flat, seen from above: x 18..110, y 29..117; the tied end sticks out at the top. */
+const PBAG = 'M18 40C18 33 23 29 30 29H98C105 29 110 33 110 40V106C110 113 105 117 98 117H30C23 117 18 113 18 106Z';
+
+/**
+ * The bag: its twisted, tied end, the round top pita showing through the
+ * clear plastic (toasted spots), the print (in bag coordinates, clipped to
+ * the bag), a little shine, the outline.
+ */
+function pitaBag(o: { print: string; defs?: string }) {
+  const spots = grains(18, [26, 40, 76, 72], 3.4, 2.2, ['#c98d4a', '#b8783a'], 21, (x, y) => (x - 64) ** 2 + (y - 76) ** 2 < 36 ** 2);
+  return `<defs><clipPath id="pbg"><path d="${PBAG}"/></clipPath><radialGradient id="pit" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#f1d6a3"/><stop offset=".7" stop-color="#e2b675"/><stop offset="1" stop-color="#cf9a55"/></radialGradient>${o.defs ?? ''}</defs>
+  <path d="M50 31C56 26 59 22 60 18H68C69 22 72 26 78 31Z" fill="#f1ede5" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M56 28L61 20M64 29V20M72 28L67 20" stroke="#cfc8ba" stroke-width=".7"/>
+  <path d="M60 18C55 15 52 10 54 6C58 8 61 9 64 9C67 9 70 8 74 6C76 10 73 15 68 18Z" fill="#f6f3ed" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="58.6" y="15.8" width="10.8" height="3.4" rx="1.4" fill="#e3ddd1" stroke="${INK}" stroke-width="1.2"/>
+  <path d="${PBAG}" fill="#f4efe6"/>
+  <g clip-path="url(#pbg)">
+    <circle cx="64" cy="76" r="40" fill="url(#pit)"/>${spots}
+    <path d="${PBAG}" fill="#fff" opacity=".3"/>
+    ${o.print}
+    <path d="M25 48C28 41 34 37 42 35.5M95 110.5C100.5 108.6 103.6 104 104.4 98" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <path d="${PBAG}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** A small ear of wheat (stalk + grains), pointing up. */
+const wheat = (x: number, y: number, s: number, c: string) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" stroke="${c}"><path d="M0 4V-3.6" fill="none" stroke-width=".5"/><path d="M0 -4.4C-.6 -3.6 -.6 -2.8 0 -2.2C.6 -2.8 .6 -3.6 0 -4.4ZM-.3 -1.8C-1.3 -2.2 -1.8 -1.6 -1.9 -.8C-1.1 -.6 -.5 -1 -.3 -1.8ZM.3 -1.8C1.3 -2.2 1.8 -1.6 1.9 -.8C1.1 -.6 .5 -1 .3 -1.8ZM-.3 .2C-1.3 -.2 -1.8 .4 -1.9 1.2C-1.1 1.4 -.5 1 -.3 .2ZM.3 .2C1.3 -.2 1.8 .4 1.9 1.2C1.1 1.4 .5 1 .3 .2Z" stroke-width=".2"/></g>`;
+
+/**
+ * "איכות ה-PITTA" pitas 1000 g (Sasha Breads; photos: front + label): clear
+ * bag with pale orange stripes; brown "איכות" with three chevrons, big
+ * outlined "ה-PITTA", "אופים מאז 1972"; an orange pita-shaped oval with a
+ * big "10" and "פיתות"; "מכיל 1000 גרם" and the label at the bottom.
+ */
+function eichutPita() {
+  // Measured on the photo as parts of the bag (fx, fy).
+  const X = (fx: number) => +(18 + 92 * fx).toFixed(1);
+  const Y = (fy: number) => +(29 + 88 * fy).toFixed(1);
+  const brown = '#6b3315';
+  const stripes = Array.from({ length: 14 }, (_, i) => `M${19 + i * 7} 28V118`).join('');
+  const defs = `<radialGradient id="eov" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#f8c98a"/><stop offset=".7" stop-color="#f0a250"/><stop offset="1" stop-color="#e48a35"/></radialGradient>`;
+  const print = `<path d="${stripes}" stroke="#f1b46f" stroke-width="3.4" opacity=".72"/>
+  <path d="M${X(0.315)} 53.6L${X(0.29)} 55.4L${X(0.315)} 57.2M${X(0.36)} 53.6L${X(0.335)} 55.4L${X(0.36)} 57.2M${X(0.405)} 53.6L${X(0.38)} 55.4L${X(0.405)} 57.2" fill="none" stroke="${brown}" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M${X(0.43)} 55.6C${X(0.48)} 54.6 ${X(0.52)} 54.8 ${X(0.55)} 55.8" fill="none" stroke="${brown}" stroke-width="1" stroke-linecap="round"/>
+  ${T(X(0.67), Y(0.35), 7.2, brown, 'איכות', 18.4, { weight: 800 })}
+  <g stroke="${brown}" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke">${T(X(0.495), Y(0.43), 10.6, '#f3a957', 'ה-PITTA', 50.6, { weight: 900 })}</g>
+  ${T(X(0.535), Y(0.466), 2.4, brown, 'אופים מאז 1972', 15.6, { weight: 700 })}
+  <ellipse cx="${X(0.495)}" cy="${Y(0.64)}" rx="34.5" ry="14.2" fill="url(#eov)" stroke="${brown}" stroke-width="1.4"/>
+  <ellipse cx="${X(0.495)}" cy="${Y(0.64)}" rx="32" ry="12" fill="none" stroke="#fbd7a4" stroke-width=".6"/>
+  <g stroke="#fff" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke">${T(X(0.508), Y(0.72), 22, '#5e2810', '10', 27.6, { weight: 900 })}</g>
+  ${T(X(0.51), Y(0.775), 4.6, '#5e2810', 'פיתות', 16.6, { weight: 900 })}
+  ${T(X(0.71), Y(0.9), 2.4, brown, 'מכיל 1000 גרם', 16, { weight: 700 })}
+  <rect x="${X(0.55)}" y="${Y(0.915)}" width="34" height="6" fill="#fffaf2" opacity=".85" stroke="${brown}" stroke-width=".4"/>
+  <path d="M${X(0.57)} ${Y(0.94)}H${X(0.9)}M${X(0.57)} ${Y(0.96)}H${X(0.86)}" stroke="${brown}" stroke-width=".45" stroke-dasharray="1.4 .5" opacity=".75"/>`;
+  return pitaBag({ print, defs });
+}
+
+/**
+ * Bernoli "פיתות ישראליות טעימות במיוחד", 10 pitas (photos: front + label):
+ * clear bag with a plum print; a white dome with the baker in a chef's hat
+ * and "ברנולי · מאפיית בוטיק"; in the plum: "10 יחידות", the name, "about
+ * 110 g a pita", three white chips (handmade, no preservatives, no food
+ * colouring), the "מאפיית ברנולי" box, ears of wheat.
+ */
+function bernoliPita() {
+  const plum = '#74284a';
+  const chip = (x0: number, x1: number, txt: string) =>
+    `<rect x="${x0}" y="88.8" width="${+(x1 - x0).toFixed(1)}" height="5.3" rx="2.6" fill="#fff"/>${T(+((x0 + x1) / 2).toFixed(1), 92.5, 2.9, plum, txt, +(x1 - x0 - 3).toFixed(1), { weight: 700 })}`;
+  const print = `<path d="M18 60.7C28 61.6 38 63.2 46 65L60 40H104L110 48.4V108C95 106 80 109 64 107.4C48 106 32 109 18 107Z" fill="${plum}"/>
+  <path d="M43.8 73C45 50 55 32 73 30.5C91 29.5 104 42 107.2 71.2C90 70 60 71 43.8 73Z" fill="#fbf8f4"/>
+  <path d="M54 44C51 42 51 37.4 55 36.6C55.6 33.6 60 32.6 62 35C64.6 33 68.6 35 67.6 38.6C70 40 69 43.6 66.6 44L65.6 47.4H56Z" fill="#fff" stroke="${plum}" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M57 48.4C55 52 55.6 56 58 58.6C60 61 64 62 66.4 60.4M62.4 60.8C68 64.6 74 66.4 80 64.6" fill="none" stroke="${plum}" stroke-width="1.1" stroke-linecap="round"/>
+  ${wheat(57.6, 62.4, 0.9, plum)}
+  ${T(84.6, 56, 9.5, plum, 'ברנולי', 22, { weight: 700 })}
+  ${T(84.7, 60.2, 2.8, plum, 'מאפיית בוטיק', 19.4, { weight: 700 })}
+  ${wheat(27.2, 55.6, 0.9, plum)}
+  <rect x="93.4" y="72.2" width="10.2" height="12.4" rx="1" fill="none" stroke="#fff" stroke-width=".6"/>
+  ${T(98.5, 79.4, 7.4, '#fff', '10', 7.4, { weight: 900 })}${T(98.5, 83.2, 2.5, '#fff', 'יחידות', 7.6, { weight: 700 })}
+  ${T(73.2, 79.6, 5.8, '#fff', 'פיתות ישראליות', 38.6, { weight: 900 })}
+  ${T(75, 85.2, 5.6, '#fff', 'טעימות במיוחד', 34.9, { weight: 900 })}
+  ${T(32.2, 78.6, 2.9, '#fff', 'משקל יחידה:', 16, { weight: 700 })}${T(32.2, 83.2, 2.9, '#fff', 'כ-110 גר׳', 12, { weight: 700 })}
+  ${chip(93.4, 107.2, 'עבודת יד')}${chip(60.3, 90.7, 'ללא חומרים משמרים')}${chip(33.6, 57.6, 'ללא צבעי מאכל')}
+  <rect x="49.3" y="96.8" width="39.5" height="9.8" rx="1.4" fill="none" stroke="#fff" stroke-width=".6"/>
+  ${T(69, 101.4, 4.4, '#fff', 'מאפיית ברנולי', 30, { weight: 900 })}${T(69, 105.2, 2.6, '#fff', 'בריאות | טריות | טעם', 22, { weight: 600 })}
+  ${wheat(33.2, 101.4, 1, '#fff')}${wheat(102.2, 101.4, 1, '#fff')}`;
+  return pitaBag({ print });
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -1628,6 +1719,8 @@ const PICS: Record<string, () => string> = {
   'telma-cornflakes': telmaCornflakes,
   'kelloggs-cornflakes': kelloggsCornflakes,
   'ramilevy-cornflakes': ramiLevyCornflakes,
+  'eichut-pita': eichutPita,
+  'bernoli-pita': bernoliPita,
 };
 
 /** True when the product has its own drawing. */
