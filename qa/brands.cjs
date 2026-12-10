@@ -250,6 +250,60 @@ const RUNS = [
       await cut('yogurt');
       await p.keyboard.press('Escape');
     }
+
+    // ---- yellow cheese (Gilboa: annatto + E202 on its list) and mozzarella (healthier = Piraeus ball, no lactose "sugar" reason)
+    const openRecipe = async (q) => {
+      // Close the brand window and the recipe window (one Escape = the top window; wait for each to go).
+      for (let k = 0; k < 5 && (await p.locator('.pr-win, .kt-view').count()); k++) {
+        await p.keyboard.press('Escape');
+        await p.waitForTimeout(400);
+      }
+      await search.fill(q);
+      await p.waitForSelector('.kt-search-by');
+      await p.locator('.kt-search-by [role=radio]').nth(0).click();
+      await p.locator('.kt-recipes .kt-found-row').first().click();
+      await p.waitForSelector('.kt-view .kt-ing2');
+      await settle();
+    };
+    await openRecipe(he ? 'מקרוני וגבינה' : 'mac & cheese');
+    const ycRow = p.locator('.kt-ing2 > li', { hasText: he ? 'גבינה צהובה 5% פרוסות' : 'Sliced yellow cheese 5%' });
+    if ((await ycRow.count()) !== 1) bad('mac & cheese: no "Sliced yellow cheese 5%" row');
+    else {
+      await ycRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`yellow cheese has ${n} brand tiles (want 3)`);
+      const lg = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!lg.includes('177') || !lg.includes('3.25') || !(he ? /אנאטו/ : /annatto/).test(lg)) bad(`Gilboa label: ${lg.slice(0, 220)}`);
+      if ((await p.locator('.pr-cur .pr-chip.warn').count()) !== 2) bad('Gilboa: want 2 warning chips (colouring + preservative)');
+      if ((await p.locator('.pr-cur .hl-red').count()) !== 1) bad('Gilboa: want 1 red label (sodium)');
+      if (await p.locator('.pr-better').count()) bad('nothing should be "healthier" than Gilboa 5% (the Emek lists are unknown)');
+      await shot('yellow');
+      await cut('yellow');
+      await reachable('yellow');
+    }
+    await openRecipe(he ? 'פיצה ביתית' : 'homemade pizza');
+    const mzRow = p.locator('.kt-ing2 > li', { hasText: he ? 'פתיתי מוצרלה 22%' : 'Grated mozzarella 22%' });
+    if ((await mzRow.count()) !== 1) bad('pizza: no "Grated mozzarella 22%" row');
+    else {
+      await mzRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`mozzarella has ${n} brand tiles (want 3)`);
+      const better = p.locator('.pr-better');
+      if (!(await better.count())) bad('mozzarella: no "healthier" card (want the Piraeus ball)');
+      else {
+        const bt = (await better.textContent()).replace(/\s+/g, ' ');
+        if (!(he ? /פיראוס/ : /Piraeus/).test(bt) || !bt.includes('200') || !bt.includes('370')) bad(`mozzarella healthier card: ${bt.slice(0, 220)}`);
+        if (/1\.3/.test(bt)) bad(`mozzarella healthier card names the lactose (1.3 g) as a reason: ${bt.slice(0, 220)}`);
+      }
+      await shot('mozzarella');
+      await cut('mozzarella');
+      await reachable('mozzarella');
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

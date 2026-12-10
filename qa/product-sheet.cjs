@@ -3,6 +3,7 @@
 // Usage: node qa/product-sheet.cjs [height] [out.png]
 //        PHOTOS=<dir> ...   (dir/<barcode>/front.jpg is shown next to the drawing)
 //        DARK=1 ...         (dark page)  SMALL=1 (also the 44 px list size)
+//        ONLY=id,id ...     (only these products; a prefix like "emek-" works)
 // Writes qa/shots/product-sheet.png by default. A red dashed box = a product
 // without its own drawing (every product needs one; the test checks it too).
 const { execSync } = require('child_process');
@@ -32,7 +33,9 @@ const img = (id, h) => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${Math.round((h * (vw + 2 * pad)) / (vh + 2 * pad))}" height="${h}">${filter.replace(/<svg[^>]*>|<\/svg>/g, '')}<g filter="url(#bloom-sticker)">${productPic(id)}</g></svg>`;
   return `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" height="${h}">`;
 };
-const cells = PRODUCTS.map((p) => {
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const list = only ? PRODUCTS.filter((p) => only.some((o) => p.id.startsWith(o))) : PRODUCTS;
+const cells = list.map((p) => {
   const photo = photos && fs.existsSync(path.join(photos, p.code, 'front.jpg')) ? `<img class="ph" src="file://${path.join(photos, p.code, 'front.jpg')}" style="max-height:${size}px;max-width:${w + 40}px">` : '';
   return `<div class="c${hasProductPic(p.id) ? '' : ' gen'}"><div class="r">${photo}${img(p.id, size)}${small ? img(p.id, 44) : ''}</div><b>${p.id}</b></div>`;
 }).join('');
@@ -49,5 +52,5 @@ fs.writeFileSync(path.join(TMP, 'sheet.html'), html);
   await p.screenshot({ path: out, fullPage: true });
   await b.close();
   fs.rmSync(TMP, { recursive: true, force: true });
-  console.log('product-sheet:', PRODUCTS.length, 'products ->', out);
+  console.log('product-sheet:', list.length, 'products ->', out);
 })();

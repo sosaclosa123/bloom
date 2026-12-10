@@ -44,7 +44,7 @@ export interface Product {
   /** Name without the brand, as on the pack. */
   he: string;
   en: string;
-  /** Pack size, e.g. "250 g". */
+  /** Pack size, e.g. "250 g" ('' = no photo shows it). */
   size: string;
   /** Barcode (EAN-13). */
   code: string;
@@ -125,9 +125,10 @@ export function addsOf(p: Pick<Product, 'adds'>): Adds {
   return a;
 }
 
-/** Health points (lower = healthier): Nutri-Score points + additives (see the top of the file). */
-export function healthPoints(p: Product, i: Pick<Ingredient, 'id' | 'group'>): number {
+/** Health points (lower = healthier): Nutri-Score points + additives (see the top of the file); `adds` false = Nutri-Score only. */
+export function healthPoints(p: Product, i: Pick<Ingredient, 'id' | 'group'>, adds = true): number {
   const s = gradeOf(p, i)?.score ?? 0;
+  if (!adds) return s;
   const a = addsOf(p);
   const colors = a.colors.reduce((t, e) => t + (SOUTHAMPTON.has(e.toUpperCase()) ? 2 : 1), 0);
   return s + colors + (a.sweeteners.length ? 2 : 0) + (a.preservatives.length ? 1 : 0) + a.other.length * 0.25;
@@ -146,10 +147,18 @@ export type Why =
 /** Label numbers stay as printed (3.25 g sat fat is not 3.3). */
 const r1 = (v: number) => Math.round(v * 100) / 100;
 
-/** The real differences between product `a` and `b` (per 100 g of each label), most important first. */
-export function whyBetter(a: Product, b: Product): Why[] {
+/**
+ * Plain dairy's sugars are the milk's own lactose (milk has about 5 g per
+ * 100 g), so a difference there is not a reason; sweetened dairy (more than
+ * that) still counts.
+ */
+const LACTOSE_MAX = 5.5;
+
+/** The real differences between product `a` and `b` (per 100 g of each label), most important first. `i` = their ingredient. */
+export function whyBetter(a: Product, b: Product, i?: Pick<Ingredient, 'group'>): Why[] {
   const x = per100g(a);
   const y = per100g(b);
+  const lactose = i?.group === 'dairy' && x.sugars <= LACTOSE_MAX && y.sugars <= LACTOSE_MAX;
   const more = (u: number, v: number, abs: number, rel: number) => u - v >= Math.max(abs, v * rel);
   // A number one of the packs doesn't print is never given as a reason.
   const shown = (k: keyof LabelN) => !a.notPrinted?.includes(k) && !b.notPrinted?.includes(k);
@@ -158,7 +167,7 @@ export function whyBetter(a: Product, b: Product): Why[] {
   if (more(y.kcal, x.kcal, 5, 0.05)) pros.push({ k: 'kcal', n: Math.round(y.kcal - x.kcal) });
   if (shown('satFat') && y.satFat - x.satFat >= 0.5) pros.push({ k: 'sat', a: r1(x.satFat), b: r1(y.satFat) });
   if (shown('sodium') && more(y.sodium, x.sodium, 20, 0.1)) pros.push({ k: 'salt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
-  if (shown('sugars') && y.sugars - x.sugars >= 1) pros.push({ k: 'sugar', a: r1(x.sugars), b: r1(y.sugars) });
+  if (shown('sugars') && !lactose && y.sugars - x.sugars >= 1) pros.push({ k: 'sugar', a: r1(x.sugars), b: r1(y.sugars) });
   // Additives only when both ingredient lists are known (no photo = no claim).
   if (listKnown(a) && listKnown(b)) {
     const ax = addsOf(a);
@@ -172,23 +181,28 @@ export function whyBetter(a: Product, b: Product): Why[] {
   if (x.protein - y.protein >= 1) pros.push({ k: 'protein', a: r1(x.protein), b: r1(y.protein) });
   else if (Math.abs(x.protein - y.protein) < 0.5 && x.protein >= 5) pros.push({ k: 'sameProtein', a: r1(x.protein) });
   if (shown('sodium') && more(x.sodium, y.sodium, 20, 0.1)) cons.push({ k: 'butSalt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
-  if (shown('sugars') && x.sugars - y.sugars >= 1) cons.push({ k: 'butSugar', a: r1(x.sugars), b: r1(y.sugars) });
+  if (shown('sugars') && !lactose && x.sugars - y.sugars >= 1) cons.push({ k: 'butSugar', a: r1(x.sugars), b: r1(y.sugars) });
   if (shown('satFat') && x.satFat - y.satFat >= 0.5) cons.push({ k: 'butSat', a: r1(x.satFat), b: r1(y.satFat) });
   if (more(x.kcal, y.kcal, 5, 0.05)) cons.push({ k: 'butKcal', a: Math.round(x.kcal), b: Math.round(y.kcal) });
   return [...pros.slice(0, 3), ...cons];
 }
 
-/** The healthiest product of the list when it is at least 1 point better than `cur`. */
+/**
+ * The healthiest product of the list when it is at least 1 point better than
+ * `cur`. Additives count only when both ingredient lists are known: a pack
+ * without a photo of its list never wins (or loses) on additives.
+ */
 export function healthierThan(list: Product[], cur: Product, i: Pick<Ingredient, 'id' | 'group'>): Product | null {
-  const base = healthPoints(cur, i);
   let best: Product | null = null;
-  let bestPts = base - 1 + 1e-9;
+  let bestGain = 0;
   for (const p of list) {
     if (p.id === cur.id) continue;
-    const v = healthPoints(p, i);
-    if (v < bestPts || (best && v === bestPts && p.adds.length < best.adds.length)) {
+    const both = listKnown(p) && listKnown(cur);
+    const gain = healthPoints(cur, i, both) - healthPoints(p, i, both);
+    if (gain < 1 - 1e-9) continue;
+    if (!best || gain > bestGain + 1e-9 || (Math.abs(gain - bestGain) < 1e-9 && p.adds.length < best.adds.length)) {
       best = p;
-      bestPts = v;
+      bestGain = gain;
     }
   }
   return best;

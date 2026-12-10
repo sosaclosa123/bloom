@@ -30,7 +30,9 @@ describe('product data (labels read from the package photos)', () => {
       expect(BRANDS[p.brand], `${p.id}: brand ${p.brand}`).toBeTruthy();
       expect(eanOK(p.code), `${p.id}: barcode ${p.code}`).toBe(true);
       expect(p.checked, p.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(p.he.trim() && p.en.trim() && p.size.trim(), p.id).toBeTruthy();
+      expect(p.he.trim() && p.en.trim(), p.id).toBeTruthy();
+      // Pack size as printed, or '' when no photo shows it.
+      if (p.size) expect(p.size, p.id).toMatch(/^\d+(\.\d+)? (g|kg|ml|L)$/);
       // Ingredients: both languages or neither (no photo).
       expect(!!p.ingHe.trim(), p.id).toBe(!!p.ingEn.trim());
       for (const e of p.adds) expect(e, p.id).toMatch(/^E\d{3,4}[a-z]?$|^flavor$/);
@@ -95,6 +97,44 @@ describe('healthier brand', () => {
     expect(listKnown(P('tnuva-cottage-3'))).toBe(false);
     const why = whyBetter(P('tnuva-cottage-3'), P('strauss-cottage-5'));
     expect(why.some((w) => w.k === 'fewerAdds' || w.k === 'noColor' || w.k === 'noPres')).toBe(false);
+  });
+
+  it('a pack without a photo of its ingredient list never wins on additives', () => {
+    // Same label numbers as Gilboa 5% (annatto + E202), list unknown: not "healthier".
+    const gilboa = P('gilboa-yellow-5');
+    const twin: Product = { ...gilboa, id: 'twin', ingHe: '', ingEn: '', adds: [] };
+    expect(healthierThan([gilboa, twin], gilboa, INGREDIENT.get('yellow-cheese')!)).toBeNull();
+    // With both lists known, no colouring or preservative is 2 points better.
+    const clean: Product = { ...gilboa, id: 'clean', ingHe: 'חלב בקר, מלח', ingEn: 'Cow milk, salt', adds: [] };
+    expect(healthierThan([gilboa, clean], gilboa, INGREDIENT.get('yellow-cheese')!)?.id).toBe('clean');
+  });
+
+  it('yellow cheese and mozzarella: label numbers as printed, red labels as on the packs', () => {
+    const red = (id: string, ing: string) => {
+      const p = P(id);
+      return redLabels(per100g(p), factsFor(INGREDIENT.get(ing)!, p));
+    };
+    expect(red('gilboa-yellow-5', 'yellow-cheese')).toEqual(['sodium']);
+    expect(red('emek-yellow-15', 'yellow-cheese').sort()).toEqual(['satFat', 'sodium']);
+    expect(red('tnuva-mozzarella-22', 'mozzarella')).toEqual(['satFat']);
+    // Atwater check of what was read: kcal = 4 x protein + 4 x carbs + 9 x fat (within 2 kcal).
+    for (const id of ['gilboa-yellow-5', 'emek-yellow-9', 'emek-yellow-15', 'tnuva-mozzarella-22', 'piraeus-mozzarella-22', 'gad-mozzarella-18']) {
+      const n = P(id).n;
+      expect(Math.abs(4 * n.protein + 4 * n.carbs + 9 * n.fat - n.kcal), id).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("plain dairy's lactose is not a sugar reason (mozzarella flakes 1.3 g = the milk's own)", () => {
+    const mozz = INGREDIENT.get('mozzarella')!;
+    const flakes = P('tnuva-mozzarella-22');
+    const best = healthierThan(productsOf(PRODUCTS, 'mozzarella'), flakes, mozz);
+    expect(best?.id).toBe('piraeus-mozzarella-22');
+    const why = whyBetter(best!, flakes, mozz);
+    expect(why.some((w) => w.k === 'sugar' || w.k === 'butSugar')).toBe(false);
+    expect(why).toContainEqual({ k: 'salt', a: 200, b: 370 });
+    // A sweetened dairy product still counts.
+    const sweet: Product = { ...P('tnuva-yogurt-3'), id: 'sweet', n: { ...P('tnuva-yogurt-3').n, carbs: 13, sugars: 12 } };
+    expect(whyBetter(P('tnuva-yogurt-3'), sweet, INGREDIENT.get('yogurt')!)).toContainEqual({ k: 'sugar', a: 4, b: 12 });
   });
 
   it('never gives a number that one of the packs does not print as a reason', () => {

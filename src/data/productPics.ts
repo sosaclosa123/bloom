@@ -540,6 +540,292 @@ function yotvataMilk() {
   <ellipse cx="64" cy="6.4" rx="11" ry="2.4" fill="#5a80ea" stroke="${INK}" stroke-width="1.6"/></g>`;
 }
 
+// ---------------------------------------------------------------- red label, kashrut stamp
+
+/** The Israeli red label ("high in", סימון אדום): red disk with a white ring, white words above and below, the symbol in red on a white disk. */
+function redMark(x: number, y: number, r: number, kind: 'sodium' | 'sat') {
+  const R = '#e1251b';
+  const icon =
+    kind === 'sodium'
+      ? `<path d="M-.36 -.02Q-.36 -.62 0 -.62Q.36 -.62 .36 -.02V.58H-.36Z" fill="none" stroke="${R}" stroke-width=".12" stroke-linejoin="round"/><path d="M-.36 -.02H.36M-.15 .14V.46M.03 .14V.46M.2 .14V.46" stroke="${R}" stroke-width=".08"/><circle cx="-.13" cy="-.34" r=".055" fill="${R}"/><circle cx=".11" cy="-.36" r=".055" fill="${R}"/><circle cx="-.01" cy="-.2" r=".055" fill="${R}"/>`
+      : `<path d="M-.74 .24H.74L.56 .46H-.56Z" fill="none" stroke="${R}" stroke-width=".1" stroke-linejoin="round"/><path d="M-.5 .24V-.1L-.3 -.28H.46V.06L.32 .24" fill="none" stroke="${R}" stroke-width=".1" stroke-linejoin="round"/><path d="M-.3 -.1H.46" stroke="${R}" stroke-width=".07"/><path d="M-.12 .02L.8 -.5" stroke="${R}" stroke-width=".13" stroke-linecap="round"/>`;
+  const f = (v: number) => +v.toFixed(2);
+  const ri = f(r * 0.44);
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${R}" stroke="#fff" stroke-width="${f(r * 0.08)}"/><circle cx="${x}" cy="${y}" r="${ri}" fill="#fff"/>
+  <g transform="translate(${x} ${y}) scale(${ri})">${icon}</g>
+  ${T(x, f(y - r * 0.54), f(r * 0.27), '#fff', kind === 'sodium' ? 'נתרן' : 'שומן רווי', f(r * (kind === 'sodium' ? 0.6 : 0.95)), { weight: 700 })}
+  ${T(x, f(y + r * 0.76), f(r * 0.24), '#fff', 'בכמות גבוהה', f(r * 1.02), { weight: 700 })}`;
+}
+
+/** A small kashrut stamp: outline + two rows of tiny print. */
+const stamp = (x: number, y: number, w: number, h: number, c = '#fff') =>
+  `<path d="${rbox(x - w / 2, y - h / 2, w, h, h * 0.3)}" fill="none" stroke="${c}" stroke-width=".5"/><path d="M${x - w * 0.3} ${y - h * 0.1}H${x + w * 0.3}M${x - w * 0.36} ${y + h * 0.18}H${x + w * 0.36}" stroke="${c}" stroke-width=".45" stroke-dasharray="1 .5"/>`;
+
+// ---------------------------------------------------------------- sliced cheese tray (Gilboa, Emek)
+
+/**
+ * A flat tray of sliced cheese seen from above and a little in front: the
+ * printed film on top (designed on a 94 x 122.5 frame = the real tray's
+ * shape, drawn 80 x 100: a little foreshortened) and the clear front side
+ * with the stack of slices inside.
+ */
+function cheeseTray(o: { film: string; filmFill: string }) {
+  const top = rbox(24, 5, 80, 100, 7);
+  const side = 'M25.6 102H102.4L99.4 114.8Q98.8 118 95.4 118H32.6Q29.2 118 28.6 114.8Z';
+  const slices = [107.6, 110.2, 112.8, 115.4].map((y) => `<path d="M27 ${y}H101" stroke="#d6ae45" stroke-width=".8"/>`).join('');
+  return `<defs><clipPath id="yf"><path d="${top}"/></clipPath><clipPath id="ys"><path d="${side}"/></clipPath></defs>
+  <path d="${side}" fill="#f6df8c"/>
+  <g clip-path="url(#ys)">${slices}<rect x="25" y="102" width="78" height="16" fill="#eef4f8" opacity=".3"/><path d="M31.4 107L33.2 116.4M96.6 107L94.8 116.4" stroke="#fff" stroke-width="1.4" opacity=".7"/></g>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${top}" fill="${o.filmFill}"/>
+  <g clip-path="url(#yf)"><g transform="matrix(${(80 / 94).toFixed(4)} 0 0 ${(100 / 122.5).toFixed(4)} 24 5)">${o.film}</g></g>
+  <path d="${top}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M34 9.2H62" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>`;
+}
+
+/** Gilboa 5% (Tnuva) 200 g: orange film; marble window with cheese slices on dark bread, butter curls and basil; the Gilboa ribbon logo with its valley; "מופחתת שומן 5%" tag; yellow band; red sodium label. */
+function gilboaYellow() {
+  const O = '#f47b20';
+  const seeds = [[16, 36], [20, 60], [14, 70], [30, 79], [62, 78], [70, 70], [40, 80], [60, 28], [24, 30]]
+    .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx=".9" ry=".55" fill="#d9bb85"/>`)
+    .join('');
+  const film = `<defs><clipPath id="gv"><path d="M60.8 22V17.8Q60.8 12.2 67 12.2Q73.2 12.2 73.2 17.8V22Z"/></clipPath>${grad('gs', [[0, '#8cc8ec'], [1, '#dff1fa']], true)}${grad('gc', [[0, '#fcedb6'], [1, '#f2d27a']])}</defs>
+    <path d="${rbox(5.3, 6.6, 84.1, 73.6, 3)}" fill="#eceeed"/>
+    <path d="M7 24Q30 17 52 25T89 21M6 54Q24 46 44 52M58 72Q74 64 89 68M30 16Q44 20 58 15" stroke="#c7cbcc" stroke-width=".6" fill="none"/>
+    ${T(31, 11.4, 2.1, '#a06a48', 'התאריך האחרון לשימוש מוטבע בתחתית האריזה', 36, { weight: 600 })}
+    <path d="M10.5 33Q11 27 17 26.4L60 23.4Q66 23 67 29L78.5 77Q79.5 82 74 82.4L15 84Q9.6 84 9.6 78.6Z" fill="#5e3a1c"/>
+    <path d="M13 34Q13.4 29.6 17.6 29.2L59 26.4Q63.6 26.2 64.4 30.6L75.6 76.4Q76.4 79.6 72.6 79.8L15.8 81.2Q12.2 81.2 12.2 77.6Z" fill="#a06c3c"/>
+    ${seeds}
+    <path d="M14.2 33.4L49 29L52.6 73.4L16.4 77.8Z" fill="url(#gc)" stroke="#e2bf62" stroke-width=".5"/>
+    <path d="M40 41.6Q52 38.4 64 41.4L78.6 47.2Q81.6 49 80.6 53L78.6 75.4Q78 78.4 75 78.6L52.4 79.4Q49 79.4 48.6 76Z" fill="url(#gc)" stroke="#e2bf62" stroke-width=".5"/>
+    <path d="M49.2 56Q50 66 48.8 76Q44 70 46.6 58Z" fill="#e9c461" opacity=".6"/>
+    <path d="M64 41.4Q71.4 46.6 67.6 55Q63.6 59.6 58.6 56.4Q64.6 53 64 41.4Z" fill="#f1cf6e"/>
+    <path d="M46 44.6L54.6 42.2Q57.4 43.6 56.6 46.6L48 49Q45 47.8 46 44.6Z" fill="#f7cb47" stroke="#dc9f22" stroke-width=".4"/><ellipse cx="47.2" cy="46.8" rx="1.7" ry="2.3" transform="rotate(-16 47.2 46.8)" fill="#fbdc72" stroke="#dc9f22" stroke-width=".4"/><path d="M47.4 46.4q.8 .6 0 1.3" stroke="#dc9f22" stroke-width=".35" fill="none"/>
+    <path d="M51.6 51.6L59.8 50.4Q62.2 52.2 61 55L52.8 56.2Q50.4 54.6 51.6 51.6Z" fill="#f7cb47" stroke="#dc9f22" stroke-width=".4"/><ellipse cx="52.4" cy="53.9" rx="1.6" ry="2.3" transform="rotate(-8 52.4 53.9)" fill="#fbdc72" stroke="#dc9f22" stroke-width=".4"/><path d="M52.6 53.5q.8 .6 0 1.3" stroke="#dc9f22" stroke-width=".35" fill="none"/>
+    <path d="M30.4 52.4Q27.4 45.6 33.4 41Q38.8 45.6 34.8 51.8Q32.6 53.8 30.4 52.4Z" fill="#4e8f2e"/><path d="M33.2 42.4L32.2 52" stroke="#86bd5e" stroke-width=".45"/>
+    <path d="M61.4 53.8Q67.4 48 77 50.8Q71.8 56.8 61.4 53.8Z" fill="#5a9a34"/><path d="M62.6 53.4L75.6 51" stroke="#8fc566" stroke-width=".45"/>
+    <path d="M59.6 22.6V17.6Q59.6 11 67 11Q74.4 11 74.4 17.6V22.6Z" fill="#fff" stroke="${O}" stroke-width="1"/>
+    <g clip-path="url(#gv)"><rect x="60" y="12" width="14" height="11" fill="url(#gs)"/><path d="M60 19Q63.6 15 67.4 16.4Q70.8 17.6 74 16.6V23H60Z" fill="#5a8a3a"/><path d="M60 20.4Q67 19.2 74 20.6V23H60Z" fill="#c8d24a"/></g>
+    <path d="M49.6 19.4L56.4 21.6Q67 24.4 77.6 21.6L84.6 19.4L81.8 24.3L84.6 29.2L77.6 27.4Q67 30.4 56.4 27.4L49.6 29.2L52.4 24.3Z" fill="${O}" stroke="#fff" stroke-width=".6"/>
+    ${T(67, 27.6, 5.6, '#fff', 'גלבוע', 16.4, { weight: 900 })}
+    <rect x="58.4" y="38.2" width="31" height="12.2" fill="${O}"/><rect x="59.4" y="39.2" width="29" height="10.2" fill="none" stroke="#fff" stroke-width=".5"/>
+    ${T(73.9, 43.6, 4.8, '#fff', 'מופחתת', 19, { weight: 800 })}${T(73.9, 48.6, 4.8, '#fff', 'שומן 5%', 20, { weight: 800 })}
+    <rect x="5.3" y="80.2" width="84.1" height="16.1" fill="#fdd116"/>
+    ${T(51.4, 86.8, 5.2, '#e2621c', 'פרוסות גבינה חצי קשה, 5% שומן', 66, { weight: 800 })}
+    ${T(50.6, 93, 4, '#e2621c', 'جلبواع. شرائح جبنة نصف صلبة، 5% دسم', 60, { weight: 700 })}
+    ${redMark(23.4, 107, 9, 'sodium')}
+    ${T(64.6, 103, 3.6, '#fff', '200 גרם غرام', 15, { weight: 700 })}
+    ${T(61.6, 112.4, 5.8, '#fff', 'תנובה', 15.4, { weight: 900 })}${tnuvaBall(72, 110.3, 2.3)}
+    ${stamp(80.4, 106, 5.4, 5.4)}${stamp(86.6, 106, 5.4, 5.4)}`;
+  return cheeseTray({ film, filmFill: O });
+}
+
+/**
+ * Emek (Tnuva) sliced yellow cheese: red film; white oval logo with the
+ * valley; fat banner; folded cheese strips; red labels for sodium and
+ * saturated fat. 15% (200 g): green banner, radish + chives. 9% (400 g, a
+ * bigger tray): white banner, green onion, smaller labels higher up.
+ */
+function emekYellow(v: '9' | '15') {
+  const R = '#e8352b';
+  const nine = v === '9';
+  // Folded slices hanging like ribbons: [x, top, width, bottom, tilt].
+  const strips = (
+    nine
+      ? [[2, 50, 11, 81, -3], [11, 46, 12, 83, 3], [21, 50, 12, 84, -2], [31, 47, 12, 85, 4], [41, 45, 12, 87, -3], [51, 48, 12, 91, 2], [61, 45, 12, 94, -4], [71, 49, 12, 95, 3], [81, 46, 10, 93, -2]]
+      : [[5, 51, 12, 93, -4], [15, 46, 12, 97, 3], [26, 50, 12, 92, -2], [36, 45, 13, 96, 4], [47, 48, 12, 94, -3], [57, 45, 13, 97, 2], [68, 49, 12, 93, -4], [78, 46, 11, 96, 3]]
+  )
+    .map(([x, t, w, b, a], i) => {
+      const c = x + w / 2;
+      const f1 = +(t + (b - t) * (0.26 + (i % 3) * 0.12)).toFixed(1);
+      const f2 = +(f1 + (b - t) * 0.32).toFixed(1);
+      return `<g transform="rotate(${a} ${c} ${t})"><path d="M${x + 1} ${t + 1.4}L${x + w + 1} ${t + 2.6}V${b + 1.4}H${x + 1}Z" fill="#a91d17" opacity=".35"/>
+        <path d="M${x} ${t}L${x + w} ${t + 1.2}V${b}Q${c} ${b + 1.6} ${x} ${b}Z" fill="url(#rib)"/>
+        <path d="M${x} ${f1}L${x + w} ${f1 - 2.4}V${f1 + 0.6}L${x} ${f1 + 3}Z" fill="#e4b452"/><path d="M${x} ${f2}L${x + w} ${f2 + 2.2}V${f2 + 4}L${x} ${f2 + 1.8}Z" fill="#fff4d2" opacity=".75"/></g>`;
+    })
+    .join('');
+  const radish = (x: number, y: number, a: number) =>
+    `<path d="M${x - 3.4} ${y}A3.4 3.4 0 0 1 ${x + 3.4} ${y}Z" transform="rotate(${a} ${x} ${y})" fill="#fdf2f2" stroke="#e0475a" stroke-width=".9" stroke-linejoin="round"/>`;
+  const greens = nine
+    ? ['M5 60Q4.4 72 9 84', 'M36 64Q46 60 56 57', 'M62 62Q66 76 69 90', 'M78 56Q74 68 71 80']
+        .map((d) => `<path d="${d}" stroke="#5aa335" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="${d}" stroke="#a5d672" stroke-width=".5" fill="none"/>`)
+        .join('')
+    : `${radish(15.4, 63, -20)}${radish(39.7, 66.4, 15)}${radish(44, 76.1, 160)}${radish(74.7, 66.4, -10)}${radish(24, 90, 30)}
+      <path d="M48.3 45Q48.8 70 49.6 95M57 60Q54.8 77 52.6 94" stroke="#4f9a2b" stroke-width="1" fill="none" stroke-linecap="round"/>`;
+  const [lx, ly, k] = nine ? [39.6, 20.6, 0.84] : [45, 23.5, 1];
+  const logo = `<g transform="translate(${lx} ${ly}) scale(${k})"><ellipse rx="13.6" ry="8.6" fill="#fff" stroke="#a5121d" stroke-width=".9"/>
+    ${T(0.4, -0.4, 8.4, '#b0101f', 'עמק', 13, { weight: 900 })}
+    <g clip-path="url(#ev)"><rect x="-5" y="1.4" width="10" height="10" fill="#3d8fd2"/><path d="M-5 6Q-1 3.6 5 5.4V11H-5Z" fill="#7bbd3e"/><path d="M-5 8.2Q0 6.6 5 8V11H-5Z" fill="#f2ad3f"/><path d="M-5 9.6Q0 8.6 5 9.6V11H-5Z" fill="#e9862c"/></g>
+    <circle cx="-.4" cy="6" r="4.4" fill="none" stroke="#fff" stroke-width=".6"/></g>`;
+  const banner = nine
+    ? `<rect x="14" y="33.4" width="56.3" height="9.5" fill="#fff"/>${T(20.4, 41.6, 9, R, '9%', 9, { weight: 900 })}${T(47.4, 41, 6.8, R, 'מופחתת שומן', 38, { weight: 800 })}`
+    : `<rect x="12.6" y="34.2" width="64.3" height="10.1" fill="#58a532"/><rect x="13.4" y="35" width="62.7" height="8.5" fill="none" stroke="#b9e09a" stroke-width=".5"/>
+      ${T(21.6, 42.8, 9.6, '#fff', '15%', 12.6, { weight: 900 })}${T(51.2, 42, 7.4, '#fff', 'מופחתת שומן', 41, { weight: 800 })}`;
+  const bottom = nine
+    ? `${redMark(24.6, 90.6, 5.6, 'sodium')}${redMark(41.3, 93.1, 5.8, 'sat')}
+      ${T(58, 92, 2.4, '#fff', 'פרוסות גבינה חצי קשה, 9% שומן', 23, { weight: 700 })}${T(58.9, 95, 2.3, '#fff', 'מקור לחלבון וסידן', 17, { weight: 700 })}
+      <rect x="53.4" y="96.6" width="13.6" height="3.8" fill="#fde03a"/>${T(60.2, 99.6, 3, '#c8102e', '400 גרם', 10, { weight: 900 })}
+      ${T(58.4, 104.4, 4.2, '#fff', 'תנובה', 11, { weight: 900 })}${tnuvaBall(66.4, 102.8, 1.7)}`
+    : `${redMark(18.3, 106.6, 9.6, 'sodium')}${redMark(39.6, 106.6, 9.6, 'sat')}
+      ${T(70.4, 97.6, 1.9, '#fff', 'התמונה להמחשה', 12, { weight: 600 })}
+      ${T(68.4, 100.6, 3.2, '#fff', 'פרוסות גבינה חצי קשה, 15% שומן', 32, { weight: 700 })}${T(71, 104, 3, '#fff', 'מקור לחלבון וסידן', 21, { weight: 700 })}
+      ${T(70.6, 109.4, 5.4, '#fff', '200 גרם', 17.6, { weight: 900 })}
+      ${T(68.6, 114.6, 5.4, '#fff', 'תנובה', 15, { weight: 900 })}${tnuvaBall(79.4, 112.6, 2.2)}
+      ${T(68.4, 118.2, 2, '#fff', 'לשימוש עד מוטבע בגב האריזה', 28, { weight: 600 })}`;
+  const film = `<defs><clipPath id="ev"><circle cx="-.4" cy="6" r="4.4"/></clipPath>${grad('rib', [[0, '#eec463'], [0.3, '#fbe6a8'], [0.62, '#fdf0c8'], [1, '#ebc061']])}</defs>
+    ${strips}${greens}${logo}${stamp(nine ? 15.8 : 20.4, 22.1, 11, 8)}${banner}${bottom}
+    <path d="M3 114.6V120.6H9Z" fill="#fff"/>`;
+  return cheeseTray({ film, filmFill: R });
+}
+
+// ---------------------------------------------------------------- pouch (grated cheese)
+
+/** Tnuva "השף הלבן" grated mozzarella 22%: black pouch with a crimped yellow top; Tnuva logo, "השף הלבן" box, red-ringed "אריזת חיסכון", grater with falling shreds and a heap, yellow "פתיתי מוצרלה", red saturated-fat label. */
+function tnuvaMozzarella() {
+  const Y = '#f2df45';
+  const bag = 'M12 16.6H116Q118.8 62 116.4 111.6Q116 117.8 110 118.4H18Q12 117.8 11.6 111.6Q9.2 62 12 16.6Z';
+  const holes: string[] = [];
+  for (let i = 0; i < 7; i++)
+    for (let j = -2; j <= 2; j++) {
+      const t = 4 + i * 2.9;
+      const x = (25.85 + t * 0.574 + j * 2.3 * 0.818).toFixed(2);
+      const y = (38.75 + t * 0.818 - j * 2.3 * 0.574).toFixed(2);
+      holes.push(`<ellipse cx="${x}" cy="${y}" rx="1" ry=".42" transform="rotate(-35 ${x} ${y})" fill="#4a4f55"/>`);
+    }
+  const shreds = [[43, 29, 2, 6], [48, 33, -2, 7], [52, 30, 3, 6], [47, 42, 3, 5], [54, 41, -2, 7], [58, 36, 3, 6]]
+    .map(([x, y, dx, dy]) => `<path d="M${x} ${y}q${dx} ${dy / 2} 0 ${dy}" stroke="#efe2b6" stroke-width="1.3" fill="none" stroke-linecap="round"/>`)
+    .join('');
+  // The heap: many short strands inside the mound (fixed pseudo-random, so the drawing never changes).
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const heap: string[] = [];
+  while (heap.length < 46) {
+    const x = 33 + rnd() * 39;
+    const y = 68 + rnd() * 26;
+    if (y < 94.6 - 28 * (1 - ((x - 52.3) / 21.3) ** 2) + 2.4 || y > 94) continue;
+    const dx = (rnd() - 0.5) * 12;
+    const dy = (rnd() - 0.5) * 5;
+    const k = heap.length % 3;
+    heap.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2).toFixed(1)} ${(dy - 1.6).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}" stroke="${['#fffaf0', '#e2d29e', '#f7ecc9'][k]}" stroke-width="${[1.1, 0.8, 1][k]}" fill="none" stroke-linecap="round"/>`);
+  }
+  const print = `<defs>${grad('gr', [[0, '#8e949a'], [0.5, '#e3e6e8'], [1, '#9ba1a6']])}</defs>
+    <path d="M8 8H120V35.4Q90 33 62 32.2Q36 31.4 8 29.8Z" fill="${Y}"/>
+    ${T(27.6, 26.4, 5, '#1d3f8f', 'תנובה', 12.6, { weight: 900 })}${tnuvaBall(36, 24.8, 1.9)}
+    <rect x="90" y="28" width="19" height="19" fill="#111"/><rect x="91.2" y="29.2" width="16.6" height="16.6" fill="none" stroke="#fff" stroke-width=".55"/>
+    ${T(98.6, 35.4, 5.4, '#fff', 'השף', 10, { weight: 500 })}${T(99.4, 43.4, 7, '#fff', 'הלבן', 14.6, { weight: 900 })}
+    <ellipse cx="74.7" cy="32" rx="13" ry="7.2" fill="#fde24f" stroke="#e2231a" stroke-width="1.3"/>
+    ${T(74.7, 31.4, 4.4, '#e2231a', 'אריזת', 11, { weight: 900 })}${T(74.7, 36.4, 4.4, '#e2231a', 'חיסכון', 13, { weight: 900 })}
+    <path d="M19.9 42.3L31.8 35.2L46.9 54.9L34.2 64.5Z" fill="url(#gr)" stroke="#6a7076" stroke-width=".6" stroke-linejoin="round"/>
+    ${holes.join('')}${shreds}
+    <path d="M31 94.6Q32.6 84 40 78Q46 66.4 54 66.6Q62 67 66.4 76Q72.4 84 73.6 94.6Q52 97.8 31 94.6Z" fill="#eadcae"/>
+    ${heap.join('')}
+    <path d="M28 97q2 -1.4 4 0M74 96.4q2 -1.2 3.6 .4M36 98.6q1.6 -1 3.2 .2" stroke="#efe2b6" stroke-width="1" fill="none" stroke-linecap="round"/>
+    ${T(85.4, 55.4, 8, '#f4d80c', 'פתיתי מוצרלה', 42.6, { weight: 800 })}
+    ${T(84.8, 61.2, 3.4, '#fff', 'גבינה מחלב בקר, מגורדת, 22% שומן', 43, { weight: 600 })}
+    <path d="${rbox(24.4, 84, 8, 11, 1)}" fill="#fff"/><path d="M24.4 87.4V85Q24.4 84 25.4 84H31.4Q32.4 84 32.4 85V87.4Z" fill="${Y}"/>
+    ${T(28.4, 86.6, 2.1, '#222', 'נמתחת', 6.6, { weight: 800 })}
+    <path d="M25.6 90.4q1.4 -1.2 2.8 0t2.8 0M25.6 92.8q1.4 -1.2 2.8 0t2.8 0" stroke="#666" stroke-width=".45" fill="none"/>
+    <path d="${rbox(17.4, 84, 6, 11, 1)}" fill="#fff"/><path d="M17.4 87.4V85Q17.4 84 18.4 84H22.4Q23.4 84 23.4 85V87.4Z" fill="${Y}"/>
+    ${T(65.4, 100.6, 2.2, '#fff', 'לשימוש עד מוטבע בגב האריזה', 30, { weight: 600 })}
+    ${T(65.4, 103.4, 1.8, '#cfcfcf', 'התאריך האחרון לשימוש מוטבע על הצד האחורי', 34, { weight: 500 })}
+    <circle cx="101" cy="82" r="3.4" fill="none" stroke="#fff" stroke-width=".5"/><path d="M98.8 81.4H103.2M99.2 83H102.8" stroke="#fff" stroke-width=".4" stroke-dasharray="1 .5"/>
+    ${redMark(99.4, 99.6, 8.6, 'sat')}`;
+  const crimps = Array.from({ length: 32 }, (_, i) => `M${(13.4 + i * 3.2).toFixed(1)} 10.6V16.4`).join('');
+  return `<defs>${shade('pk', 0.22, 0.3)}<clipPath id="pb"><path d="${bag}"/></clipPath></defs>
+  <path d="${bag}" fill="#1b1b1c"/>
+  <g clip-path="url(#pb)">${print}<path d="M20 22L44 100M84 20L104 76" stroke="#fff" stroke-width="5" opacity=".06" stroke-linecap="round"/></g>
+  <path d="${bag}" fill="url(#pk)"/>
+  <path d="${bag}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M11 9.6H117V17.4H11Z" fill="${Y}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${crimps}" stroke="#cdb935" stroke-width=".7"/>`;
+}
+
+// ---------------------------------------------------------------- low tubs seen from above (mozzarella)
+
+/** Piraeus mozzarella ball 22% (Tnuva): navy round tub; tile-patterned blue lid with white "פיראוס" + "כדור מוצרלה", caprese on a patterned plate, wood table, red saturated-fat label, green drained-weight strip. */
+function piraeusMozzarella() {
+  const [cx, cy, rx, ry, sk] = [64, 54, 57, 45, 5];
+  const sq = +(ry / rx).toFixed(4);
+  const tiles: string[] = [];
+  for (let i = -6; i <= 6; i++)
+    for (let j = -6; j <= 2; j++) {
+      const x = +(i * 8.4 + (j % 2 ? 4.2 : 0)).toFixed(1);
+      const y = +(j * 8.4).toFixed(1);
+      tiles.push(
+        (i + j) % 2
+          ? `<path d="M${x} ${+(y - 2.4).toFixed(1)}L${+(x + 0.8).toFixed(1)} ${+(y - 0.8).toFixed(1)}L${+(x + 2.4).toFixed(1)} ${y}L${+(x + 0.8).toFixed(1)} ${+(y + 0.8).toFixed(1)}L${x} ${+(y + 2.4).toFixed(1)}L${+(x - 0.8).toFixed(1)} ${+(y + 0.8).toFixed(1)}L${+(x - 2.4).toFixed(1)} ${y}L${+(x - 0.8).toFixed(1)} ${+(y - 0.8).toFixed(1)}Z" fill="#5d8fd6" opacity=".55"/>`
+          : `<circle cx="${x}" cy="${y}" r="2" fill="none" stroke="#5d8fd6" stroke-width=".55" opacity=".55"/>`,
+      );
+    }
+  const mozz = (x: number, y: number, r: number) =>
+    `<ellipse cx="${x}" cy="${y}" rx="${+(r * 0.8).toFixed(2)}" ry="${r}" fill="#fbfbf6" stroke="#dcd9cc" stroke-width=".5"/>`;
+  const tomato = (x: number, y: number, r: number) =>
+    `<ellipse cx="${x}" cy="${y}" rx="${+(r * 0.8).toFixed(2)}" ry="${r}" fill="#d83a25"/><ellipse cx="${x}" cy="${y}" rx="${+(r * 0.56).toFixed(2)}" ry="${+(r * 0.72).toFixed(2)}" fill="#ee6a4b"/><circle cx="${+(x - r * 0.2).toFixed(2)}" cy="${+(y - r * 0.2).toFixed(2)}" r="${+(r * 0.08).toFixed(2)}" fill="#f6d38a"/><circle cx="${+(x + r * 0.18).toFixed(2)}" cy="${+(y + r * 0.22).toFixed(2)}" r="${+(r * 0.08).toFixed(2)}" fill="#f6d38a"/>`;
+  const print = `<circle r="51" fill="#2a5fae"/>${tiles.join('')}
+    <path d="M-52 17Q0 12 52 15V52H-52Z" fill="#b87841"/><path d="M-52 24Q0 20 52 23M-52 31Q0 27 52 30M-52 38Q0 35 52 37M-52 45Q0 42 52 44" stroke="#9c6232" stroke-width=".6" fill="none" opacity=".8"/>
+    ${T(0.6, -29.2, 10.4, '#fff', 'פיראוס', 40, { weight: 900 })}
+    <path d="M-27 -25.6Q0 -23.4 28.6 -26.8" stroke="#fff" stroke-width=".8" fill="none"/>
+    ${T(3.4, -16.8, 7.8, '#fff', 'כדור מוצרלה', 43, { weight: 800 })}
+    ${T(3.4, -10.4, 4.2, '#fff', 'בסגנון איטלקי | 22% שומן', 42, { weight: 600 })}
+    ${stamp(-35.6, 0.8, 13, 9)}
+    <ellipse cx="4.4" cy="17.8" rx="41" ry="14.6" transform="rotate(-6 4.4 17.8)" fill="#fbfbfb" stroke="#2c5aa6" stroke-width=".6"/>
+    <ellipse cx="4.4" cy="17.8" rx="37.4" ry="12.4" transform="rotate(-6 4.4 17.8)" fill="none" stroke="#3d6bb8" stroke-width="1.6" stroke-dasharray=".8 1.6"/>
+    ${mozz(35, 1.6, 6)}${tomato(27.7, 3.1, 7.5)}${mozz(20.4, 6, 8.5)}${tomato(10.2, 8.2, 10.3)}${mozz(2.9, 10.4, 10)}${tomato(-10.2, 10.4, 11.4)}${mozz(-21.2, 18.4, 13.9)}
+    <path d="M-24 26Q-20 21 -14 24Q-16 30 -22 30Z" fill="#f2d36b" opacity=".55"/>
+    <path d="M-20.6 14.6Q-17.6 7.4 -10.6 8.6Q-12.4 15.6 -20.6 14.6Z" fill="#3f8f2a"/><path d="M-19.6 14L-11.8 9.2" stroke="#7cbf54" stroke-width=".4"/>
+    <path d="M28.6 1.4Q31 -4.6 37 -3.6Q35.6 2 28.6 1.4Z" fill="#3f8f2a"/>
+    ${redMark(27, 26.4, 10.5, 'sat')}
+    <path d="${rbox(-15, 40.4, 32.6, 3.8, 1.2)}" fill="#cfe9a6"/>${T(1.3, 43.3, 2.8, '#2d4a1e', 'משקל לאחר סינון 100 גרם', 29, { weight: 700 })}`;
+  const band = `M${cx - rx} ${cy}A${rx} ${ry} 0 0 0 ${cx + rx} ${cy}V${cy + sk}A${rx} ${ry} 0 0 1 ${cx - rx} ${cy + sk}Z`;
+  const wall = `M${cx - rx + 2} ${cy + sk}L${cx - 51} ${cy + 19}A51 ${(51 * sq).toFixed(2)} 0 0 0 ${cx + 51} ${cy + 19}L${cx + rx - 2} ${cy + sk}Z`;
+  return `<defs>${shade('psh', 0.16, 0.26)}<clipPath id="pw"><path d="${wall}"/></clipPath><clipPath id="pd"><circle r="50.4"/></clipPath></defs>
+  <path d="${wall}" fill="#21468e"/>
+  <g clip-path="url(#pw)">${T(64, 111.2, 5, '#fff', 'כדור מוצרלה', 26, { weight: 800 })}</g>
+  <path d="${wall}" fill="url(#psh)"/>
+  <path d="${wall}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${band}" fill="#1d4b9b" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#2456a8" stroke="${INK}" stroke-width="2.2"/>
+  <g transform="matrix(1 0 0 ${sq} ${cx} ${cy})"><g clip-path="url(#pd)">${print}</g><circle r="50.4" fill="none" stroke="#173f86" stroke-width="1.2"/><circle r="54" fill="none" stroke="#4a7cca" stroke-width=".8" opacity=".7"/></g>
+  <path d="M${cx - rx + 8} ${cy - 18} Q${cx - 30} ${cy - ry + 2} ${cx - 2} ${cy - ry + 1.6}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"/>`;
+}
+
+/** Gad baby mozzarella 18%: D-shaped white tub, navy lid; gold ring, "מחלבות גד" with the old cheesemaker, Italian flag, green "Baby Mozzarella" / "מוצרלה בייבי", "18% שומן". */
+function gadMozzarella() {
+  const [cx, cy, sq, sk] = [64, 57, 0.78, 5];
+  const D = 'M-57 -6A57 57 0 0 1 57 -6V34Q57 48 43 48H-43Q-57 48 -57 34Z';
+  const G = '#5ab946';
+  const print = `<defs>${grad('gp', [[0, '#5d6189'], [1, '#242b6e']], true)}</defs>
+    <path d="${D}" fill="#2f3790"/><path d="M-54 -6A54 54 0 0 1 54 -6V33Q54 45.4 41.6 45.4H-41.6Q-54 45.4 -54 33Z" fill="#242b6e"/>
+    <path d="M-51.5 -6A51.5 51.5 0 0 1 51.5 -6V31.5Q51.5 43 40 43H-40Q-51.5 43 -51.5 31.5Z" fill="none" stroke="#c39a5b" stroke-width="1.5"/>
+    ${T(-11.4, -38.6, 3.2, '#fff', 'מחלבות', 15, { weight: 600 })}
+    <path d="M-24 -33.6Q-18.4 -37.6 -12.6 -35.4Q-10 -33.6 -14.6 -30.8Q-9.6 -29.8 -11 -26.6Q-13.4 -23.6 -22.6 -24.8" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M2.6 -33.8Q-2.4 -37.4 -6.4 -33.4Q-8.4 -30.4 -5.8 -28.4Q-2.6 -26.2 1.4 -27.6M-1.4 -27.4Q-3.8 -23 -8 -20.6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-20.4 -21.2Q0 -24.6 21.6 -22.2" stroke="#fff" stroke-width=".6" fill="none"/>
+    <path d="M0 -8.6Q1.4 -24 12.6 -25.4Q23.8 -24 25 -8.6Z" fill="url(#gp)"/>
+    <path d="M9.8 -25.4L12.6 -20.6L15.4 -25.4Z" fill="#d9d8e4"/>
+    <ellipse cx="12.6" cy="-32" rx="4.4" ry="5.4" fill="#cfcad6"/>
+    <path d="M7.6 -35.4Q7.8 -41.6 13 -41.8Q18.2 -41.6 18.4 -36.2Q13.6 -37.6 7.6 -35.4Z" fill="#6c7094"/>
+    <path d="M7 -35.2Q12.4 -37.4 19 -35.8L18.8 -34.8Q12.6 -36.4 7.4 -34.4Z" fill="#4f5378"/>
+    <circle cx="11" cy="-33" r=".45" fill="#3b3d5c"/><circle cx="14.2" cy="-33" r=".45" fill="#3b3d5c"/>
+    <path d="M10.6 -30.6Q12.6 -31.6 14.6 -30.6" stroke="#9a97ad" stroke-width=".5" fill="none"/>
+    <path d="M10.4 -29.8Q12.6 -27.4 14.8 -29.8Z" fill="#fff" stroke="#6b6584" stroke-width=".3"/>
+    <path d="M23.6 -16.2L28.2 -28.6L32.6 -28.4L28 -16Z" fill="#3fa046"/><path d="M28 -16L32.6 -28.4L36.6 -28.2L32 -15.8Z" fill="#fff"/><path d="M32 -15.8L36.6 -28.2L40.2 -27.6L35.8 -15.4Z" fill="#e2373f"/>
+    ${T(31.2, -12.6, 2.6, '#fff', 'הסידרה האיטלקית', 17, { weight: 600 })}
+    <g font-style="italic">${T(0.6, -5.4, 6.4, '#7cc242', 'Baby Mozzarella', 46, { weight: 400, font: "Georgia, 'DejaVu Serif', 'Times New Roman', serif" })}</g>
+    ${T(13.6, 8.8, 14, G, 'מוצרלה', 32.4, { weight: 800 })}${T(17, 20.2, 14, G, 'בייבי', 25.6, { weight: 800 })}
+    ${T(-43.2, 4.6, 9.4, G, '18', 8.6, { weight: 800 })}${T(-37, 0.8, 4.2, G, '%', 3.4, { weight: 800 })}${T(-41.4, 10.4, 4.6, G, 'שומן', 10, { weight: 800 })}
+    <path d="M-29.6 -5V31" stroke="${G}" stroke-width=".8" stroke-dasharray=".1 1.6" stroke-linecap="round"/>
+    ${T(0.6, 26.2, 5, '#fff', 'כדורי גבינת מוצרלה', 52, { weight: 600 })}${T(1.6, 32.6, 5, '#fff', 'בסגנון איטלקי 18% שומן', 55, { weight: 600 })}`;
+  const wall = 'M8.6 84L13.4 112.4Q14.2 117.6 19.4 117.6H108.6Q113.8 117.6 114.6 112.4L119.4 84Z';
+  return `<defs>${grad('gw', [[0, '#d9dde3'], [0.25, '#ffffff'], [0.7, '#f6f7f9'], [1, '#cfd5dc']])}<clipPath id="gl"><path d="${D}"/></clipPath></defs>
+  <path d="${wall}" fill="url(#gw)"/>
+  <path d="M40 106H88M44 109.4H84M48 112.8H80" stroke="#7b8088" stroke-width=".8" stroke-dasharray="2.4 .9 1.2 .9" opacity=".7"/>
+  <path d="${wall}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${D}" transform="matrix(1 0 0 ${sq} ${cx} ${cy + sk})" fill="#262d7c" stroke="${INK}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+  <g transform="matrix(1 0 0 ${sq} ${cx} ${cy})"><g clip-path="url(#gl)">${print}</g><path d="${D}" fill="none" stroke="${INK}" stroke-width="2.2" vector-effect="non-scaling-stroke"/></g>
+  <path d="M14 46Q18 24 40 15" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".45"/>`;
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -559,6 +845,12 @@ const PICS: Record<string, () => string> = {
   'tnuva-milk-3': tnuvaMilk3,
   'tara-milk-3': taraMilk,
   'yotvata-milk-3': yotvataMilk,
+  'gilboa-yellow-5': gilboaYellow,
+  'emek-yellow-9': () => emekYellow('9'),
+  'emek-yellow-15': () => emekYellow('15'),
+  'tnuva-mozzarella-22': tnuvaMozzarella,
+  'piraeus-mozzarella-22': piraeusMozzarella,
+  'gad-mozzarella-18': gadMozzarella,
 };
 
 /** True when the product has its own drawing. */

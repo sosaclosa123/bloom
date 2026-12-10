@@ -17,6 +17,9 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   piraeus: { he: 'פיראוס', en: 'Piraeus' },
   danone: { he: 'דנונה', en: 'Danone' },
   yotvata: { he: 'יטבתה', en: 'Yotvata' },
+  gilboa: { he: 'גלבוע', en: 'Gilboa' },
+  emek: { he: 'עמק', en: 'Emek' },
+  gad: { he: 'גד', en: 'Gad' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -100,6 +103,41 @@ export const PRODUCTS: Product[] = [
     n: N(122, 18, 1.3, 1.3, 5, 3.25, 1600),
     ingHe: 'חלב כבשים (94.3%), מלח, חומר משמר (E-202)', ingEn: 'Sheep milk (94.3%), salt, preservative (E202, potassium sorbate)', adds: ['E202'], checked: '2026-12-10',
   },
+  // ---- yellow cheese (גבינה צהובה, sliced; Gilboa and Emek are Tnuva's)
+  {
+    id: 'gilboa-yellow-5', ing: 'yellow-cheese', brand: 'gilboa', he: 'גבינה צהובה 5% פרוסות', en: 'Sliced yellow cheese 5%', size: '200 g', code: '7290110324872',
+    n: N(177, 33, 0, 0, 5, 3.25, 491),
+    ingHe: 'חלב בקר, מלח, צבע מאכל (אנאטו), חומר משמר (E202)', ingEn: 'Cow milk, salt, food colouring (annatto), preservative (E202)', adds: ['E160b', 'E202'], checked: '2026-12-10',
+  },
+  {
+    id: 'emek-yellow-9', ing: 'yellow-cheese', brand: 'emek', he: 'גבינה צהובה 9% פרוסות', en: 'Sliced yellow cheese 9%', size: '400 g', code: '7290004137311',
+    // Small label photo: 201 kcal, 491 mg sodium, 30 g protein and the zeros read clearly;
+    // fat 9 and saturated 5.9 fit the pack's 9% and the kcal (30 x 4 + 9 x 9 = 201).
+    n: N(201, 30, 0, 0, 9, 5.9, 491),
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'emek-yellow-15', ing: 'yellow-cheese', brand: 'emek', he: 'גבינה צהובה 15% פרוסות', en: 'Sliced yellow cheese 15%', size: '200 g', code: '7290000052311',
+    n: N(255, 30, 0, 0, 15, 9.8, 499),
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  // ---- mozzarella
+  {
+    id: 'tnuva-mozzarella-22', ing: 'mozzarella', brand: 'tnuva', he: 'פתיתי מוצרלה 22%', en: 'Grated mozzarella 22%', size: '', code: '7290110324025',
+    // The 1.3 g sugars are the milk's own (printed note).
+    n: N(287, 21, 1.3, 1.3, 22, 14.3, 370),
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'piraeus-mozzarella-22', ing: 'mozzarella', brand: 'piraeus', he: 'כדור מוצרלה 22%', en: 'Mozzarella ball 22%', size: '100 g', code: '7290116936413',
+    n: N(282, 21, 0, 0, 22, 14.3, 200),
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'gad-mozzarella-18', ing: 'mozzarella', brand: 'gad', he: 'מוצרלה בייבי 18%', en: 'Baby mozzarella 18%', size: '', code: '7290006492432',
+    n: N(230, 17, 0, 0, 18, 12, 250),
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
 ];
 
 /** The product a recipe uses when you haven't picked one (the brand the MoH values came from, else the market leader). */
@@ -109,4 +147,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   feta: 'piraeus-feta-5',
   yogurt: 'tnuva-yogurt-3',
   milk: 'tnuva-milk-1',
+  'yellow-cheese': 'gilboa-yellow-5',
+  mozzarella: 'tnuva-mozzarella-22',
 };

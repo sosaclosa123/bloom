@@ -660,12 +660,22 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             gable or cap; Yotvata bottle). Plain milk = no red label
             (`factsFor` single; none of the packs has one). QA brands.cjs
             also opens milk + yogurt (overnight oats).
-            NEXT: yellow cheese (Gilboa 5% 7290110324872 = default, Emek 9%
-            7290004137311, Emek 15% 7290000052311), mozzarella (Tnuva flakes
-            7290110324025, Piraeus ball 7290116936413, Gad baby
-            7290006492432); photos are in scratchpad prod/det. Labneh,
-            butter, parmesan: only ONE pack each has a label photo on OFF
-            (others none) -> wait. Then 6b spreads/sauces (OFF search
+            Done (Dec 10, 2nd batch): yellow cheese Gilboa 5% (default;
+            annatto + E202 on its list), Emek 9% (small photo: kcal /
+            sodium / protein read, fat 9 + sat 5.9 fit the kcal), Emek 15%
+            (`cheeseTray` = film top + clear side with slices); mozzarella
+            Tnuva grated 22% (default; black pouch), Piraeus ball 22%, Gad
+            baby 18% (lid tubs seen from above: round / D shape). Israeli
+            red label drawn by `redMark` (sodium / sat fat), `stamp` =
+            kashrut stamp. Fairness: `healthierThan` counts additives only
+            when BOTH ingredient lists are known (an unknown list never
+            wins); `whyBetter(a, b, ing)` never gives plain dairy's lactose
+            (both <= 5.5 g sugars) as a sugar reason. `size` may be '' (no
+            photo shows it; the pill is hidden). QA brands.cjs also opens
+            mac & cheese (yellow cheese) + homemade pizza (mozzarella).
+            Sheet: `ONLY=gilboa,emek PHOTOS=... node qa/product-sheet.cjs`.
+            NEXT: labneh, butter, parmesan: only ONE pack each has a label
+            photo on OFF (others none) -> wait. Then 6b spreads/sauces (OFF search
             results for ~50 ingredients already in scratchpad prod/dl2;
             `python3 -I cands.py dl2 <keys>` lists them by popularity).
             Israeli shop / maker sites are blocked here (only OFF works).

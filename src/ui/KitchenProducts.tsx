@@ -90,7 +90,7 @@ function ProductLabel({ p, lib }: { p: Product; lib: Lib }) {
           </b>
           <span className="hl-label-sub">{t(p.perMl ? 'hlLblPer100ml' : 'hlLblPer100')}</span>
         </div>
-        <span className="hl-label-amt">{p.size}</span>
+        {p.size && <span className="hl-label-amt">{p.size}</span>}
       </div>
       <div className="hl-label-cal">
         <span>{t('hlLblCalories')}</span>
@@ -188,7 +188,7 @@ export function ProductWindow({ lib, recipe, ingId, onClose }: { lib: Lib; recip
           <ProductArt id={better.id} size={56} />
           <div className="pr-better-text">
             <b>{t('prHealthier', { x: name(better) })}</b>
-            <span className="small">{whyText(t, whyBetter(better, cur), locale)}</span>
+            <span className="small">{whyText(t, whyBetter(better, cur, base), locale)}</span>
           </div>
           <Button size="sm" variant="primary" onClick={() => use(better)}>
             {t('prUseIt')}
