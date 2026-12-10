@@ -1,0 +1,218 @@
+// Kitchen brand window (phase 6, owner approved demo B, Dec 2026): ⓘ next to
+// cottage cheese in the protein pancakes -> the product in the recipe, the
+// healthier brand with its reasons, all brands as tiles, the tapped brand's
+// label, "Use it" (saved per ingredient, changes the dish numbers), the
+// pack sticker + brand in the ingredient row, and the Recipes search
+// "Dishes | Products" switch. PC + phone, EN/HE, light/dark, medium/large.
+// Shots: qa/shots/br-*. Usage: qa/run.sh brands.cjs
+const { chromium } = require('playwright');
+const path = require('path');
+const { data: SAMPLE } = require('./sample-data.cjs');
+
+const SHOTS = path.join(__dirname, 'shots');
+
+const detect = (root) => {
+  const out = [];
+  const vw = innerWidth;
+  for (const top of document.querySelectorAll(root))
+    for (const el of top.querySelectorAll('*')) {
+      if (el instanceof SVGElement || el.closest('.sr-only')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const txt = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('').trim();
+      if (!txt) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const id = `${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className ?? '').split(' ')[0]} "${txt.slice(0, 30)}"`;
+      if (r.right > vw + 1 || r.left < -1) out.push('OFFSCREEN ' + id);
+      if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible' && !['auto', 'scroll'].includes(cs.overflowX)) out.push('ELLIPSIS ' + id);
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const acs = getComputedStyle(a);
+        if (['auto', 'scroll'].includes(acs.overflowY) || ['auto', 'scroll'].includes(acs.overflowX)) break;
+        if (acs.overflowX === 'visible' && acs.overflowY === 'visible') continue;
+        const ar = a.getBoundingClientRect();
+        if ((acs.overflowY !== 'visible' && (r.bottom > ar.bottom + 1.5 || r.top < ar.top - 1.5)) || (acs.overflowX !== 'visible' && (r.right > ar.right + 1.5 || r.left < ar.left - 1.5))) {
+          out.push('CUT ' + id);
+          break;
+        }
+      }
+    }
+  return [...new Set(out)];
+};
+
+const RUNS = [
+  ['pc', 'en', 'light', 'medium', 1280, 760],
+  ['pc', 'he', 'dark', 'large', 900, 650],
+  ['phone', 'en', 'light', 'medium', 412, 915],
+  ['phone', 'he', 'dark', 'large', 360, 740],
+  ['phone', 'he', 'light', 'large', 320, 640],
+];
+
+(async () => {
+  const b = await chromium.launch();
+  const problems = [];
+  for (const [dev, lang, theme, size, w, h] of RUNS) {
+    const phone = dev === 'phone';
+    const he = lang === 'he';
+    const tag = `${dev}-${lang}-${theme}-${size}-${w}`;
+    const bad = (m) => problems.push(`${tag}: ${m}`);
+    const ctx = await b.newContext(phone ? { viewport: { width: w, height: h }, isMobile: true, hasTouch: true } : { viewport: { width: w, height: h } });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(6000);
+    p.on('pageerror', (e) => bad(`page error ${e.message}`));
+    await p.goto('http://localhost:4173/' + (phone ? '?phone' : ''));
+    await p.evaluate(
+      ([d, lang, theme, size]) => {
+        d = JSON.parse(JSON.stringify(d));
+        d.health = [];
+        d.settings = { ...d.settings, language: lang, theme, fontSize: size, healthEnabled: true };
+        localStorage.clear();
+        localStorage.setItem('bloom-data-v1', JSON.stringify(d));
+        localStorage.setItem('bloom-tab', 'health');
+        localStorage.setItem('bloom-health-tab', 'kitchen');
+      },
+      [SAMPLE, lang, theme, size],
+    );
+    await p.reload();
+    await p.waitForSelector('.kt-meal', { timeout: 10000 });
+    let n = 0;
+    const shot = (name) => p.screenshot({ path: path.join(SHOTS, `br-${tag}-${String(++n).padStart(2, '0')}-${name}.png`) });
+    const kitchen = () => p.evaluate(() => JSON.parse(localStorage.getItem('bloom-data-v1')).health.find((x) => x.kind === 'kitchen' && !x.deletedAt) ?? {});
+    const saved = async (what, fn) => {
+      for (let i = 0; i < 20; i++) {
+        if (fn(await kitchen())) return true;
+        await p.waitForTimeout(100);
+      }
+      bad(`not saved: ${what} ${JSON.stringify(await kitchen()).slice(0, 300)}`);
+      return false;
+    };
+    const cut = async (name) => {
+      for (const x of await p.evaluate(detect, '.pr-win, .kt-view, .kt-win')) bad(`${name}: ${x}`);
+    };
+    const settle = () =>
+      p.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.target?.classList?.contains('modal') && a.effect.getTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
+    /** The window's footer buttons are on screen and on top. */
+    const reachable = async (name) => {
+      const res = await p.evaluate(() =>
+        [...document.querySelectorAll('.pr-win .modal-foot button, .pr-better .btn')].map((el) => {
+          el.scrollIntoView({ block: 'nearest' }); // the "Healthier" card may be scrolled away after tapping a tile
+          const r = el.getBoundingClientRect();
+          const inside = r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && r.width > 20;
+          if (!inside) return `${el.textContent} off screen ${Math.round(r.left)},${Math.round(r.top)}`;
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return hit && (el === hit || el.contains(hit) || hit.closest('.toasts')) ? '' : `${el.textContent} covered by ${hit?.className}`;
+        }),
+      );
+      for (const x of res.filter(Boolean)) bad(`${name}: button not reachable: ${x}`);
+    };
+    const cottageRow = p.locator('.kt-ing2 > li').nth(2);
+    const kcalNow = async () => +(await p.locator('.kt-view .kt-nut b').first().textContent()).replace(/[^\d]/g, '');
+
+    // ---- the recipe: cottage cheese shows its pack + brand
+    await p.locator('.kt-tools button').nth(0).click();
+    await p.locator('.kt-recipes input').fill(he ? 'פנקייק חלבון' : 'protein pancakes');
+    await p.locator('.kt-recipes .kt-found-row').first().click();
+    await p.waitForSelector('.kt-view .kt-ing2');
+    await settle();
+    if (!(await cottageRow.locator('.prod-art').count())) bad('cottage row has no pack sticker');
+    const brandTxt = (await cottageRow.locator('.kt-ing-brand').textContent().catch(() => '')).trim();
+    if (!(he ? /תנובה/ : /Tnuva/).test(brandTxt)) bad(`cottage row brand = "${brandTxt}"`);
+    const k5 = await kcalNow();
+
+    // ---- ⓘ = the brand window
+    await cottageRow.locator('.kt-ing-btn').nth(0).click();
+    await p.waitForSelector('.pr-win .pr-tile');
+    await settle();
+    await p.waitForTimeout(250);
+    await shot('window');
+    await cut('window');
+    await reachable('window');
+    const tiles = await p.locator('.pr-win .pr-tile').count();
+    if (tiles !== 5) bad(`cottage has ${tiles} brand tiles (want 5)`);
+    const curName = await p.locator('.pr-cur-text b').textContent();
+    if (!(he ? /קוטג׳ 5% תנובה/ : /Tnuva Cottage cheese 5%/).test(curName)) bad(`"In this recipe" = "${curName}"`);
+    const better = (await p.locator('.pr-better-text').textContent().catch(() => '')).trim();
+    if (!(he ? /בריא יותר: קוטג׳ 3% תנובה/ : /Healthier: Tnuva Cottage cheese 3%/).test(better)) bad(`healthier card = "${better}"`);
+    if (!(he ? /18 קלוריות פחות/ : /18 fewer kcal/).test(better)) bad(`healthier reason lacks the 18 kcal: "${better}"`);
+    if (!(he ? /שומן רווי \(1\.8 מול 3\.25/ : /saturated fat \(1\.8 g vs 3\.25 g\)/).test(better)) bad(`healthier reason lacks sat fat 1.8 vs 3.25: "${better}"`);
+    if ((await p.locator('.pr-badge.in').count()) !== 1 || (await p.locator('.pr-badge.better').count()) !== 1) bad('badges: want one "In recipe" + one "Healthier"');
+    // the label of the product in use: exact numbers as printed
+    const lbl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+    for (const want of ['95', '350', '3.25']) if (!lbl.includes(want)) bad(`label lacks ${want}: ${lbl.slice(0, 200)}`);
+    if (!(await p.locator('.pr-win .modal-foot .pr-inuse').count())) bad('footer should say "In use" for the product in use');
+
+    // ---- tap Tara: its label + "Use it"
+    await p.locator('.pr-win .pr-tile').nth(4).click();
+    const lblT = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+    if (!lblT.includes('380') || !(he ? /טרה/ : /Tara/).test(lblT)) bad(`Tara label wrong: ${lblT.slice(0, 200)}`);
+    const meal = (await p.locator('.pr-meal').textContent()).replace(/\s+/g, ' ');
+    if (!(he ? /מנה עם קוטג׳ 5% טרה/ : /Meal with Tara Cottage cheese 5%/).test(meal)) bad(`meal line = "${meal}"`);
+    await shot('tara');
+    await cut('tara');
+    await reachable('tara');
+    await p.locator('.pr-win .modal-foot .btn-primary').click();
+    await saved('brand = Tara', (k) => k.brand?.cottage === 'tara-cottage-5');
+    await p.waitForTimeout(200);
+    if (!(await p.locator('.pr-win .modal-foot .pr-inuse').count())) bad('after "Use it" the footer should say "In use"');
+    const cur2 = await p.locator('.pr-cur-text b').textContent();
+    if (!(he ? /טרה/ : /Tara/).test(cur2)) bad(`"In this recipe" after Use it = "${cur2}"`);
+    // healthier than Tara = Tnuva 3% (Nutri-Score B vs C), with the trade-offs said
+    const better2 = (await p.locator('.pr-better-text').textContent().catch(() => '')).trim();
+    if (!(he ? /קוטג׳ 3% תנובה/ : /Tnuva Cottage cheese 3%/).test(better2)) bad(`healthier than Tara = "${better2}"`);
+    await p.locator('.pr-better .btn').click();
+    await saved('brand = Tnuva 3%', (k) => k.brand?.cottage === 'tnuva-cottage-3');
+    await shot('used-3');
+
+    // ---- back in the recipe: name, brand and the dish numbers changed
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(250);
+    if (!(await p.locator('.kt-view').count())) bad('Escape closed the recipe window too');
+    const name3 = await cottageRow.locator('.kt-ing-name').textContent();
+    if (!/3%/.test(name3)) bad(`row name after Tnuva 3% = "${name3}"`);
+    const k3 = await kcalNow();
+    // 125 g in 2 meals: 18 kcal less per 100 g -> about 11 kcal less a meal
+    if (!(k5 - k3 >= 9 && k5 - k3 <= 13)) bad(`meal kcal ${k5} -> ${k3} (want about 11 less)`);
+    await shot('recipe-3');
+    await cut('recipe-3');
+
+    // ---- the default again = no pick saved
+    await cottageRow.locator('.kt-ing-btn').nth(0).click();
+    await p.waitForSelector('.pr-win .pr-tile');
+    await p.locator('.pr-win .pr-tile').nth(0).click();
+    await p.locator('.pr-win .modal-foot .btn-primary').click();
+    await saved('back to the default', (k) => !k.brand?.cottage);
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(250);
+
+    // ---- Recipes search: Dishes | Products
+    const search = p.locator('.kt-recipes .kt-search input');
+    await search.fill(he ? 'שטראוס' : 'strauss');
+    await p.waitForSelector('.kt-search-by');
+    const dishes = await p.locator('.kt-recipes .kt-found-row').count();
+    await p.locator('.kt-search-by [role=radio]').nth(1).click();
+    await p.waitForSelector('.kt-found-row');
+    const prods = await p.locator('.kt-recipes .kt-found-row').count();
+    if (!(prods > dishes && prods >= 2)) bad(`Products search "strauss": ${prods} dishes (dishes mode ${dishes})`);
+    const pill = (await p.locator('.kt-found-row .kt-why-pill').first().textContent()).trim();
+    if (!(he ? /עם: קוטג׳ 5% שטראוס/ : /Uses: Strauss Cottage cheese 5%/).test(pill)) bad(`Products reason = "${pill}"`);
+    await shot('products');
+    await cut('products');
+    await search.fill(he ? 'אין כזה מותג' : 'nosuchbrand');
+    const hint = await p.locator('.kt-search-by .muted').textContent().catch(() => '');
+    if (!(he ? /תנובה/ : /Tnuva/).test(hint)) bad(`no "brands so far" hint when nothing matches: "${hint}"`);
+    await ctx.close();
+  }
+  await b.close();
+  if (problems.length) {
+    console.log('brands: PROBLEMS\n' + problems.join('\n'));
+    process.exitCode = 1;
+  } else console.log('brands: all good (' + RUNS.length + ' runs)');
+})();

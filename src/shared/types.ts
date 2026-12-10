@@ -521,6 +521,8 @@ export interface HealthKitchen extends SyncMeta {
   cooked?: Record<string, string[]>;
   /** Recipes put on the shopping list from their window: recipe id -> day added (dropped after 14 days or once cooked / eaten). */
   shopFor?: Record<string, string>;
+  /** My brand per ingredient (ⓘ "Use it", owner Dec 2026): ingredient id -> product id (src/data/products.ts). Every dish uses it. */
+  brand?: Record<string, string>;
 }
 
 /** Your own Kitchen recipe (nutrition from its ingredients). */

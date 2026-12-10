@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import { BRANDS, DEFAULT_PRODUCT, PRODUCTS } from '../data/products';
+import { INGREDIENT } from '../data/ingredients';
+import { RECIPES } from '../data/recipes';
+import { addClass, healthierThan, listKnown, per100g, productFor, productsOf, whyBetter, withProducts, type Product } from './products';
+import { recipeNutrition } from './kitchen';
+import type { FoodsIL } from './food';
+import foods from '../data/foods-il.json';
+
+const db = foods as unknown as FoodsIL;
+const P = (id: string) => PRODUCTS.find((p) => p.id === id)!;
+
+/** EAN-13 / EAN-8 check digit. */
+function eanOK(code: string) {
+  if (!/^\d{8}$|^\d{13}$/.test(code)) return false;
+  const d = code.split('').map(Number);
+  const check = d.pop()!;
+  const sum = d.reverse().reduce((s, v, i) => s + v * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check;
+}
+
+describe('product data (labels read from the package photos)', () => {
+  it('every product is well-formed and points to a real ingredient and brand', () => {
+    const ids = new Set<string>();
+    for (const p of PRODUCTS) {
+      expect(ids.has(p.id), p.id).toBe(false);
+      ids.add(p.id);
+      expect(INGREDIENT.has(p.ing), `${p.id}: ingredient ${p.ing}`).toBe(true);
+      expect(BRANDS[p.brand], `${p.id}: brand ${p.brand}`).toBeTruthy();
+      expect(eanOK(p.code), `${p.id}: barcode ${p.code}`).toBe(true);
+      expect(p.checked, p.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(p.he.trim() && p.en.trim() && p.size.trim(), p.id).toBeTruthy();
+      // Ingredients: both languages or neither (no photo).
+      expect(!!p.ingHe.trim(), p.id).toBe(!!p.ingEn.trim());
+      for (const e of p.adds) expect(e, p.id).toMatch(/^E\d{3,4}[a-z]?$|^flavor$/);
+    }
+  });
+
+  it('label numbers add up (sugars <= carbs, saturated <= fat, calories match the macros)', () => {
+    for (const p of PRODUCTS) {
+      const n = p.n;
+      expect(n.sugars, p.id).toBeLessThanOrEqual(n.carbs + 0.05);
+      expect(n.satFat, p.id).toBeLessThanOrEqual(n.fat + 0.05);
+      for (const v of Object.values(n)) expect(v, p.id).toBeGreaterThanOrEqual(0);
+      // Atwater: 4 kcal/g protein and carbohydrate, 9 fat, 2 fiber (EU 1169/2011 Annex XIV).
+      const atwater = 4 * n.protein + 4 * n.carbs + 9 * n.fat + 2 * n.fiber;
+      expect(Math.abs(n.kcal - atwater), `${p.id}: ${n.kcal} kcal vs ${Math.round(atwater)}`).toBeLessThanOrEqual(Math.max(10, n.kcal * 0.1));
+    }
+  });
+
+  it('every ingredient with products has a default product of that ingredient', () => {
+    for (const ing of new Set(PRODUCTS.map((p) => p.ing))) {
+      const d = DEFAULT_PRODUCT[ing];
+      expect(d, ing).toBeTruthy();
+      expect(P(d).ing, ing).toBe(ing);
+    }
+    for (const [ing, id] of Object.entries(DEFAULT_PRODUCT)) expect(P(id)?.ing, ing).toBe(ing);
+  });
+
+  it('products keep the kosher type of their ingredient (dairy stays dairy, parve stays parve)', () => {
+    // Today every product is of the same kind as its ingredient; a parve
+    // ingredient must never get a product that is dairy by its name.
+    for (const p of PRODUCTS) {
+      const i = INGREDIENT.get(p.ing)!;
+      if (i.kosher === 'parve') expect(/חלב(?!ון)|חמאה|שמנת|גבינ/.test(p.ingHe), p.id).toBe(false);
+    }
+  });
+});
+
+describe('healthier brand', () => {
+  it('knows what an E-number is for', () => {
+    expect(addClass('E102')).toBe('color');
+    expect(addClass('E160a')).toBe('color');
+    expect(addClass('E202')).toBe('preservative');
+    expect(addClass('E250')).toBe('preservative');
+    expect(addClass('E955')).toBe('sweetener');
+    expect(addClass('E407')).toBe('other');
+    expect(addClass('flavor')).toBe('other');
+  });
+
+  it('cottage: Tnuva 3% is healthier than Tnuva 5% (fewer kcal, less saturated fat, same protein)', () => {
+    const cur = P('tnuva-cottage-5');
+    const list = productsOf(PRODUCTS, 'cottage');
+    const best = healthierThan(list, cur, INGREDIENT.get('cottage')!);
+    expect(best?.id).toBe('tnuva-cottage-3');
+    expect(whyBetter(best!, cur)).toEqual([
+      { k: 'kcal', n: 18 },
+      { k: 'sat', a: 1.8, b: 3.25 },
+      { k: 'sameProtein', a: 11 },
+    ]);
+  });
+
+  it('never claims "no additives" when a label photo of the ingredients is missing', () => {
+    expect(listKnown(P('tnuva-cottage-3'))).toBe(false);
+    const why = whyBetter(P('tnuva-cottage-3'), P('strauss-cottage-5'));
+    expect(why.some((w) => w.k === 'fewerAdds' || w.k === 'noColor' || w.k === 'noPres')).toBe(false);
+  });
+
+  it('never gives a number that one of the packs does not print as a reason', () => {
+    const old: Product = { ...P('tnuva-cottage-5'), notPrinted: ['satFat'] };
+    const why = whyBetter(P('tnuva-cottage-3'), old);
+    expect(why.some((w) => w.k === 'sat' || w.k === 'butSat')).toBe(false);
+    expect(why).toContainEqual({ k: 'kcal', n: 18 });
+  });
+
+  it('says the trade-off too (Tara: no stabilizers, but more salt than Strauss)', () => {
+    const why = whyBetter(P('tara-cottage-5'), P('strauss-cottage-5'));
+    expect(why).toContainEqual({ k: 'fewerAdds', a: 0, b: 3 });
+    expect(why).toContainEqual({ k: 'butSalt', a: 380, b: 320 });
+  });
+
+  it('nothing is "healthier" than the healthiest one', () => {
+    const best = P('tnuva-cottage-3');
+    expect(healthierThan(productsOf(PRODUCTS, 'cottage'), best, INGREDIENT.get('cottage')!)).toBeNull();
+  });
+});
+
+describe('product numbers in the dishes', () => {
+  it('per 100 ml labels become per 100 g', () => {
+    const p = { n: { kcal: 103, protein: 3.09, carbs: 5, sugars: 5, fat: 1, satFat: 0.6, sodium: 51.5, fiber: 0 }, perMl: 1.03 } as Pick<Product, 'n' | 'perMl'>;
+    expect(per100g(p).kcal).toBeCloseTo(100, 5);
+    expect(per100g(p).sodium).toBeCloseTo(50, 5);
+  });
+
+  it('the recipe uses your pick, else the default product, else the first one', () => {
+    expect(productFor(PRODUCTS, DEFAULT_PRODUCT, undefined, 'cottage')?.id).toBe('tnuva-cottage-5');
+    expect(productFor(PRODUCTS, DEFAULT_PRODUCT, { cottage: 'tara-cottage-5' }, 'cottage')?.id).toBe('tara-cottage-5');
+    expect(productFor(PRODUCTS, DEFAULT_PRODUCT, { cottage: 'gone-product' }, 'cottage')?.id).toBe('tnuva-cottage-5');
+    expect(productFor(PRODUCTS, DEFAULT_PRODUCT, undefined, 'onion')).toBeNull();
+  });
+
+  it('"Use it" changes the dish numbers by the product label and the amount', () => {
+    const r = RECIPES.find((x) => x.ing.some(([id]) => id === 'cottage'))!;
+    const g = r.ing.find(([id]) => id === 'cottage')![1];
+    const base = recipeNutrition(db, r, withProducts(INGREDIENT, PRODUCTS, DEFAULT_PRODUCT)).total;
+    const lighter = recipeNutrition(db, r, withProducts(INGREDIENT, PRODUCTS, DEFAULT_PRODUCT, { cottage: 'tnuva-cottage-3' })).total;
+    // 95 -> 77 kcal per 100 g: 18 kcal less per 100 g of cottage in the dish.
+    expect(Math.abs(base.kcal - lighter.kcal - (18 * g) / 100)).toBeLessThanOrEqual(1); // totals are rounded
+    // Ingredients without products keep the Ministry of Health numbers.
+    const plain = withProducts(INGREDIENT, PRODUCTS, DEFAULT_PRODUCT);
+    expect(plain.get('onion')).toBe(INGREDIENT.get('onion'));
+  });
+});

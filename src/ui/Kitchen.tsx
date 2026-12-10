@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { translate, type StringKey } from '../i18n/strings';
 import { markParts, searchWords, whyMatched, whyRank, type SearchField, type SearchWhy } from '../shared/recipeSearch';
+import { productFor, productName, productsOf } from '../shared/products';
 import { addDays, toISODate } from '../shared/dates';
 import type { Ingredient } from '../data/ingredients';
 import type { Recipe } from '../data/recipes';
@@ -609,7 +610,7 @@ function Marked({ text, words }: { text: string; words: string[] }) {
 }
 
 /** A search result: picture, name (matched words marked), time · kcal and why it showed up (owner, demo E). */
-function FoundRow({ r, kcal, why, words, onOpen }: { r: Recipe; kcal: number; why: SearchWhy; words: string[]; onOpen: () => void }) {
+function FoundRow({ r, kcal, why, words, uses, onOpen }: { r: Recipe; kcal: number; why: SearchWhy; words: string[]; uses?: boolean; onOpen: () => void }) {
   const { t, locale } = useBloom();
   const { rn } = useNames();
   const parts: ReactNode[] = [];
@@ -617,7 +618,7 @@ function FoundRow({ r, kcal, why, words, onOpen }: { r: Recipe; kcal: number; wh
   if (why.ing.length)
     parts.push(
       <span key="i">
-        {t('ktHas')}{' '}
+        {t(uses ? 'prUses' : 'ktHas')}{' '}
         {why.ing.map((x, i) => (
           <span key={x}>
             {i > 0 && ', '}
@@ -655,6 +656,8 @@ function RecipesWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: R
   const { all } = useHealth();
   const day = useDay();
   const [q, setQ] = useState('');
+  // Search by dish (default) or by product: "Products" = dishes that use a brand product (owner, demo E).
+  const [by, setBy] = useState<'dishes' | 'products'>('dishes');
   // "I'm craving…" / "My fridge" (moved here from the main page, owner demo F):
   // dishes for now, best first (healthier take on the craving; fewest missing).
   const [crave, setCrave] = useState<string | null>(null);
@@ -722,6 +725,25 @@ function RecipesWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: R
       }),
     );
   }, [recipes, lib, t, locale, iname]);
+  // Products mode: each branded ingredient of a dish is searched by its brands + product names
+  // (the one you use first), and the reason says "Uses: Tnuva Cottage cheese 5%".
+  const prodFields = useMemo(() => {
+    const he = locale.startsWith('he');
+    return new Map(
+      recipes.map((r): [string, SearchField[]] => [
+        r.id,
+        r.ing.flatMap(([id]) => {
+          const list = productsOf(lib.products, id);
+          const cur = productFor(lib.products, lib.defaults, lib.picks, id);
+          return [...list.filter((p) => p === cur), ...list.filter((p) => p !== cur)].map((p): SearchField => {
+            const b = lib.brands[p.brand];
+            return { kind: 'ing', text: `${b?.he ?? ''} ${b?.en ?? ''} ${p.he} ${p.en}`, label: productName(p, lib.brands, he) };
+          });
+        }),
+      ]),
+    );
+  }, [recipes, lib, locale]);
+  const byProducts = by === 'products' && words.length > 0;
   // "Cooked before": Cook mode finished or eaten from the Kitchen.
   const foods = healthOf(all, 'food');
   const cooked = useMemo(() => new Set(recipes.filter((r) => cookedDays(r.id, k.cooked?.[r.id], foods) > 0).map((r) => r.id)), [recipes, k.cooked, foods]);
@@ -729,7 +751,7 @@ function RecipesWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: R
   const whys = new Map<string, SearchWhy>();
   if (words.length)
     for (const r of recipes) {
-      const w = whyMatched(fields.get(r.id)!, words);
+      const w = whyMatched((byProducts ? prodFields : fields).get(r.id)!, words);
       if (w) whys.set(r.id, w);
     }
   const shown = recipes.filter((r) => (!mode || mode.has(r.id)) && tasteOK(r, taste) && (!words.length || whys.has(r.id)) && inCats(cats, r, lib, k.rated, cooked));
@@ -750,6 +772,22 @@ function RecipesWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: R
         <Icon name="search" size={15} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('ktSearchRecipes')} aria-label={t('ktSearchRecipes')} />
       </div>
+      {words.length > 0 && (
+        <div className="kt-search-by">
+          <Segmented
+            value={by}
+            onChange={setBy}
+            label={t('ktSearchRecipes')}
+            options={[
+              { value: 'dishes', label: t('prDishes') },
+              { value: 'products', label: t('prProducts') },
+            ]}
+          />
+          {byProducts && sorted.length === 0 && (
+            <span className="muted small">{t('prKnown', { x: [...new Set(lib.products.map((p) => lib.brands[p.brand]?.[locale.startsWith('he') ? 'he' : 'en']))].join(', ') })}</span>
+          )}
+        </div>
+      )}
       <p className="kt-links kt-modes">
         <button type="button" className={crave ? 'on' : ''} onClick={() => setPick('crave')}>
           {t('ktCravingLink')}
@@ -795,7 +833,7 @@ function RecipesWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: R
       {words.length ? (
         <div className="kt-found">
           {sorted.map((r) => (
-            <FoundRow key={r.id} r={r} kcal={nut.get(r.id)!.kcal} why={whys.get(r.id)!} words={words} onOpen={() => onOpen(r)} />
+            <FoundRow key={r.id} r={r} kcal={nut.get(r.id)!.kcal} why={whys.get(r.id)!} words={words} uses={byProducts} onOpen={() => onOpen(r)} />
           ))}
         </div>
       ) : (

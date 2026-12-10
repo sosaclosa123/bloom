@@ -56,6 +56,10 @@ export interface Product {
   ingEn: string;
   /** Additives in the ingredient list (E-numbers; "flavor" = flavourings). */
   adds: string[];
+  /** Values this pack's label does not print (older labels): shown as "—" on
+   *  the label; `n` then holds the Ministry of Health value of the same food,
+   *  used only for the healthier comparison. */
+  notPrinted?: (keyof LabelN)[];
   /** Fruit / vegetables / legumes % when the label says it (Nutri-Score). */
   fvl?: number;
   /** Date the numbers were checked against the package photo. */
@@ -77,6 +81,9 @@ export function addClass(e: string): AddClass {
 
 /** The six colours with the EU warning for children (Regulation (EC) 1333/2008, Annex V). */
 const SOUTHAMPTON = new Set(['E102', 'E104', 'E110', 'E122', 'E124', 'E129']);
+
+/** The ingredient list was on a photo (an empty list = unknown, so nothing is said about additives). */
+export const listKnown = (p: Pick<Product, 'ingHe'>) => p.ingHe.trim() !== '';
 
 /** Label numbers per 100 g. */
 export function per100g(p: Pick<Product, 'n' | 'perMl'>): LabelN {
@@ -134,31 +141,37 @@ export type Why =
   | { k: 'fewerAdds'; a: number; b: number }
   | { k: 'butSalt' | 'butSugar' | 'butSat' | 'butKcal'; a: number; b: number };
 
-const r1 = (v: number) => Math.round(v * 10) / 10;
+/** Label numbers stay as printed (3.25 g sat fat is not 3.3). */
+const r1 = (v: number) => Math.round(v * 100) / 100;
 
 /** The real differences between product `a` and `b` (per 100 g of each label), most important first. */
 export function whyBetter(a: Product, b: Product): Why[] {
   const x = per100g(a);
   const y = per100g(b);
   const more = (u: number, v: number, abs: number, rel: number) => u - v >= Math.max(abs, v * rel);
+  // A number one of the packs doesn't print is never given as a reason.
+  const shown = (k: keyof LabelN) => !a.notPrinted?.includes(k) && !b.notPrinted?.includes(k);
   const pros: Why[] = [];
   const cons: Why[] = [];
   if (more(y.kcal, x.kcal, 5, 0.05)) pros.push({ k: 'kcal', n: Math.round(y.kcal - x.kcal) });
-  if (y.satFat - x.satFat >= 0.5) pros.push({ k: 'sat', a: r1(x.satFat), b: r1(y.satFat) });
-  if (more(y.sodium, x.sodium, 20, 0.1)) pros.push({ k: 'salt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
-  if (y.sugars - x.sugars >= 1) pros.push({ k: 'sugar', a: r1(x.sugars), b: r1(y.sugars) });
-  const ax = addsOf(a);
-  const ay = addsOf(b);
-  if (ay.colors.length && !ax.colors.length) pros.push({ k: 'noColor' });
-  if (ay.sweeteners.length && !ax.sweeteners.length) pros.push({ k: 'noSweet' });
-  if (ay.preservatives.length && !ax.preservatives.length) pros.push({ k: 'noPres' });
-  if (b.adds.length - a.adds.length >= 2) pros.push({ k: 'fewerAdds', a: a.adds.length, b: b.adds.length });
-  if (x.fiber - y.fiber >= 1) pros.push({ k: 'fiber', a: r1(x.fiber), b: r1(y.fiber) });
+  if (shown('satFat') && y.satFat - x.satFat >= 0.5) pros.push({ k: 'sat', a: r1(x.satFat), b: r1(y.satFat) });
+  if (shown('sodium') && more(y.sodium, x.sodium, 20, 0.1)) pros.push({ k: 'salt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
+  if (shown('sugars') && y.sugars - x.sugars >= 1) pros.push({ k: 'sugar', a: r1(x.sugars), b: r1(y.sugars) });
+  // Additives only when both ingredient lists are known (no photo = no claim).
+  if (listKnown(a) && listKnown(b)) {
+    const ax = addsOf(a);
+    const ay = addsOf(b);
+    if (ay.colors.length && !ax.colors.length) pros.push({ k: 'noColor' });
+    if (ay.sweeteners.length && !ax.sweeteners.length) pros.push({ k: 'noSweet' });
+    if (ay.preservatives.length && !ax.preservatives.length) pros.push({ k: 'noPres' });
+    if (b.adds.length - a.adds.length >= 2) pros.push({ k: 'fewerAdds', a: a.adds.length, b: b.adds.length });
+  }
+  if (shown('fiber') && x.fiber - y.fiber >= 1) pros.push({ k: 'fiber', a: r1(x.fiber), b: r1(y.fiber) });
   if (x.protein - y.protein >= 1) pros.push({ k: 'protein', a: r1(x.protein), b: r1(y.protein) });
   else if (Math.abs(x.protein - y.protein) < 0.5 && x.protein >= 5) pros.push({ k: 'sameProtein', a: r1(x.protein) });
-  if (more(x.sodium, y.sodium, 20, 0.1)) cons.push({ k: 'butSalt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
-  if (x.sugars - y.sugars >= 1) cons.push({ k: 'butSugar', a: r1(x.sugars), b: r1(y.sugars) });
-  if (x.satFat - y.satFat >= 0.5) cons.push({ k: 'butSat', a: r1(x.satFat), b: r1(y.satFat) });
+  if (shown('sodium') && more(x.sodium, y.sodium, 20, 0.1)) cons.push({ k: 'butSalt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
+  if (shown('sugars') && x.sugars - y.sugars >= 1) cons.push({ k: 'butSugar', a: r1(x.sugars), b: r1(y.sugars) });
+  if (shown('satFat') && x.satFat - y.satFat >= 0.5) cons.push({ k: 'butSat', a: r1(x.satFat), b: r1(y.satFat) });
   if (more(x.kcal, y.kcal, 5, 0.05)) cons.push({ k: 'butKcal', a: Math.round(x.kcal), b: Math.round(y.kcal) });
   return [...pros.slice(0, 3), ...cons];
 }
@@ -177,6 +190,12 @@ export function healthierThan(list: Product[], cur: Product, i: Pick<Ingredient,
     }
   }
   return best;
+}
+
+/** Name with the brand: "Tnuva Cottage cheese 5%" / "קוטג׳ 5% תנובה". */
+export function productName(p: Pick<Product, 'he' | 'en' | 'brand'>, brands: Readonly<Record<string, { he: string; en: string }>>, he: boolean): string {
+  const b = brands[p.brand];
+  return he ? `${p.he} ${b?.he ?? ''}`.trim() : `${b?.en ?? ''} ${p.en}`.trim();
 }
 
 /** Products of one ingredient (in data order). */
@@ -211,7 +230,8 @@ export function withProducts(
     const p = productFor(all, defaults, picks, id);
     if (!i || !p) continue;
     const n = per100g(p);
-    out.set(id, { ...i, per100: { kcal: n.kcal, protein: n.protein, fat: n.fat, carbs: n.carbs, sugars: n.sugars, fiber: n.fiber, satFat: n.satFat, sodium: n.sodium } });
+    // The product's own name too ("Cottage cheese 3%" once you use the 3%), so lists and Shopping say what you buy.
+    out.set(id, { ...i, he: p.he, en: p.en, per100: { kcal: n.kcal, protein: n.protein, fat: n.fat, carbs: n.carbs, sugars: n.sugars, fiber: n.fiber, satFat: n.satFat, sodium: n.sodium } });
   }
   return out;
 }

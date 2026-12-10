@@ -32,7 +32,9 @@ import type { HealthFood, HealthMyRecipe } from '../shared/types';
 import { Button, Icon, IconButton, Modal, Segmented } from './common';
 import { NumBox, Pills, useHealth } from './healthUi';
 import { IngArt } from './ingArt';
-import { amountLabel, dayName, DishArt, FloatPanel, MarkDot, mealsText, NutGrid, Stepper, swapText, useKitchen, useNames, type Lib } from './kitchenCore';
+import { productFor } from '../shared/products';
+import { amountLabel, dayName, DishArt, FloatPanel, MarkDot, mealsText, NutGrid, ProductArt, Stepper, swapText, useKitchen, useNames, type Lib } from './kitchenCore';
+import { ProductWindow } from './KitchenProducts';
 import { StickerArt } from './Stickers';
 import { useBloom } from './store';
 
@@ -52,6 +54,8 @@ export function RecipeView({ lib, recipe: orig, onClose }: { lib: Lib; recipe: R
   const [neverAsk, setNeverAsk] = useState(false);
   const [portions, setPortions] = useState(1);
   const [editMine, setEditMine] = useState(false);
+  /** The brand window (ⓘ of an ingredient that has brand products). */
+  const [brandOf, setBrandOf] = useState<string | null>(null);
   const id = orig.id;
   const avoid = avoidOf(k);
   const meals = mealsOf(k, orig);
@@ -209,17 +213,30 @@ export function RecipeView({ lib, recipe: orig, onClose }: { lib: Lib; recipe: R
             {r.ing.map(([x, g]) => {
               const i = lib.ing.get(x);
               const got = has(x);
+              // Brand products: the pack's own sticker + the brand next to the amount.
+              const prod = productFor(lib.products, lib.defaults, lib.picks, x);
+              const brand = prod ? lib.brands[prod.brand]?.[locale.startsWith('he') ? 'he' : 'en'] : null;
               return (
                 <li key={x} className={got ? 'have' : ''}>
                   <label className="kt-ing-main">
                     <input type="checkbox" checked={got} onChange={() => toggleHave(x)} aria-label={t('ktHave', { x: ingName(x) })} />
-                    <IngArt id={x} group={i?.group} size={26} />
+                    {prod ? <ProductArt id={prod.id} size={28} /> : <IngArt id={x} group={i?.group} size={26} />}
                     <span className="kt-ing-text">
                       <span className="kt-ing-name">{ingName(x)}</span>
-                      <span className="kt-ing-amt">{amountLabel(t, i, g, locale)}</span>
+                      <span className="kt-ing-amt">
+                        {amountLabel(t, i, g, locale)}
+                        {brand && <span className="kt-ing-brand"> · {brand}</span>}
+                      </span>
                     </span>
                   </label>
-                  <button type="button" className="kt-ing-btn" aria-label={t('ktInfo', { x: ingName(x) })} title={t('ktInfo', { x: ingName(x) })} aria-expanded={pop?.kind === 'info' && pop.id === x} onClick={open('info', x)}>
+                  <button
+                    type="button"
+                    className="kt-ing-btn"
+                    aria-label={t('ktInfo', { x: ingName(x) })}
+                    title={t('ktInfo', { x: ingName(x) })}
+                    aria-expanded={prod ? brandOf === x : pop?.kind === 'info' && pop.id === x}
+                    onClick={prod ? () => (setPop(null), setBrandOf(x)) : open('info', x)}
+                  >
                     <Icon name="info" size={16} />
                   </button>
                   <button type="button" className="kt-ing-btn" aria-label={t('ktMoreFor', { x: ingName(x) })} title={t('ktMoreFor', { x: ingName(x) })} aria-expanded={pop?.kind === 'more' && pop.id === x} onClick={open('more', x)}>
@@ -250,6 +267,7 @@ export function RecipeView({ lib, recipe: orig, onClose }: { lib: Lib; recipe: R
         </ol>
       )}
 
+      {brandOf && <ProductWindow lib={lib} recipe={r} ingId={brandOf} onClose={() => setBrandOf(null)} />}
       {pop?.kind === 'info' && pop.id && (
         <FloatPanel anchor={pop.el} onClose={() => setPop(null)} className="kt-info" label={ingName(pop.id)}>
           <IngInfo lib={lib} recipe={r} id={pop.id} avoid={avoid} onSwap={(to) => swapTo(pop.id!, to)} />

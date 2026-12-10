@@ -148,7 +148,8 @@ const RUNS = [
     await footer('view');
     const rows = await p.locator('.kt-ing2 > li').count();
     if (rows !== 9) bad(`expected 9 ingredients, got ${rows}`);
-    if ((await p.locator('.kt-ing2 .kt-ing-art').count()) !== rows) bad('a sticker is missing next to an ingredient');
+    if ((await p.locator('.kt-ing2 .kt-ing-art, .kt-ing2 .prod-art').count()) !== rows) bad('a sticker is missing next to an ingredient');
+    if ((await p.locator('.kt-ing2 .prod-art').count()) !== 1) bad('cottage cheese should show its brand pack (phase 6)');
 
     // ---- tabs
     await p.locator('.kt-tabs [role=tab]').nth(1).click();
@@ -190,15 +191,15 @@ const RUNS = [
     if (!(await p.locator('.kt-on-list').count())) bad('"On your shopping list" line missing after adding');
     await shot('on-list');
 
-    // ---- ⓘ on cottage cheese: panel on screen, swap chip -> my swap
-    await row(2).locator('.kt-ing-btn').nth(0).click();
+    // ---- ⓘ on honey (no brands: the small panel; cottage's ⓘ = the brand window, qa/brands.cjs): swap chip -> my swap
+    await row(8).locator('.kt-ing-btn').nth(0).click();
     await panel('info', '.kt-float.kt-info');
     await shot('info');
     await p.locator('.kt-info .kt-chip').first().click();
-    await saved('swap cottage', (k) => !!k.swapIn?.[RID]?.cottage);
+    await saved('swap honey', (k) => !!k.swapIn?.[RID]?.honey);
     if (!(await p.locator('.kt-swaps').count())) bad('swap line missing after a swap');
-    // ⋯ -> "Back to cottage cheese"
-    await row(2).locator('.kt-ing-btn').nth(1).click();
+    // ⋯ -> "Back to honey"
+    await row(8).locator('.kt-ing-btn').nth(1).click();
     await panel('more', '.kt-float.kt-menu');
     await shot('more-back');
     await p.locator('.kt-float .kt-menu-item').first().click();

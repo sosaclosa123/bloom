@@ -625,17 +625,36 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         C column 2 = DETAILED drawing (3/4 view, lid top, real colours/text).
         Plan: 6a system + dairy, 6b spreads/sauces, 6c grains/bakery, 6d
         cans/frozen/sweets, 6e QA. Progress (Dec 10):
-        [~] 6a: `src/shared/products.ts` written (not wired yet): Product type
-            (label per 100 g/ml as printed, ingredients HE/EN, E-numbers,
-            checked date), healthPoints = Nutri-Score points + colours (+2
-            Southampton six / +1) + sweeteners +2 + preservatives +1 + other
-            +0.25; healthierThan (>= 1 point better), whyBetter (real label
-            differences + trade-offs), withProducts (product numbers replace
-            the MoH ones in every dish total; default product per ingredient).
-            NEXT: tests, data file src/data/products.ts, Kitchen record
-            `brand` (ingredient -> product, follows the account), ⓘ panel
-            (KitchenProducts.tsx), ProductArt (data-URL images like DishArt),
-            Products search switch, drawings.
+        [~] 6a (system DONE + 7 dairy products; more dairy NEXT):
+            `src/shared/products.ts` (tested): Product = label per 100 g/ml
+            AS PRINTED (3.25 stays 3.25 everywhere), ingredients HE/EN,
+            E-numbers, checked date; healthPoints = Nutri-Score points +
+            colours (+2 Southampton six / +1) + sweeteners +2 + preservatives
+            +1 + other +0.25; healthierThan (>= 1 point better), whyBetter
+            (real label differences + trade-offs), withProducts (product
+            numbers AND names replace the MoH ones in every dish total /
+            shopping / search), productName. Data `src/data/products.ts`
+            (BRANDS, PRODUCTS, DEFAULT_PRODUCT per ingredient). Kitchen
+            record `brand` (ingredient -> product id; default = key deleted;
+            follows the account). Drawings `src/data/productPics.ts` (3/4
+            view packs, each checked against the real photos; test
+            productPics.test.ts: every product has one + well-formed, text
+            uses textLength, Hebrew rtl) -> `ProductArt` (kitchenCore, data
+            URL + sticker edge). ⓘ on a branded ingredient = `ProductWindow`
+            (KitchenProducts.tsx, demo B): in this recipe + chips (Nutri-
+            Score, red labels, additives), ★ Healthier card + reason + Use
+            it, all brands tiles (meal kcal + diff), label of the tapped
+            brand, "Meal with X" footer + Use it / ✓ In use. Recipes search:
+            Dishes | Products switch while typing (Products = recipes using
+            that product, "Uses: …"). Modal fix (common.tsx): Escape closes
+            ONLY the top window (it closed 2 stacked windows). QA `qa/run.sh
+            brands.cjs` (PC + phone 320-1280, EN/HE, light/dark: numbers,
+            badges, Use it saved, Escape, search); drawings sheet `node
+            qa/product-sheet.cjs [h] [out]` (PHOTOS=dir, DARK=1, SMALL=1).
+            Done: cottage Tnuva 3/5/9, Strauss 5, Tara 5, Tnuva white 5,
+            Piraeus feta 5. NEXT: yogurt, milk (perMl), labneh, yellow
+            cheese, mozzarella, parmesan, butter, sour cream, ricotta...
+            (each: label photo numbers + drawing).
         Data tools (scratchpad prod/): OFF v2 search needs an account now, but
         `cgi/search.pl?...&json=1` works (search.mjs, 7 s apart, 503s happen);
         product API + images work (detail.mjs -> det/<code>/{p.json,front,nut,

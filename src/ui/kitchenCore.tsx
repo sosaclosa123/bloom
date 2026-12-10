@@ -12,6 +12,7 @@ import type { Cuisine, Recipe } from '../data/recipes';
 import type { FoodsIL } from '../shared/food';
 import { energyGoal, healthOf, latestWeight, macroGoals } from '../shared/health';
 import { kitchenAmount, type Suggestion, type Taste } from '../shared/kitchen';
+import { withProducts, type Product } from '../shared/products';
 import { markOf } from '../shared/nutrition';
 import type { HealthKitchen, HealthMyRecipe } from '../shared/types';
 import { Icon } from './common';
@@ -23,25 +24,49 @@ import { useBloom } from './store';
 
 export interface Lib {
   recipes: Recipe[];
+  /** Ingredients with the numbers every dish uses: the brand product's label where it has products (yours or the default), else MoH. */
   ing: Map<string, Ingredient>;
+  /** Ingredients with the plain MoH numbers. */
+  baseIng: Map<string, Ingredient>;
   list: Ingredient[];
   db: FoodsIL;
+  /** Brand products (src/data/products.ts) + the default one per ingredient. */
+  products: Product[];
+  defaults: Record<string, string>;
+  brands: Record<string, { he: string; en: string }>;
+  /** My brand per ingredient (the Kitchen record). */
+  picks: Record<string, string>;
 }
-let libP: Promise<Lib> | null = null;
-/** Draws a dish (set once the library is loaded; every recipe on screen comes from it). */
+type BaseLib = Omit<Lib, 'ing' | 'picks'>;
+let libP: Promise<BaseLib> | null = null;
+/** Draws a dish / a brand product (set once the library is loaded; every recipe on screen comes from it). */
 let picOf: ((r: Pick<Recipe, 'id' | 'art' | 'ing'>) => string) | null = null;
+let prodPicOf: ((id: string) => string) | null = null;
 const loadLib = () =>
-  (libP ??= Promise.all([import('../data/recipes'), import('../data/ingredients'), loadFoodsIL(), import('../data/dishPics')]).then(([r, i, db, p]) => {
-    picOf = (x) => p.dishPic(x, i.INGREDIENT);
-    return { recipes: r.RECIPES, ing: i.INGREDIENT, list: i.INGREDIENTS, db };
-  }));
-/** Recipes + ingredients + the MoH food list (loaded once, when first needed; `on` = false waits). */
+  (libP ??= Promise.all([import('../data/recipes'), import('../data/ingredients'), loadFoodsIL(), import('../data/dishPics'), import('../data/products'), import('../data/productPics')]).then(
+    ([r, i, db, p, pr, pp]) => {
+      picOf = (x) => p.dishPic(x, i.INGREDIENT);
+      prodPicOf = pp.productPic;
+      return { recipes: r.RECIPES, baseIng: i.INGREDIENT, list: i.INGREDIENTS, db, products: pr.PRODUCTS, defaults: pr.DEFAULT_PRODUCT, brands: pr.BRANDS };
+    },
+  ));
+/**
+ * Recipes + ingredients + the MoH food list (loaded once, when first needed;
+ * `on` = false waits). The ingredient numbers follow my brand picks, so every
+ * dish total, idea card, plan and logged meal uses the same product label.
+ */
 export function useLib(on = true) {
-  const [lib, setLib] = useState<Lib | null>(null);
+  const [base, setBase] = useState<BaseLib | null>(null);
+  const { k } = useKitchen();
   useEffect(() => {
-    if (on) void loadLib().then(setLib);
+    if (on) void loadLib().then(setBase);
   }, [on]);
-  return lib;
+  const picksKey = JSON.stringify(k.brand ?? {});
+  return useMemo((): Lib | null => {
+    if (!base) return null;
+    const picks = JSON.parse(picksKey) as Record<string, string>;
+    return { ...base, picks, ing: withProducts(base.baseIng, base.products, base.defaults, picks) };
+  }, [base, picksKey]);
 }
 
 export type KitchenState = Omit<HealthKitchen, keyof import('../shared/types').SyncMeta | 'kind'>;
@@ -237,6 +262,21 @@ export function DishArt({ recipe, size, lazy = false }: { recipe: Pick<Recipe, '
   return <img className="dish-art" src={url} width={w} height={size} alt="" aria-hidden="true" draggable={false} />;
 }
 
+const prodUrls = new Map<string, string>();
+function productUrl(id: string): string {
+  const hit = prodUrls.get(id);
+  if (hit) return hit;
+  const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 144 144"><defs>${STICKER_EDGE}</defs><g filter="url(#s)">${prodPicOf?.(id) ?? ''}</g></svg>`;
+  const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}`;
+  if (prodPicOf) prodUrls.set(id, url);
+  return url;
+}
+
+/** A brand product's drawing (src/data/productPics.ts, redrawn from the real pack), square, with the sticker edge. */
+export function ProductArt({ id, size }: { id: string; size: number }) {
+  const url = useMemo(() => productUrl(id), [id]);
+  return <img className="prod-art" src={url} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
+}
 
 export const CUISINES: Cuisine[] = ['israeli', 'middle-eastern', 'north-african', 'mediterranean', 'italian', 'asian', 'mexican', 'home'];
 

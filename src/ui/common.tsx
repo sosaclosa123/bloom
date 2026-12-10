@@ -436,12 +436,20 @@ export function Modal({
       openModals = openModals.filter((x) => x !== id.current);
     };
   }, []);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     // Escape closes only the top window (a window opened from another window).
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && openModals[openModals.length - 1] === id.current && onClose();
+    // The key is marked as used: the top window closes at once, so the one under
+    // it would otherwise be "on top" for the rest of the same key press and close too.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || openModals[openModals.length - 1] !== id.current) return;
+      e.preventDefault();
+      closeRef.current();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
   // Drawn at the app's root, so a window opened from a card / another window is never clipped by it.
   const host = typeof document !== 'undefined' ? document.querySelector('.app') ?? document.body : null;
   const ui = (
