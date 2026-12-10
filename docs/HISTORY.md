@@ -46,6 +46,19 @@ up to date when something important changes.
   Layout C: two columns scrolling separately. Numbers font: Outfit.
 - **Health** (heart tab, `Health*.tsx`, `shared/health.ts`): see CLAUDE.md.
   Always private; per-PC switches Health / IBD, default off.
+- **Kitchen** (Health sub-tab, `Kitchen.tsx`, `KitchenRecipe.tsx`,
+  `kitchenCore.tsx`, `shared/kitchen.ts`, data `src/data/recipes*.ts` +
+  `ingredients.ts`): 201 original kosher recipes, nutrition from the MoH
+  data, no AI. Main page = Breakfast / Lunch / Dinner chips -> one idea per
+  meal still ahead (‹ Back / Other ›, must be ready in time, meat/dairy
+  waits respected) + day total; tools Recipes / Plan / Shopping / Taste.
+  Recipes = tiles with a drawn picture per dish (`src/data/dishPics.ts` +
+  kit `dishKit.ts`), category chips (several at once), sort, search that
+  says why a dish matched, I'm craving / My fridge. Recipe window =
+  Ingredients | Steps, Meals −/+, "I have it" ticks -> "Add N to Shopping",
+  sticker + ⓘ + ⋯ (Swap for… / Never suggest) per ingredient, my note,
+  "Cooked N×", ♥ · Plan · I ate it · Cook it (Cook mode: big steps +
+  timers, logs to Food). Own recipes also show in Food > My meals.
 - **Reminders** (`electron/scheduler.ts`, `popup.tsx`, `AlertCards.tsx`):
   popup never takes focus + Windows toast. Game mode (`electron/gameMode.ts`):
   D3D full-screen/presentation, or a non-maximized window covering the
@@ -73,6 +86,10 @@ up to date when something important changes.
   rejected heavy gaps; chose thin darker lines (option A, shade of the day).
 - Wallet: removed accounts/budgets/transactions; layout C; cancel button
   "Cancel subscription" / "בטל מנוי" (non-subscription: "Stop payment").
+- Kitchen: NO AI, kosher only (never meat + dairy, no shellfish), no vegan
+  meat substitutes, products available in Israel. Keep it MINIMAL (the first
+  busy demo was rejected). Recipe window = demo 1; tiles 3 per row with a
+  real picture per dish (demo D "B"); whole-day page = demo F.
 - Android app: Android only, free APK (no Play Store). Built Nov 2026:
   phone layout "combo" calendar (owner picked from demos A/B/C: B by
   default, turning into A when a day is tapped; swipe down to close).
@@ -100,6 +117,15 @@ up to date when something important changes.
   cached `Intl.DateTimeFormat`, see calendarData.ts).
 - Monthly->yearly switch used to keep charging monthly until the first yearly
   date; now old part ends after today, yearly starts at next payment.
+- Kitchen: a class name used in two places (`.kt-meals` = the recipe
+  window's meals stepper) squeezed the phone idea cards off screen -> the
+  cards use `.kt-ideas`. A 12-hour hamin was suggested for lunch at 07:30 ->
+  a dish must be ready by the meal + 90 min (`READY_SLACK_MIN`).
+- 200 live SVG pictures (with the sticker filter) made the Recipes list
+  scroll at ~35 fps on a slowed phone -> each picture is an image (drawn
+  once), made lazily near the screen + the rest while idle.
+- QA scripts that click fixed sample dates (19 Nov 2026) must fix the date
+  (`p.clock.setFixedTime` keeps real timers; `clock.install` fakes them).
 
 ## QA tools (`qa/`)
 - `qa/run.sh <script…>`: builds, serves on :4173, runs browser scripts.
@@ -121,6 +147,13 @@ up to date when something important changes.
   Desktop: `backup-electron.cjs` (Save + weekly copy carry the document,
   Restore through the real Settings buttons with stubbed file dialogs).
 
+- Kitchen: `kitchen.cjs` (main page cards, Back/Other, chips, every tool
+  window, categories), `recipe-window.cjs` (every recipe-window part, saved
+  data, 320-1280 wide), `kt-nut-words.cjs` (nutrition boxes never split a
+  word); desktop `kitchen-electron.cjs` (cook + log, EN/HE).
+  `node qa/dish-sheet.cjs [from] [to] [height]` (PICK=…, DARK=1) = contact
+  sheet of the dish pictures for drawing new ones.
+
 ## Timeline (short)
 v0.1-0.2.x: core calendar, reminders + game mode, sync, auto-update, journal
 (later removed), wallet v1 -> Year view, Hebrew dates, new logo, text size,
@@ -136,4 +169,7 @@ Health + Wallet (phase 4: food pills Meal / Snack / Drink + healthy dot,
 drinks count as water, IBD food = same + next day, 7,000 steps, "Spent so
 far / Still to pay", past goal date, kosher waiting times, Quick = 25 min,
 restore brings back deleted items, every backup carries visit documents,
-dead code removed: quick add, 125 unused texts).
+dead code removed: quick add, 125 unused texts), Kitchen (phase 5: new
+recipe window, own recipes in My meals, recipe tiles + mixed filters + real
+Taste filters, search that says why, whole-day page with an idea per meal,
+a drawn picture for every dish).

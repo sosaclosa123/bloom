@@ -63,6 +63,9 @@ Auto-update: electron-updater from GitHub Releases.
   `phone-menus.cjs` (opens every menu/pop-up/window at 320/360/412 wide and
   fails if any part is off screen or covered), `phone-fps.cjs` (frame rate of
   the phone animations with the CPU slowed 4x).
+- Kitchen checks: `qa/run.sh kitchen.cjs recipe-window.cjs kt-nut-words.cjs`,
+  desktop `xvfb-run -a node qa/kitchen-electron.cjs`; dish pictures
+  contact sheet: `node qa/dish-sheet.cjs` (see docs/HISTORY.md).
 - Electron tests: Playwright `_electron`, `xvfb-run`, env `BLOOM_USER_DATA`
   for a temp data folder; `--hidden` = launched at login, `--glance` forces
   the startup window.
@@ -526,7 +529,7 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
         the phone's own backup writing (unit-tested with a fake file system;
         check on the real phone; a test APK build via workflow_dispatch
         before release). NEXT: phase 5 (Kitchen recipe window, demo 1).
-  - [ ] 5 Kitchen: recipe window (demo 1): Ingredients | Steps tabs, Meals
+  - [x] 5 Kitchen (DONE, Dec 10): recipe window (demo 1): Ingredients | Steps tabs, Meals
         −/+ replaces the global batch switch, tick "I have it" + "Add N to
         Shopping", sticker per ingredient, ⓘ per ingredient, ⋯ = Swap for… /
         Never suggest (was ✕), "Cooked N×" + chip, My note, buttons pinned at
@@ -603,7 +606,11 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             [from] [to] [height]` (PICK=1,2 / DARK=1) -> qa/shots. Phase 7's
             new recipes each need a picture (the test fails otherwise).
             Old 14 generic drawings (src/ui/dishArt.ts) removed.
-        NEXT: 5g QA + docs (docs/HISTORY.md), then phase 6.
+        [x] 5g QA + docs (Dec 10): phase4, phone, phone-fps (now fixes the
+            date: the sample days are Nov 2026), kitchen, recipe-window,
+            kt-nut-words, phone-menus, health-redesign, texts, desktop
+            kitchen-electron all pass; docs/HISTORY.md has the Kitchen.
+        NEXT: phase 6 (products + brands): start with a demo for the owner.
   - [ ] 6 Products: ⓘ = the product in the recipe + all main Israeli brands
         + Recipes search "Dishes | Products" switch (moved here from 5d)
         (~60 packaged ingredients x 3-5 brands), detailed sticker drawn from
@@ -830,7 +837,7 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
           `shoppingNeeds`. Types: `HealthKitchen` (one record: taste, rated,
           plan, have/out, batch), `HealthMyRecipe`, HealthFood.kosher.
           DONE 6b `src/ui/Kitchen.tsx` (Health sub-tab "Kitchen", after Food):
-          idea card (DishArt from `dishArt.ts`, Cook it / Other, ⓘ why,
+          idea card (DishArt: a picture per dish since 5f, Cook it / Other, ⓘ why,
           kosher wait pill, "I'm craving… · My fridge"), 4 tools: Recipes
           (search + filters + "My own recipe" editor with meat+dairy block),
           Plan (7 days, "Fill the week" = `planWeek`: dinner ~35% of the day,

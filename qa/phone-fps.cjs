@@ -8,6 +8,9 @@ const RATE = Number(process.env.CPU || 4);
   const b = await chromium.launch({ args: ['--enable-gpu-rasterization'] });
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.6, isMobile: true, hasTouch: true });
   const p = await ctx.newPage();
+  // The sample data's days are around Thu 19 Nov 2026 (only the date is fixed;
+  // timers and animation frames stay real so the frame times are true).
+  await p.clock.setFixedTime(new Date(2026, 10, 19, 11, 40));
   await p.goto('http://localhost:4173/?phone');
   await p.evaluate((d) => {
     localStorage.clear();
