@@ -181,6 +181,48 @@ describe('healthier brand', () => {
     expect(why).toContainEqual({ k: 'butSalt', a: 395, b: 219 });
   });
 
+  it('peanut butter: each label adds up by its own rule; peanuts-only jars carry no red label', () => {
+    const pb = INGREDIENT.get('peanut-butter')!;
+    const sk = P('skippy-pb');
+    const bd = P('bd-pb');
+    const tv = P('tavor-pb');
+    const sf = P('shufersal-pb');
+    const atwater = (p: Product, fiberKcal: number) => 4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat + fiberKcal * p.n.fiber;
+    expect(Math.abs(atwater(sk, 4) - sk.n.kcal)).toBeLessThanOrEqual(2); // US style: fiber counted as carbs
+    expect(Math.abs(atwater(bd, 2) - bd.n.kcal)).toBeLessThanOrEqual(2);
+    expect(Math.abs(atwater(tv, 0) - tv.n.kcal)).toBeLessThanOrEqual(2);
+    expect(Math.abs(atwater(sf, 2) - sf.n.kcal)).toBeLessThanOrEqual(2);
+    expect(DEFAULT_PRODUCT['peanut-butter']).toBe('skippy-pb');
+    // Skippy by the rules: saturated fat 9.4 > 4; sodium 400 is not above 400.
+    expect(redOf(sk, pb)).toEqual(['satFat']);
+    expect(redOf(sf, pb)).toEqual(['satFat']);
+    for (const p of [bd, tv]) expect(redOf(p, pb), p.id).toEqual([]);
+    expect(listKnown(sf)).toBe(false); // no photo of its ingredient list
+    const list = productsOf(PRODUCTS, 'peanut-butter');
+    for (const p of [sk, bd, sf]) expect(healthierThan(list, p, pb)?.id, p.id).toBe('tavor-pb');
+    expect(healthierThan(list, tv, pb)).toBeNull();
+    expect(whyBetter(tv, sk, pb)).toEqual([
+      { k: 'sat', a: 5.3, b: 9.4 },
+      { k: 'salt', a: 32, b: 400 },
+      { k: 'sugar', a: 6.4, b: 9.4 },
+    ]);
+    // 32 vs 6 mg sodium: both "very low salt", not a reason either way.
+    expect(whyBetter(tv, bd, pb)).toEqual([
+      { k: 'sat', a: 5.3, b: 7.1 },
+      { k: 'butSugar', a: 6.4, b: 5.1 },
+    ]);
+  });
+
+  it('differences inside the "low salt" / "low sugar" range are no reason (EU claims rules)', () => {
+    const base = P('tnuva-cottage-5');
+    const mk = (id: string, sodium: number, sugars: number): Product => ({ ...base, id, n: { ...base.n, sodium, sugars, carbs: Math.max(base.n.carbs, sugars) } });
+    const why = (a: Product, b: Product) => whyBetter(a, b).map((w) => w.k);
+    expect(why(mk('a', 40, 1), mk('b', 110, 4.8))).not.toContain('salt'); // both <= 120 mg, both <= 5 g
+    expect(why(mk('a', 40, 1), mk('b', 110, 4.8))).not.toContain('sugar');
+    expect(why(mk('a', 40, 1), mk('b', 140, 6.2))).toEqual(expect.arrayContaining(['salt', 'sugar']));
+    expect(why(mk('a', 140, 6.2), mk('b', 40, 1))).toEqual(expect.arrayContaining(['butSalt', 'butSugar']));
+  });
+
   it('a label without a fiber line gets no fiber points and no fiber reason (Har Bracha)', () => {
     const tahini = INGREDIENT.get('tahini')!;
     const hb = P('harbracha-tahini');

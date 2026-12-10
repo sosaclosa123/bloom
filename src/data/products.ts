@@ -29,6 +29,9 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   kaliatgat: { he: 'קליית גת', en: 'Kaliat Gat' },
   tzabar: { he: 'צבר', en: 'Tzabar' },
   shamir: { he: 'שמיר', en: 'Shamir' },
+  skippy: { he: 'סקיפי', en: 'Skippy' },
+  bd: { he: 'B&D', en: 'B&D' },
+  shkedeitavor: { he: 'שקד תבור', en: 'Shkedei Tavor' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -208,6 +211,36 @@ export const PRODUCTS: Product[] = [
     ingEn: 'Cooked chickpeas 55% (water, chickpeas, acidity regulator (E500)), water, vegetable oil (soy), tahini 15% (contains sesame), olive oil, corn starch, table salt, acidity regulator (citric acid), garlic, preservative (potassium sorbate), dried parsley',
     adds: ['E500', 'E330', 'E202'], checked: '2026-12-10',
   },
+  // ---- peanut butter. Each label adds up by its own rule: Skippy counts fiber
+  // as carbs (4 kcal, US style), B&D and Shufersal 2 kcal, Shkedei Tavor 0.
+  // B&D and Shkedei Tavor are peanuts only (no red label, both fronts carry
+  // the green mark); Shufersal's one red label shows at the jar's edge.
+  {
+    id: 'skippy-pb', ing: 'peanut-butter', brand: 'skippy', he: 'חמאת בוטנים קלאסית', en: 'Classic peanut butter', size: '454 g', code: '0037600309417',
+    // Red label by the rules (saturated fat 9.4 > 4; sodium 400 is not above
+    // 400): the only front photo (an older "new size" jar) shows none.
+    n: N(593, 23, 15, 9.4, 46, 9.4, 400, 6.9),
+    ingHe: 'בוטנים קלויים 91%, סוכר, שמן צמחי מוקשה (שמן כותנה, שמן לפתית), מלח',
+    ingEn: 'Roasted peanuts 91%, sugar, hydrogenated vegetable oil (cottonseed oil, rapeseed oil), salt',
+    adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'bd-pb', ing: 'peanut-butter', brand: 'bd', he: 'חמאת בוטנים טבעית', en: 'Natural peanut butter', size: '350 g', code: '7290000446547',
+    n: N(617, 28, 12.4, 5.1, 49, 7.1, 6, 7), red: [],
+    ingHe: 'בוטנים (100%)', ingEn: 'Peanuts (100%)', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'tavor-pb', ing: 'peanut-butter', brand: 'shkedeitavor', he: 'חמאת בוטנים', en: 'Peanut butter', size: '1 kg', code: '7290018857885',
+    n: N(598, 28.7, 12.4, 6.4, 48.1, 5.3, 32, 7.5), red: [],
+    ingHe: 'בוטנים קלויים', ingEn: 'Roasted peanuts', adds: [], checked: '2026-12-10',
+  },
+  {
+    id: 'shufersal-pb', ing: 'peanut-butter', brand: 'shufersal', he: 'חמאת בוטנים Let’s Go Nuts', en: 'Let’s Go Nuts peanut butter', size: '510 g', code: '7296073362739',
+    // No photo of the ingredient list (salt and sugar are clearly added:
+    // sodium 301 mg, sugars 9.5 g), so no claims about additives.
+    n: N(642, 24.6, 26.3, 9.5, 46.2, 8.7, 301, 11.3), red: ['satFat'],
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -221,4 +254,5 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   tahini: 'alarz-tahini',
   silan: 'yadmordechai-silan',
   hummus: 'tzabar-hummus',
+  'peanut-butter': 'skippy-pb',
 };

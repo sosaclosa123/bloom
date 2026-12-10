@@ -385,6 +385,41 @@ const RUNS = [
       await cut('hummus-shamir');
       await p.keyboard.press('Escape');
     }
+    // ---- peanut butter (Skippy = default: red sat-fat label by the rules; Shkedei Tavor = healthier;
+    //      Shufersal: no photo of its ingredient list; B&D: peanuts only, no red label)
+    await openRecipe(he ? 'תפוח עם חמאת בוטנים' : 'Apple with peanut butter');
+    const pbRow = p.locator('.kt-ing2 > li', { hasText: he ? 'חמאת בוטנים' : 'Peanut butter' });
+    if ((await pbRow.count()) !== 1) bad(`apple: ${await pbRow.count()} "peanut butter" rows (want 1)`);
+    else {
+      await pbRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 4) bad(`peanut butter has ${n} brand tiles (want 4)`);
+      if ((await p.locator('.pr-cur .hl-red').count()) !== 1) bad('Skippy: want 1 red label (saturated fat)');
+      const better = p.locator('.pr-better');
+      if (!(await better.count()) || !(await better.textContent()).includes(he ? 'שקד תבור' : 'Shkedei Tavor')) bad('Skippy: the healthier pick should be Shkedei Tavor');
+      const sk = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sk.includes('593') || !sk.includes('400') || !sk.includes('23') || !(he ? /מוקשה/ : /hydrogenated/).test(sk)) bad(`Skippy label: ${sk.slice(0, 260)}`);
+      await shot('pb');
+      await cut('pb');
+      await reachable('pb');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'שופרסל' : 'Shufersal' }).click();
+      await settle();
+      const sf = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sf.includes('642') || !sf.includes('301') || !sf.includes('11.3')) bad(`Shufersal peanut butter label: ${sf.slice(0, 260)}`);
+      if (!(await p.locator('.pr-label .pr-ing .muted').count())) bad('Shufersal peanut butter: its ingredient list is unknown, want the "not known" note');
+      if ((await p.locator('.pr-label .hl-red').count()) !== 1) bad('Shufersal peanut butter: want 1 red label (saturated fat)');
+      await shot('pb-shufersal');
+      await cut('pb-shufersal');
+      await p.locator('.pr-win .pr-tile', { hasText: 'B&D' }).click();
+      await settle();
+      const bdl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!bdl.includes('617') || !bdl.includes('7.1') || !(he ? /בוטנים \(100%\)/ : /Peanuts \(100%\)/).test(bdl)) bad(`B&D label: ${bdl.slice(0, 260)}`);
+      if (await p.locator('.pr-label .hl-red').count()) bad('B&D: peanuts only, its front has no red label');
+      await cut('pb-bd');
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

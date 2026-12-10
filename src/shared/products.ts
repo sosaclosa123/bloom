@@ -177,12 +177,18 @@ export function whyBetter(a: Product, b: Product, i?: Pick<Ingredient, 'group'>)
   const more = (u: number, v: number, abs: number, rel: number) => u - v >= Math.max(abs, v * rel);
   // A number one of the packs doesn't print is never given as a reason.
   const shown = (k: keyof LabelN) => !a.notPrinted?.includes(k) && !b.notPrinted?.includes(k);
+  // A difference inside the "low" range of the EU claims rules (Reg.
+  // 1924/2006, annex, per 100 g / 100 ml as printed: low sodium <= 120 mg, low
+  // sugar <= 5 g, 2.5 g for drinks) is too small to matter: two peanut-only
+  // butters with 6 and 32 mg sodium are both "very low salt".
+  const saltMatters = Math.max(a.n.sodium, b.n.sodium) > 120;
+  const sugarMatters = Math.max(a.n.sugars, b.n.sugars) > (a.perMl || b.perMl ? 2.5 : 5);
   const pros: Why[] = [];
   const cons: Why[] = [];
   if (more(y.kcal, x.kcal, 5, 0.05)) pros.push({ k: 'kcal', n: Math.round(y.kcal - x.kcal) });
   if (shown('satFat') && y.satFat - x.satFat >= 0.5) pros.push({ k: 'sat', a: r1(x.satFat), b: r1(y.satFat) });
-  if (shown('sodium') && more(y.sodium, x.sodium, 20, 0.1)) pros.push({ k: 'salt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
-  if (shown('sugars') && !lactose && y.sugars - x.sugars >= 1) pros.push({ k: 'sugar', a: r1(x.sugars), b: r1(y.sugars) });
+  if (shown('sodium') && saltMatters && more(y.sodium, x.sodium, 20, 0.1)) pros.push({ k: 'salt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
+  if (shown('sugars') && !lactose && sugarMatters && y.sugars - x.sugars >= 1) pros.push({ k: 'sugar', a: r1(x.sugars), b: r1(y.sugars) });
   // Additives only when both ingredient lists are known (no photo = no claim).
   if (listKnown(a) && listKnown(b)) {
     const ax = addsOf(a);
@@ -195,8 +201,8 @@ export function whyBetter(a: Product, b: Product, i?: Pick<Ingredient, 'group'>)
   if (shown('fiber') && x.fiber - y.fiber >= 1) pros.push({ k: 'fiber', a: r1(x.fiber), b: r1(y.fiber) });
   if (x.protein - y.protein >= 1) pros.push({ k: 'protein', a: r1(x.protein), b: r1(y.protein) });
   else if (Math.abs(x.protein - y.protein) < 0.5 && x.protein >= 5) pros.push({ k: 'sameProtein', a: r1(x.protein) });
-  if (shown('sodium') && more(x.sodium, y.sodium, 20, 0.1)) cons.push({ k: 'butSalt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
-  if (shown('sugars') && !lactose && x.sugars - y.sugars >= 1) cons.push({ k: 'butSugar', a: r1(x.sugars), b: r1(y.sugars) });
+  if (shown('sodium') && saltMatters && more(x.sodium, y.sodium, 20, 0.1)) cons.push({ k: 'butSalt', a: Math.round(x.sodium), b: Math.round(y.sodium) });
+  if (shown('sugars') && !lactose && sugarMatters && x.sugars - y.sugars >= 1) cons.push({ k: 'butSugar', a: r1(x.sugars), b: r1(y.sugars) });
   if (shown('satFat') && x.satFat - y.satFat >= 0.5) cons.push({ k: 'butSat', a: r1(x.satFat), b: r1(y.satFat) });
   if (more(x.kcal, y.kcal, 5, 0.05)) cons.push({ k: 'butKcal', a: Math.round(x.kcal), b: Math.round(y.kcal) });
   return [...pros.slice(0, 3), ...cons];

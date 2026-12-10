@@ -695,12 +695,35 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             brands.cjs opens "Chicken thighs with silan" too.
             Skipped (no label photo on OFF): honey, mustard, soy sauce,
             mayo-light; amba / halva / broth not checked yet.
-            NEXT: hummus (Shamir Abu Gosh + Shufersal Asli labels readable;
-            Tzabar / Achla: check their raw photos) and peanut butter (B&D,
-            Shkedei Tavor, Shufersal labels; Skippy raws). Photos are in
-            scratchpad prod/det/<code>; `node sheet.cjs $PWD/det $PWD/out.png
-            codes...` (FULL paths) = label sheet; OFF search results in
-            prod/dl2 (`python3 -I cands.py dl2 <keys>`).
+            Hummus DONE (Dec 10): Tzabar restaurant 700 g (default; no fiber
+            line -> `notPrinted`; OFF's 7.9 g fiber is not on the pack) and
+            Shamir Abu Gosh 200 g. Fairness rule: `healthierThan` drops fiber
+            from BOTH sides when either label leaves it out (like additives
+            only when both lists are known) -> Tzabar beats Shamir (less kcal
+            / sat fat, more protein; but more salt). Shufersal Asli (blurry
+            label) and Achla (front only) skipped.
+            Peanut butter DONE (Dec 10): Skippy classic 454 g (default, closest
+            to the old MoH numbers; red sat-fat label by the rules: 9.4 > 4,
+            sodium 400 is not ABOVE 400; its only front photo is an older jar
+            without one), B&D natural 350 g and Shkedei Tavor 1 kg (peanuts
+            only: `red: []`, both fronts carry the green mark), Shufersal
+            "Let's Go Nuts" 510 g (no photo of its ingredient list -> ingHe ''
+            = no additive claims; one red label at the jar's edge = sat fat).
+            Each label adds up by its own rule (Skippy counts fiber as 4 kcal,
+            B&D / Shufersal 2, Tavor 0; tests check each). Tavor is the
+            healthier pick for all three. `whyBetter`: no salt / sugar reason
+            when both are inside the EU "low" range (Reg. 1924/2006: sodium
+            <= 120 mg, sugars <= 5 g, 2.5 g for drinks): B&D 6 vs Tavor 32 mg
+            sodium is no reason. Drawings: `podShape` / `peanutPod`, `kernel`;
+            Tavor's pile = one pod in <defs> reused with <use href> (a
+            drawing must stay under 40 KB, test). QA brands.cjs opens "Apple
+            with peanut butter" (4 tiles, Skippy red label, Tavor pick,
+            Shufersal "not known" list, B&D no red label).
+            NEXT: amba / halva / broth (check OFF label photos), then 6c
+            grains / bakery. Photos are in scratchpad prod/det/<code>; `node
+            sheet.cjs $PWD/det $PWD/out.png codes...` (FULL paths) = label
+            sheet; `node raws.mjs det <code> full` = every raw photo; OFF
+            search results in prod/dl2 (`python3 -I cands.py dl2 <keys>`).
             Israeli shop / maker sites are blocked here (only OFF works).
         Data tools (scratchpad prod/): OFF v2 search needs an account now, but
         `cgi/search.pl?...&json=1` works (search.mjs, 7 s apart, 503s happen);

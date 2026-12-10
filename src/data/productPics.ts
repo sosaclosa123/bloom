@@ -1186,6 +1186,176 @@ function shamirHummus() {
   return roundTub({ body, lid: hummusTop('#efdfa6', '#dcc683'), geo: { lidY: 42, rx: 56, ry: 16, band: 5, botY: 96, brx: 50, bry: 12 } });
 }
 
+// ---------------------------------------------------------------- peanut butter (jars and a tub)
+
+/** A peanut in its shell around 0,0 along the x axis: two lobes and a waist, the net of ridges on the shell, a shine (no `fill` = taken from a <use>). */
+function podShape(len: number, wid: number, line: string, fill?: string) {
+  const f = (v: number) => +v.toFixed(2);
+  const L = len / 2;
+  const W = wid / 2;
+  const d = `M${f(-L)} 0C${f(-L)} ${f(-W * 1.1)} ${f(-L * 0.16)} ${f(-W * 1.2)} 0 ${f(-W * 0.72)}C${f(L * 0.16)} ${f(-W * 1.16)} ${f(L)} ${f(-W)} ${f(L)} 0C${f(L)} ${f(W)} ${f(L * 0.16)} ${f(W * 1.16)} 0 ${f(W * 0.72)}C${f(-L * 0.16)} ${f(W * 1.2)} ${f(-L)} ${f(W * 1.1)} ${f(-L)} 0Z`;
+  const net = `M${f(-L * 0.86)} ${f(-W * 0.3)}Q${f(-L * 0.5)} ${f(-W * 0.62)} ${f(-L * 0.14)} ${f(-W * 0.36)}M${f(-L * 0.9)} ${f(W * 0.24)}Q${f(-L * 0.5)} ${f(W * 0.5)} ${f(-L * 0.1)} ${f(W * 0.3)}M${f(L * 0.12)} ${f(-W * 0.3)}Q${f(L * 0.5)} ${f(-W * 0.6)} ${f(L * 0.88)} ${f(-W * 0.26)}M${f(L * 0.1)} ${f(W * 0.3)}Q${f(L * 0.5)} ${f(W * 0.55)} ${f(L * 0.9)} ${f(W * 0.22)}`;
+  return `<path d="${d}"${fill ? ` fill="${fill}"` : ''} stroke="${line}" stroke-width="${f(wid * 0.06)}"/><path d="${net}" stroke="${line}" stroke-width="${f(wid * 0.05)}" fill="none" opacity=".7" stroke-dasharray="${f(wid * 0.12)} ${f(wid * 0.08)}"/><ellipse cx="${f(-L * 0.45)}" cy="${f(-W * 0.4)}" rx="${f(L * 0.22)}" ry="${f(W * 0.22)}" fill="#fff" opacity=".28"/>`;
+}
+
+/** A peanut in its shell at x,y lying along `a` degrees. */
+const peanutPod = (x: number, y: number, len: number, wid: number, a: number, fill = '#d9a868', line = '#a8743d') =>
+  `<g transform="translate(${x} ${y}) rotate(${a})">${podShape(len, wid, line, fill)}</g>`;
+
+/** A shelled peanut (`split` = one half, its pale flat inside up). */
+function kernel(x: number, y: number, rx: number, ry: number, a: number, split = false) {
+  const f = (v: number) => +v.toFixed(2);
+  const mark = split
+    ? `<path d="M${f(rx * 0.6)} ${f(-ry * 0.3)}Q${f(rx * 0.86)} 0 ${f(rx * 0.6)} ${f(ry * 0.3)}" stroke="#d8ab6c" stroke-width="${f(ry * 0.14)}" fill="none"/>`
+    : `<path d="M${f(-rx * 0.6)} ${f(-ry * 0.2)}Q0 ${f(-ry * 0.56)} ${f(rx * 0.6)} ${f(-ry * 0.2)}" stroke="#f6d6a2" stroke-width="${f(ry * 0.2)}" fill="none" opacity=".75" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="${rx}" ry="${ry}" fill="${split ? '#f5e3bf' : '#e3ad6c'}" stroke="${split ? '#cf9e5c' : '#a4672f'}" stroke-width="${f(ry * 0.12)}"/>${mark}</g>`;
+}
+
+/** Skippy classic 454 g: tall clear jar of peanut butter, ridged sky-blue cap; blue label with soft rays, red "חמאת בוטנים" edged in yellow, the white panel with a yellow edge and the big red SKIPPY, blue "קלאסית" ribbon, "מקור לחלבון" peanut badge, peanuts and a swirl of peanut butter. */
+function skippyPb() {
+  const jar = 'M38.6 26Q36.2 28 36.2 33Q36.2 37.6 37.4 39.6V103.6Q36.2 105.6 36.2 110V117Q36.2 122.6 42 123.2Q64 124.8 86 123.2Q91.8 122.6 91.8 117V110Q91.8 105.6 90.6 103.6V39.6Q91.8 37.6 91.8 33Q91.8 28 89.4 26Z';
+  const rays = Array.from({ length: 12 }, (_, k) => {
+    const p = (a: number) => `${(62 + Math.cos(a) * 90).toFixed(1)} ${(72 + Math.sin(a) * 90).toFixed(1)}`;
+    return `M62 72L${p((k * Math.PI) / 6)}L${p((k * Math.PI) / 6 + Math.PI / 12)}Z`;
+  }).join('');
+  const edged = (x: number, y: number, size: number, txt: string, w: number, fill: string, edge: string, sw: number) =>
+    `<g stroke="${edge}" stroke-width="${sw}" stroke-linejoin="round">${T(x, y, size, edge, txt, w, { weight: 900 })}</g>${T(x, y, size, fill, txt, w, { weight: 900 })}`;
+  const print = `<defs>${grad('skp', [[0, '#b5773b'], [0.3, '#d8a466'], [0.62, '#cf9252'], [1, '#a5662e']])}<clipPath id="skl"><path d="M36 39.6H92V103.6H36Z"/></clipPath></defs>
+  <rect x="30" y="20" width="68" height="110" fill="url(#skp)"/>
+  <path d="M41.4 31Q46 28.4 55 28.6M78 29Q84.6 29.4 87.4 32.4M41 112Q45 109.2 52.6 109" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".75"/>
+  <path d="M36 39.6H92V103.6H36Z" fill="#4aaee2"/><g clip-path="url(#skl)"><path d="${rays}" fill="#2f8fd2" opacity=".42"/></g>
+  <path d="M36 39.6H92M36 103.6H92" stroke="#2a7fbf" stroke-width=".8"/>
+  ${T(82.2, 47.2, 1.9, '#163a73', '*גודל חדש! 454 גרם', 14, { weight: 700 })}${T(83, 49.8, 1.9, '#163a73', 'במקום 462 גרם', 11.4, { weight: 700 })}
+  <g transform="rotate(-18 56 50)">${edged(56, 53, 8.4, 'חמאת בוטנים', 36, '#e2252b', '#ffd61f', 2.2)}</g>
+  <path d="M35 61.6L84.4 52.6Q86.6 52.2 86.8 54.6L87.2 75.4L35 95Z" fill="#fffdf4" stroke="#f6cd1c" stroke-width="1.5" stroke-linejoin="round"/>
+  <g transform="rotate(-10 61 72)">${edged(61, 79, 19, 'SKIPPY', 46, '#e3262b', '#8f1016', 2.4)}</g>
+  ${T(86.6, 63, 3, '#e3262b', '®', 2.6)}
+  <path d="M35 94Q44 88.6 54 91.4Q63 94 64.6 100.4Q65.4 103.6 60 103.6H35Z" fill="#c4863f"/>
+  <path d="M35 98.6Q41 93.4 50 94.6Q57.4 95.8 59.6 100" stroke="#e2b277" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M44 99.4Q49.6 97.6 53.6 99.6Q55.6 101.6 52.4 102.6" stroke="#8f5426" stroke-width="1" fill="none" stroke-linecap="round"/>
+  <g transform="rotate(-15 60 86)"><path d="M41.4 82.4H47V89.6H41.4L43.4 86Z" fill="#165a9e"/><path d="${rbox(44, 81.6, 32, 8.8, 1)}" fill="#1f74c4" stroke="#fff" stroke-width=".8"/>${T(60, 88.6, 7, '#fff', 'קלאסית', 20, { weight: 800 })}</g>
+  ${peanutPod(83.4, 97.6, 16, 6.8, 24)}${peanutPod(70.4, 100.8, 14, 6.2, -6)}${kernel(79.4, 102, 4.4, 2.8, 16, true)}${kernel(88.8, 89.4, 3.6, 2.4, -50)}${kernel(64.6, 96.4, 3.4, 2.2, 30)}
+  <circle cx="78.6" cy="81.8" r="7.6" fill="#fff" stroke="#1f74c4" stroke-width="1.2"/><circle cx="78.6" cy="81.8" r="5" fill="#eaf5fc"/>
+  ${T(78.6, 77.4, 1.9, '#1f74c4', 'מקור', 5, { weight: 800 })}${T(78.6, 87.6, 1.9, '#1f74c4', 'לחלבון', 6.4, { weight: 800 })}
+  ${peanutPod(78.6, 82, 7.4, 3.4, -18)}`;
+  return `${packBody('skj', jar, '#c98f55', print, 0.16, 0.26)}${screwCap(64, 6, 26.4, 20.4, { side: '#1b98d6', top: '#53bdec', ridge: '#0a6aa6' }, 3.4)}`;
+}
+
+/** B&D natural peanut butter 350 g: squat tub with a deep green lid; green top band "חמאת בוטנים טבעית / Natural Peanut Butter", golden print with peanuts, the green-and-gold B&D oval, green mark, kashrut stamp. */
+function bdPb() {
+  const body = 'M23 32L29.5 114.4A34.5 7 0 0 0 98.5 114.4L105 32Z';
+  const print = `<defs>${grad('bdg', [[0, '#d38a2c'], [0.35, '#efbd66'], [0.65, '#eab35a'], [1, '#c97f26']])}</defs>
+  <rect x="18" y="26" width="92" height="98" fill="url(#bdg)"/>
+  <ellipse cx="66" cy="102" rx="30" ry="14" fill="#c27a2c" opacity=".35"/>
+  <path d="M10 20H118V58H104A40 8.2 0 0 1 24 58H10Z" fill="#1e9150"/>
+  <path d="M24 58.3A40 8.2 0 0 0 104 58.3" stroke="#fff" stroke-width="1.1" fill="none"/>
+  ${T(64, 54, 8, '#fff', 'חמאת בוטנים טבעית', 70, { weight: 900 })}
+  <g font-style="italic">${T(64, 62.6, 4.2, '#fff', 'Natural Peanut Butter', 42, { weight: 800 })}</g>
+  ${peanutPod(51.4, 95, 15, 7.4, -34, '#d7a45e', '#9b6630')}${peanutPod(91, 96, 13, 6.4, 64, '#d7a45e', '#9b6630')}
+  ${kernel(56, 103.4, 7, 5.8, 10)}${kernel(79.6, 99.8, 6.6, 5.6, -20)}${kernel(70.6, 113.2, 11, 4.4, -12, true)}${kernel(66.4, 106, 3.6, 3, 40)}
+  ${greenMark(39.6, 94, 8.2)}
+  <ellipse cx="62.9" cy="78.6" rx="19.6" ry="8.8" fill="#1d8a4a" stroke="#e3b448" stroke-width="1.3"/><ellipse cx="62.9" cy="78.6" rx="17.6" ry="7.2" fill="none" stroke="#fff" stroke-width=".4" opacity=".7"/>
+  ${T(62.9, 82.2, 10.6, '#fff', 'B&amp;D', 24, { weight: 700, font: "Georgia, 'Times New Roman', 'Liberation Serif', serif" })}
+  ${T(62.9, 85.6, 1.7, '#f3d27a', 'סמל של איכות', 10, { weight: 700 })}
+  ${stamp(90, 80.6, 7, 5, '#3a2a1a')}
+  <path d="M86.2 86.4H95.2M86.8 88.6H94.8M87.8 90.8H95" stroke="#c8202a" stroke-width=".8" stroke-dasharray="2 .6" opacity=".85"/>
+  <path d="M48 116.4H82M52 118.8H78" stroke="#5a3a1a" stroke-width=".7" stroke-dasharray="2.4 .8" opacity=".55"/>`;
+  const lid = `<defs>${grad('bdl', [[0, '#106533'], [0.3, '#2aa660'], [0.7, '#1f914f'], [1, '#0d5a2c']])}</defs>
+  <path d="M10.4 17A53.6 9.2 0 0 0 117.6 17V33A53.6 9.2 0 0 1 10.4 33Z" fill="url(#bdl)" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M11 21.6A53 9.2 0 0 0 117 21.6" stroke="#0e5a2c" stroke-width="1" fill="none" opacity=".8"/>
+  <path d="M11.4 23A52.6 9.2 0 0 0 116.6 23" stroke="#6fd09a" stroke-width=".9" fill="none" opacity=".6"/>
+  <path d="M16 31.6Q20 36 30 38.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".35"/>
+  <ellipse cx="64" cy="17" rx="53.6" ry="9.2" fill="#22995a" stroke="${INK}" stroke-width="2.2"/>
+  <ellipse cx="64" cy="17.6" rx="45" ry="6.6" fill="#17773f"/><ellipse cx="64" cy="18.2" rx="40" ry="5.2" fill="#1c8648"/>
+  <path d="M22 13.6Q40 8.6 64 8.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".55"/>`;
+  return `${packBody('bdt', body, '#ecb45e', print, 0.16, 0.24)}${lid}`;
+}
+
+/** Shkedei Tavor peanut butter 1 kg: wide clear jar, peanut butter showing at the shoulders, light brown cap; a label of peanuts in their shells, the maroon panel (white winged logo "שקד תבור", "חמאת בוטנים / Peanut butter / אגוזי אדמה"), dark banner "סדרת רכיב אחד בלבד!", pink flowers, green mark, lime "סדרת מהדרין" disc, kashrut stamp, vegan heart, "1 ק״ג". */
+function tavorPb() {
+  const jar = 'M30.4 21.4Q24.4 23.6 23.2 29.6Q22.6 33 22.8 37V114Q22.8 121.8 30 122.6Q64 125 98 122.6Q105.2 121.8 105.2 114V37Q105.4 33 104.8 29.6Q103.6 23.6 97.6 21.4Z';
+  const r = rng(11);
+  const pods: string[] = [];
+  // A pile of peanuts in their shells: a jittered grid, none fully under the panel.
+  for (let row = 0; row < 13; row++) {
+    for (let col = 0; col < 11; col++) {
+      const x = 20 + col * 8.6 + (row % 2) * 4.3 + (r() - 0.5) * 3;
+      const y = 39 + row * 5.8 + (r() - 0.5) * 2.4;
+      const a = Math.round(r() * 180);
+      const big = r();
+      if (x > 42.4 && x < 85.6 && y > 52 && y < 94) continue;
+      // One pod drawn once (#stpd), placed many times: keeps the picture small.
+      pods.push(`<use href="#stpd" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a}) scale(${(0.89 + big * 0.22).toFixed(2)})" fill="${big < 0.5 ? '#e2b985' : '#d6a86c'}"/>`);
+    }
+  }
+  const flower = (x: number, y: number) =>
+    `<path d="M${x - 3.6} ${y + 1.2}Q${x} ${y + 3} ${x + 3.6} ${y + 1.2}" stroke="#5a2a1a" stroke-width=".7" fill="none"/>${[0, 72, 144, 216, 288]
+      .map((a) => `<ellipse cx="${x}" cy="${y - 1.5}" rx=".95" ry="1.5" transform="rotate(${a} ${x} ${y})" fill="#f3a3bd"/>`)
+      .join('')}<circle cx="${x}" cy="${y}" r=".7" fill="#e7c35a"/><ellipse cx="${x + 2.2}" cy="${y + 2.4}" rx="1.3" ry=".6" transform="rotate(30 ${x + 2.2} ${y + 2.4})" fill="#6aa84f"/>`;
+  const W = '#f4efe6';
+  const emblem = `<g transform="translate(65.3 55.9)"><ellipse rx="1.5" ry="4" transform="rotate(-36)" fill="${W}"/><ellipse rx="1.5" ry="4" transform="rotate(36)" fill="${W}"/>
+  <path d="M-2.2 -2.4L1.6 2.6M2.2 -2.4L-1.6 2.6" stroke="#8b2a24" stroke-width=".35"/>
+  <circle cx="-3" cy="-3.6" r=".9" fill="${W}"/><circle cx="-3.9" cy="-2.8" r=".7" fill="${W}"/><circle cx="3" cy="-3.6" r=".9" fill="${W}"/><circle cx="3.9" cy="-2.8" r=".7" fill="${W}"/>
+  <path d="M-1.6 3.4L-2.8 4.2M1.6 3.4L2.8 4.2" stroke="${W}" stroke-width=".7" stroke-linecap="round"/></g>`;
+  const print = `<defs>${grad('stp', [[0, '#a7703c'], [0.3, '#cb9a62'], [0.66, '#c38e57'], [1, '#9c6634']])}${grad('stm', [[0, '#7e231e'], [0.5, '#94302a'], [1, '#7a211c']])}<g id="stpd">${podShape(11.9, 5.4, '#8a5a30')}</g></defs>
+  <rect x="20" y="18" width="88" height="108" fill="url(#stp)"/>
+  <path d="M30 27Q40 23.4 54 23.4M76 23.6Q90 24 98 28.4M28 116.6Q34 112.6 46 112.4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/>
+  <path d="M20 40.6H108V108.4H20Z" fill="#5e391c"/>${pods.join('')}
+  <path d="M20 40.6H108M20 108.4H108" stroke="#7a4b24" stroke-width=".8"/>
+  <path d="M20 42H26.4V100H20Z" fill="#f6f1e6"/><path d="M21.6 47V96M23.4 46V97M25 47V95" stroke="#7a2a22" stroke-width=".7" stroke-dasharray="2.2 .8" opacity=".55"/>
+  <path d="${rbox(38.2, 47.9, 51.6, 45.4, 1.6)}" fill="url(#stm)"/>
+  ${emblem}
+  ${T(73.6, 57.4, 3.6, W, 'שקד', 6.5, { weight: 900 })}${T(56.9, 57.4, 3.6, W, 'תבור', 6.8, { weight: 900 })}
+  ${T(65, 61.4, 2.2, W, 'הר של דברים טובים', 18.4, { weight: 700 })}
+  ${T(64, 71.8, 7.6, '#fff', 'חמאת בוטנים', 40, { weight: 900 })}
+  <path d="M58.6 76.6H63M67 76.6H71.4" stroke="${W}" stroke-width=".45"/><path d="M65 75.4L65.6 76.6L65 77.8L64.4 76.6Z" fill="${W}"/>
+  ${T(65.2, 81.6, 3.1, '#fff', 'Peanut butter', 23, { weight: 700 })}${T(65.7, 86.2, 3.4, '#fff', 'אגוזי אדמה', 20, { weight: 900 })}
+  ${flower(37.4, 71.4)}${flower(91, 71.4)}
+  <path d="M38.2 87.4H98.6V97.8H38.2Z" fill="#3c1d14"/>
+  ${T(65, 92.3, 3.9, '#fff', 'סדרת רכיב אחד בלבד!', 45.4, { weight: 900 })}${T(65.6, 96, 2.4, '#fff', 'טבעי • כבוש קר • ללא תוספת סוכר', 41.4, { weight: 700 })}
+  ${greenMark(88.6, 55.6, 6.7)}
+  <circle cx="35.6" cy="48.6" r="5.4" fill="#a9c93a"/>${T(35.6, 48, 2.2, '#2a2a1a', 'סדרת', 5.4, { weight: 900 })}${T(35.6, 50.8, 2.2, '#2a2a1a', 'מהדרין', 6.8, { weight: 900 })}
+  <path d="${rbox(31.4, 56.6, 8.8, 9, 1)}" fill="#1e1e1e" stroke="#fff" stroke-width=".4"/>${stamp(35.8, 61.4, 6.4, 5.4)}${T(35.8, 58.4, 1.5, '#fff', 'פרווה', 3.6, { weight: 800 })}
+  ${veganHeart(93.4, 92, 6.4, '#ef7fa6')}
+  <path d="${rbox(59.6, 101.2, 12.2, 5, 2.5)}" fill="#5e391c" opacity=".55"/>${T(65.6, 105, 3.4, '#fff', '1 ק״ג', 7.8, { weight: 900 })}`;
+  const cap = `<defs>${grad('stc', [[0, '#a87a45'], [0.25, '#dcb17a'], [0.6, '#cfa06a'], [1, '#9d7040']])}</defs>
+  <path d="M28 7V19Q28 22.4 31.6 22.8Q64 25.6 96.4 22.8Q100 22.4 100 19V7Z" fill="url(#stc)"/>
+  <path d="M28 17.4Q64 21.6 100 17.4" stroke="#8d6236" stroke-width=".8" fill="none" opacity=".7"/><path d="M33 9V20" stroke="#fff" stroke-width="2" opacity=".35"/>
+  <path d="M28 7V19Q28 22.4 31.6 22.8Q64 25.6 96.4 22.8Q100 22.4 100 19V7" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="7" rx="36" ry="3.4" fill="#ddb27c" stroke="${INK}" stroke-width="2.2"/>`;
+  return `${packBody('stj', jar, '#c38e57', print, 0.14, 0.24)}${cap}`;
+}
+
+/** Shufersal "Let's Go Nuts" 510 g: clear jar of light peanut butter, dark brown ridged cap; green label with dark blobs, a big circle of swirled peanut butter: white "Let's", cream "GO", coral "NUTS!" climbing at its end, dark band with "חמאת בוטנים", green "510 גרם"; red Shufersal tag, the red saturated-fat label. */
+function shufersalPb() {
+  const jar = 'M37.8 20.6Q34.6 22.4 34.6 27V100Q33.8 103 33.8 108V116.6Q33.8 122.4 40 123.2Q64 125 88 123.2Q94.2 122.4 94.2 116.6V108Q94.2 103 93.4 100V27Q93.4 22.4 90.2 20.6Z';
+  const C = '#f3e9d4';
+  const coral = '#e9493f';
+  const edged = (x: number, y: number, size: number, txt: string, w: number, fill: string, edge: string, sw: number, weight = 900) =>
+    `<g stroke="${edge}" stroke-width="${sw}" stroke-linejoin="round">${T(x, y, size, edge, txt, w, { weight })}</g>${T(x, y, size, fill, txt, w, { weight })}`;
+  const nut = (x: number, y: number, size: number, ch: string, w: number, a: number) =>
+    `<g transform="rotate(${a} ${x} ${y})">${edged(x, y, size, ch, w, coral, '#5a2420', 1.3)}</g>`;
+  const print = `<defs>${grad('sfp', [[0, '#b68a62'], [0.3, '#d8b48c'], [0.65, '#cfa77d'], [1, '#a87d55']])}<radialGradient id="sfs" cx=".45" cy=".45" r=".6"><stop offset="0" stop-color="#a86f44"/><stop offset=".6" stop-color="#94603a"/><stop offset="1" stop-color="#6f4327"/></radialGradient></defs>
+  <rect x="30" y="16" width="68" height="112" fill="url(#sfp)"/>
+  <path d="M40 24.6Q46 22.6 54 22.8M41 112Q45 109.4 52 109.2M80 23.2Q86 23.6 89.4 25.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".7"/>
+  <path d="M33 28H95V104H33Z" fill="#2c9967"/>
+  <path d="M40 28Q44 34 52 31Q58 29 60 28ZM66 28Q70 33 77 32Q83 31 84 28ZM88 36Q92 32 96 34V46Q90 44 88 36ZM33 40Q37 38 38 44Q36 48 33 47Z" fill="#1c6d45"/>
+  <path d="M33 28H95M33 104H95" stroke="#1d6e44" stroke-width=".8"/>
+  <circle cx="62" cy="66.6" r="33.6" fill="url(#sfs)" stroke="${C}" stroke-width="2.6"/>
+  <path d="M38 72Q44 57 61 55Q78 54 84 66Q88 77 78 85Q66 91 54 85M47 68Q53 62 63 63Q73 64 75 72Q75 78 65 79" stroke="#c48a5a" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".7"/>
+  <path d="M43 78Q49 72 57 74M69 57Q77 57 81 61" stroke="#5a341c" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".6"/>
+  <g transform="rotate(-35 46.5 50.5)">${edged(46.5, 53, 7.8, 'Let’s', 16, '#fff', '#3a2a22', 1.1, 800)}</g>
+  ${edged(69.2, 62.6, 18.4, 'GO', 24, '#f1d39b', '#5a3a22', 1.4)}
+  ${nut(52.2, 80.2, 26, 'N', 17, -8)}${nut(68.8, 80.4, 21, 'U', 13, -2)}${nut(78.8, 76.4, 18, 'T', 9.4, 4)}${nut(87.6, 64.4, 19, 'S', 7.4, -20)}${nut(91.4, 57.6, 14, '!', 3.4, -28)}
+  <path d="M84.6 37.6Q86.2 40.6 85.2 43.6M88.2 36.8Q90 39.8 89.2 43M92 76Q93.4 80 92 84" stroke="${C}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="${rbox(36.8, 82, 46.4, 7.6, 3.8)}" fill="#2b1d17"/>${T(60, 88, 5.8, coral, 'חמאת בוטנים', 37.6, { weight: 900 })}
+  <path d="${rbox(46.6, 92.4, 20, 6, 3)}" fill="${C}"/>${T(56.6, 97.2, 4.6, '#1f8b4c', '510 גרם', 15, { weight: 900 })}
+  <path d="${rbox(35.4, 29.6, 12.6, 4.8, 0.8)}" fill="#e01e3c"/>${T(41.7, 33.2, 3.4, '#fff', 'שופרסל', 10.2, { weight: 800 })}
+  <path d="M86.6 32.6H93M87.4 34.4H93" stroke="#fff" stroke-width=".6" stroke-dasharray="1.4 .6" opacity=".85"/>
+  ${redMark(88.4, 94.6, 4.8, 'sat')}`;
+  return `${packBody('sfj', jar, '#cfa77d', print, 0.16, 0.26)}${screwCap(64, 5.6, 28, 15.4, { side: '#3d2b22', top: '#5a4332', ridge: '#140d09' }, 3.2)}`;
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -1220,6 +1390,10 @@ const PICS: Record<string, () => string> = {
   'kaliatgat-silan': kaliatGatSilan,
   'tzabar-hummus': tzabarHummus,
   'shamir-hummus': shamirHummus,
+  'skippy-pb': skippyPb,
+  'bd-pb': bdPb,
+  'tavor-pb': tavorPb,
+  'shufersal-pb': shufersalPb,
 };
 
 /** True when the product has its own drawing. */
