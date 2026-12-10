@@ -727,8 +727,25 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             drawing must stay under 40 KB, test). QA brands.cjs opens "Apple
             with peanut butter" (4 tiles, Skippy red label, Tavor pick,
             Shufersal "not known" list, B&D no red label).
-            NEXT: amba / halva / broth (check OFF label photos), then 6c
-            grains / bakery. Photos are in scratchpad prod/det/<code>; `node
+            Amba / halva / broth skipped (no readable label photo on OFF).
+        [~] 6c grains / bakery (started Dec 10). Cornflakes labels READ
+            (photos, per 100 g; not in the code yet): Telma "קורנפלקס של
+            אלופים" 850 g 7290112494351 = 375 kcal / protein 7 / carbs 83.3
+            / sugars 7 / fat 0.9 (no sat-fat line -> notPrinted) / Na 375 /
+            fiber 3; "קמח תירס (89%), סוכר, תמצית לתת שעורה (מכיל גלוטן),
+            מלח, מתחלב (E471), ויטמינים B3 (ניאצין), B6, B2 (ריבופלאבין),
+            B1 (תיאמין), חומצה פולית, B12, ברזל"; no red label. Kellogg's
+            Corn Flakes MAXI 750 g 7290002543237 = 378 / 7 / 84 / 8 / 0.9 /
+            sat 0.2 / Na 452 / fiber 3, red SODIUM label on its front (seen);
+            list in English only: maize, sugar, barley malt flavouring, salt
+            + niacin, iron, B6, B2, B1, folic acid, D, B12. Rami Levy 750 g
+            7290016733532 = 374 / 7.9 / 80.6 / 9.2 / 1.8 (no sat line) / Na
+            400 (not above 400: no red label) / fiber 1.8; "גריסי תירס (91%),
+            סוכר, מלח, לתת שעורה, תערובת ויטמינים [...], ברזל פומאראט".
+            All three add up with fiber at 2 kcal. NEXT: products + drawings
+            for cornflakes, then tortilla (Saborito), ptitim (Osem whole
+            wheat), pita (front+label downloaded) and the others as photos
+            allow. Photos are in scratchpad prod/det/<code>; `node
             sheet.cjs $PWD/det $PWD/out.png codes...` (FULL paths) = label
             sheet; `node raws.mjs det <code> full` = every raw photo; OFF
             search results in prod/dl2 (`python3 -I cands.py dl2 <keys>`).
