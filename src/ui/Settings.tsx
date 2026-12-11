@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { StringKey } from '../i18n/strings';
 import { platform } from '../platform/api';
 import type { AutoBackupState } from '../shared/backup';
+import { monthStartDay } from '../shared/money';
 import type { FontSize, GameModeSetting, HolidaySet, ThemeMode } from '../shared/types';
 import { Button, Field, Icon, IconButton, Modal, Segmented, Toggle } from './common';
 import { RemindersPicker, SoundSelect } from './editors';
@@ -92,6 +93,17 @@ export function SettingsPanel({ onClose, initialTab }: { onClose: () => void; in
                   ]}
                 />
               </Field>
+              <Field label={t('wlMonthStart')}>
+                <Segmented<number>
+                  value={monthStartDay(settings.walletMonthStart)}
+                  onChange={(walletMonthStart) => setSettings({ walletMonthStart })}
+                  options={[
+                    { value: 1, label: t('wlStart1') },
+                    { value: 10, label: t('wlStart10') },
+                  ]}
+                />
+              </Field>
+              <p className="muted small">{t('wlMonthStartHint')}</p>
               <Field label={t('weekStart')}>
                 <Segmented<0 | 1>
                   value={settings.weekStart}

@@ -583,6 +583,8 @@ export interface Settings {
   volume: number; // 0..1
   snoozeOptions: number[]; // minutes
   currency: string; // ISO code, e.g. ILS
+  /** Wallet month starts on this day: 1 = calendar months, 10 = 10th to the 9th of next month (owner, Dec 2026). */
+  walletMonthStart?: number;
   /** Custom color per month (Jan..Dec); null = default. */
   monthColors: (string | null)[];
   /** Health tab (this device only, off by default). */
@@ -633,6 +635,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.8,
   snoozeOptions: [10, 60],
   currency: 'ILS',
+  walletMonthStart: 1,
   monthColors: [],
   healthEnabled: false,
   healthIbd: false,

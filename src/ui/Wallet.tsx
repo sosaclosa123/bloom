@@ -28,6 +28,11 @@ import {
   recurringOf,
   savedByPerson,
   yearSpending,
+  monthStartDay,
+  periodKeyFor,
+  periodOf,
+  shiftMonthKey,
+  type Period,
 } from '../shared/money';
 import type { ISODate, MoneyDeposit, MoneyGoal, MoneyItem, MoneyLimit, MoneyRecurring, MoneySpend, Visibility } from '../shared/types';
 import { Button, Field, Icon, IconButton, Modal, Segmented, Toggle } from './common';
@@ -56,8 +61,14 @@ function useMoney() {
   const fmt = (n: number, compact = false) => formatMoney(n, settings.currency, locale, compact);
   const day = (d: ISODate, withYear = false) =>
     parseISODate(d).toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
-  return { fmt, day };
+  /** The day a Wallet month starts on (1 or 10; owner, Dec 2026). */
+  const start = monthStartDay(settings.walletMonthStart);
+  return { fmt, day, start };
 }
+
+const inPeriod = (p: Period, d: ISODate) => d >= p.from && d <= p.to;
+/** Days from `a` to `b` (calendar days, never hours: no daylight-saving slips). */
+const daysBetween = (a: ISODate, b: ISODate) => Math.round((parseISODate(b).getTime() - parseISODate(a).getTime()) / 86400000);
 
 /** Name used on deposits so a shared goal shows who added what. */
 function useMe() {
@@ -69,8 +80,17 @@ export function WalletPage() {
   const { t, locale } = useBloom();
   const all = useAlive('money') as MoneyItem[];
   const me = useMe();
+  const { start, day } = useMoney();
   const [side, setSide] = useState<Visibility>(() => (localStorage.getItem('bloom-wallet-side') === 'shared' ? 'shared' : 'private'));
-  const [month, setMonth] = useState(() => todayISO().slice(0, 7));
+  /** The Wallet month on screen, named by the month it starts in (YYYY-MM). */
+  const [month, setMonth] = useState(() => periodKeyFor(todayISO(), start));
+  // The start day changed (Settings): show the Wallet month we are in now.
+  const [forStart, setForStart] = useState(start);
+  if (forStart !== start) {
+    setForStart(start);
+    setMonth(periodKeyFor(todayISO(), start));
+  }
+  const period = periodOf(month, start);
   const [editing, setEditing] = useState<Editing>(null);
   const [tab, setTab] = useState<WalletTab>(() => {
     try {
@@ -90,7 +110,7 @@ export function WalletPage() {
   };
   const newPurchase = () => {
     const today = todayISO();
-    const item: MoneySpend = { ...newMeta(), visibility: side, kind: 'spend', title: '', amount: 0, date: month === today.slice(0, 7) ? today : `${month}-01`, note: '' };
+    const item: MoneySpend = { ...newMeta(), visibility: side, kind: 'spend', title: '', amount: 0, date: inPeriod(period, today) ? today : period.from, note: '' };
     setEditing({ kind: 'spend', item, isNew: true });
   };
   // Savings and payments don't depend on the month (phone tabs).
@@ -104,13 +124,11 @@ export function WalletPage() {
       /* ignore */
     }
   };
-  const shiftMonth = (n: number) => {
-    const [y, m] = month.split('-').map(Number);
-    const d = new Date(y, m - 1 + n, 1);
-    setMonth(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`);
-  };
+  const shiftMonth = (n: number) => setMonth(shiftMonthKey(month, n));
   const monthLabel = parseISODate(`${month}-01`).toLocaleDateString(locale, { month: 'long', year: 'numeric' });
-  const isThisMonth = month === todayISO().slice(0, 7);
+  // Not starting on the 1st: the exact days under the name ("10 Dec – 9 Jan").
+  const rangeLabel = start === 1 ? null : t('wlRange', { a: day(period.from), b: day(period.to) });
+  const isThisMonth = month === periodKeyFor(todayISO(), start);
 
   return (
     <div className="page wallet">
@@ -125,12 +143,17 @@ export function WalletPage() {
         />
         <span className="spacer" />
         {showMonth && (
-          <div className="wallet-month">
-            <IconButton icon="chevronLeft" className="flip-rtl" label={t('prev')} onClick={() => shiftMonth(-1)} />
-            <span>{monthLabel}</span>
-            <IconButton icon="chevronRight" className="flip-rtl" label={t('next')} onClick={() => shiftMonth(1)} />
+          <div className="wallet-month wl-nav">
+            <div className="wl-nav-arrows">
+              <IconButton icon="chevronLeft" className="flip-rtl" label={t('prev')} onClick={() => shiftMonth(-1)} />
+              <span className="wl-month-label">
+                <span>{monthLabel}</span>
+                {rangeLabel && <small>{rangeLabel}</small>}
+              </span>
+              <IconButton icon="chevronRight" className="flip-rtl" label={t('next')} onClick={() => shiftMonth(1)} />
+            </div>
             {!isThisMonth && (
-              <button type="button" className="today-btn" onClick={() => setMonth(todayISO().slice(0, 7))}>
+              <button type="button" className="today-btn" onClick={() => setMonth(periodKeyFor(todayISO(), start))}>
                 {t('today')}
               </button>
             )}
@@ -151,11 +174,11 @@ export function WalletPage() {
             {side === 'shared' && <p className="wl-shared-hint">{me.inSpace ? t('wlSharedHint') : t('wlConnectHint')}</p>}
             {tab === 'month' && (
               <>
-                <LimitCard all={all} side={side} month={month} />
+                <LimitCard all={all} side={side} period={period} />
                 <Button variant="primary" icon="plus" className="wl-add-btn" onClick={newPurchase}>
                   {t('wlPurchase')}
                 </Button>
-                <SpendingList all={all} side={side} month={month} onEdit={setEditing} />
+                <SpendingList all={all} side={side} period={period} onEdit={setEditing} />
               </>
             )}
             {tab === 'year' && (
@@ -178,9 +201,9 @@ export function WalletPage() {
         <div className="wallet-body wl-two">
           <div className="wl-main">
             {side === 'shared' && <p className="wl-shared-hint">{me.inSpace ? t('wlSharedHint') : t('wlConnectHint')}</p>}
-            <LimitCard all={all} side={side} month={month} />
-            <QuickAdd side={side} month={month} />
-            <SpendingList all={all} side={side} month={month} onEdit={setEditing} />
+            <LimitCard all={all} side={side} period={period} />
+            <QuickAdd side={side} period={period} />
+            <SpendingList all={all} side={side} period={period} onEdit={setEditing} />
           </div>
           <div className="wl-side">
             <YearCard all={all} side={side} month={month} onPickMonth={setMonth} />
@@ -214,12 +237,12 @@ function Card({ title, sub, action, children, className }: { title: string; sub?
 
 // ---------------------------------------------------------------- monthly limit
 
-function LimitCard({ all, side, month }: { all: MoneyItem[]; side: Visibility; month: string }) {
+function LimitCard({ all, side, period }: { all: MoneyItem[]; side: Visibility; period: Period }) {
   const { t, save } = useBloom();
   const { fmt } = useMoney();
   const limit = limitOf(all, side);
   const today = todayISO();
-  const m = monthSpending(all, side, month, today);
+  const m = monthSpending(all, side, period, today);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(0);
 
@@ -231,13 +254,12 @@ function LimitCard({ all, side, month }: { all: MoneyItem[]; side: Visibility; m
     setEditing(false);
   };
 
-  const now = new Date();
-  const [y, mo] = month.split('-').map(Number);
-  const isThisMonth = y === now.getFullYear() && mo === now.getMonth() + 1;
-  const daysLeft = new Date(y, mo, 0).getDate() - now.getDate();
+  const isThisMonth = inPeriod(period, today);
+  // Days after today until the Wallet month ends (its last day counts as today).
+  const daysLeft = daysBetween(today, period.to);
   // The limit counts everything in the month, also payments still to come (owner, Dec 2026).
   const st = limit ? limitStatus(limit.amount, m.total) : null;
-  const upcoming = month >= today.slice(0, 7);
+  const upcoming = period.to >= today;
 
   return (
     <section className={`w-card wl-limit ${st?.state ?? ''}`}>
@@ -275,7 +297,7 @@ function LimitCard({ all, side, month }: { all: MoneyItem[]; side: Visibility; m
           </div>
           <div className="wl-limit-foot">
             <strong className="wl-left">{st.left >= 0 ? t('wlLeft', { a: fmt(st.left) }) : t('wlOver', { a: fmt(-st.left) })}</strong>
-            {isThisMonth && <span className="muted">{daysLeft > 0 ? t('wlDaysLeft', { n: daysLeft }) : t('wlDayLeft')}</span>}
+            {isThisMonth && <span className="muted">{daysLeft > 1 ? t('wlDaysLeft', { n: daysLeft }) : daysLeft === 1 ? t('wlDaysLeft1') : t('wlDayLeft')}</span>}
             <span className="spacer" />
             <button
               type="button"
@@ -322,17 +344,17 @@ function LimitCard({ all, side, month }: { all: MoneyItem[]; side: Visibility; m
 
 // ---------------------------------------------------------------- quick add a purchase
 
-function QuickAdd({ side, month }: { side: Visibility; month: string }) {
+function QuickAdd({ side, period }: { side: Visibility; period: Period }) {
   const { t, save } = useBloom();
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState(0);
   const [amountKey, setAmountKey] = useState(0); // remount to clear the box
   const today = todayISO();
-  const defaultDate = month === today.slice(0, 7) ? today : `${month}-01`;
+  const defaultDate = inPeriod(period, today) ? today : period.from;
   const [date, setDate] = useState(defaultDate);
-  const [forMonth, setForMonth] = useState(month);
-  if (forMonth !== month) {
-    setForMonth(month);
+  const [forMonth, setForMonth] = useState(period.from);
+  if (forMonth !== period.from) {
+    setForMonth(period.from);
     setDate(defaultDate);
   }
   const ok = !!title.trim() && amount > 0 && !!date;
@@ -364,10 +386,10 @@ function QuickAdd({ side, month }: { side: Visibility; month: string }) {
 
 // ---------------------------------------------------------------- this month's list
 
-function SpendingList({ all, side, month, onEdit }: { all: MoneyItem[]; side: Visibility; month: string; onEdit: (e: Editing) => void }) {
+function SpendingList({ all, side, period, onEdit }: { all: MoneyItem[]; side: Visibility; period: Period; onEdit: (e: Editing) => void }) {
   const { t } = useBloom();
   const { fmt, day } = useMoney();
-  const m = monthSpending(all, side, month);
+  const m = monthSpending(all, side, period);
   const rows = [
     ...m.spends.map((s) => ({ key: s.id, date: s.date, title: s.title, amount: s.amount, tag: null as string | null, cancelled: false, open: () => onEdit({ kind: 'spend', item: s, isNew: false }) })),
     ...m.charges.map((c) => ({
@@ -380,7 +402,7 @@ function SpendingList({ all, side, month, onEdit }: { all: MoneyItem[]; side: Vi
       open: () => onEdit({ kind: 'recurring', item: latestPart(all, c.rec), isNew: false }),
     })),
     // History only: payments cancelled before this charge (dimmed, not counted, not clickable).
-    ...cancelledIn(all, side, month).map((c) => ({
+    ...cancelledIn(all, side, period).map((c) => ({
       key: `x-${c.rec.id}@${c.date}`,
       date: c.date,
       title: c.rec.title,
@@ -445,14 +467,20 @@ function SpendingList({ all, side, month, onEdit }: { all: MoneyItem[]; side: Vi
 
 function YearCard({ all, side, month, onPickMonth }: { all: MoneyItem[]; side: Visibility; month: string; onPickMonth: (m: string) => void }) {
   const { t, locale } = useBloom();
-  const { fmt } = useMoney();
+  const { fmt, day, start } = useMoney();
   const today = todayISO();
+  // With a month from the 10th, the year is its 12 Wallet months (10 Jan - 9 Jan).
+  const nowKey = periodKeyFor(today, start);
   const year = Number(month.slice(0, 4));
-  const isThisYear = year === Number(today.slice(0, 4));
-  const ys = yearSpending(all, side, year, today);
+  const isThisYear = year === Number(nowKey.slice(0, 4));
+  const ys = yearSpending(all, side, year, today, start);
   const fixed = recurringTotals(recurringOf(all, side).filter((r) => isActive(r, today)));
   const peak = Math.max(1, ...ys.byMonth);
-  if (year > Number(today.slice(0, 4))) return null;
+  if (year > Number(nowKey.slice(0, 4))) return null;
+  const range = (key: string) => {
+    const p = periodOf(key, start);
+    return t('wlRange', { a: day(p.from), b: day(p.to) });
+  };
   return (
     <Card title={isThisYear ? `${t('wlYear')} · ${year}` : t('wlYearPast', { y: year })} sub={fixed.yearly > 0 ? t('wlYearFixed', { a: fmt(fixed.yearly) }) : undefined}>
       <div className="wl-year">
@@ -461,6 +489,7 @@ function YearCard({ all, side, month, onPickMonth }: { all: MoneyItem[]; side: V
           <span className="wl-year-amount" dir="ltr">
             {fmt(ys.total)}
           </span>
+          {start !== 1 && <span className="wl-year-range muted">{t('wlRange', { a: day(`${year}-01-${pad(start)}`, true), b: day(periodOf(`${year}-12`, start).to, true) })}</span>}
           <span className="wl-split">
             <span>
               {t('wlPurchases')} <b dir="ltr">{fmt(ys.spendTotal)}</b>
@@ -474,7 +503,7 @@ function YearCard({ all, side, month, onPickMonth }: { all: MoneyItem[]; side: V
           {ys.byMonth.map((v, i) => {
             const key = `${year}-${pad(i + 1)}`;
             const label = new Date(year, i, 1).toLocaleDateString(locale, { month: 'short' });
-            const future = key > today.slice(0, 7);
+            const future = key > nowKey;
             return (
               <button
                 type="button"
@@ -482,7 +511,7 @@ function YearCard({ all, side, month, onPickMonth }: { all: MoneyItem[]; side: V
                 key={key}
                 className={`wl-ybar ${key === month ? 'active' : ''} ${future ? 'future' : ''}`}
                 disabled={future}
-                title={`${new Date(year, i, 1).toLocaleDateString(locale, { month: 'long' })}: ${fmt(v)}`}
+                title={`${start === 1 ? new Date(year, i, 1).toLocaleDateString(locale, { month: 'long' }) : range(key)}: ${fmt(v)}`}
                 aria-label={`${label}: ${fmt(v)}`}
                 onClick={() => onPickMonth(key)}
               >

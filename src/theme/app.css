@@ -3179,6 +3179,38 @@ button.chip-note:hover {
   min-width: calc(170px * var(--fs-scale, 1));
   text-align: center;
 }
+/* Wallet: narrow phones with large text put "Today" under the month (it was
+   pushed off screen); the arrows always stay beside the month. */
+.wallet-month.wl-nav {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 2px;
+  max-width: 100%;
+}
+.wl-nav-arrows {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wallet-month .wl-month-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.wallet-month .wl-month-label > span {
+  min-width: 0;
+}
+/* Wallet month from the 10th: the exact days under the name. */
+.wl-month-label small {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.wl-year-range {
+  font-size: var(--fs-xs);
+}
 .wallet-month .today-btn {
   font-family: var(--font-sans);
   font-size: var(--fs-sm);

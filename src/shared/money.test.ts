@@ -20,6 +20,11 @@ import {
   isActive,
   yearSpending,
   savedByPerson,
+  chargesIn,
+  monthStartDay,
+  periodKeyFor,
+  periodOf,
+  shiftMonthKey,
 } from './money';
 import type { MoneyDeposit, MoneyGoal, MoneyItem, MoneyRecurring, MoneySpend } from './types';
 
@@ -130,6 +135,91 @@ describe('wallet: yearly payments', () => {
     const full = yearSpending(items, 'private', 2026, '2027-01-05'); // a past year: all 12 months
     expect(full.byMonth[11]).toBe(260);
     expect(full.total).toBe(100 + 20 * 12 + 240);
+  });
+});
+
+describe('wallet: a month that starts on the 10th (owner, Dec 2026)', () => {
+  it('runs from the 10th to the 9th of the next month, named by the month it starts in', () => {
+    expect(periodOf('2026-12', 10)).toEqual({ key: '2026-12', from: '2026-12-10', to: '2027-01-09' });
+    expect(periodOf('2026-01', 10)).toEqual({ key: '2026-01', from: '2026-01-10', to: '2026-02-09' });
+    expect(periodOf('2028-02', 1)).toEqual({ key: '2028-02', from: '2028-02-01', to: '2028-02-29' });
+    expect(periodKeyFor('2026-12-11', 10)).toBe('2026-12');
+    expect(periodKeyFor('2026-12-10', 10)).toBe('2026-12');
+    expect(periodKeyFor('2026-12-09', 10)).toBe('2026-11');
+    expect(periodKeyFor('2026-01-05', 10)).toBe('2025-12');
+    expect(periodKeyFor('2026-12-01', 1)).toBe('2026-12');
+    expect(shiftMonthKey('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonthKey('2026-01', -1)).toBe('2025-12');
+    // Only days every month has.
+    expect([monthStartDay(31), monthStartDay(0), monthStartDay(undefined), monthStartDay(10)]).toEqual([28, 1, 1, 10]);
+  });
+
+  it('counts every monthly payment exactly once in every Wallet month, whatever its day', () => {
+    for (let day = 1; day <= 31; day++) {
+      const r = rec({ title: `day ${day}`, startDate: `2025-01-${String(day).padStart(2, '0')}` });
+      for (let i = 0; i < 24; i++) {
+        const key = shiftMonthKey('2025-02', i);
+        const got = chargesIn([r], 'private', periodOf(key, 10));
+        expect(got.length, `${key} day ${day}`).toBe(1);
+        // Charged on its own day: in the start month from the 10th on, else in the next month.
+        expect(got[0].date.slice(0, 7)).toBe(day >= 10 ? key : shiftMonthKey(key, 1));
+      }
+    }
+  });
+
+  it('counts a yearly payment once a year, in the Wallet month of its charge day', () => {
+    const r = rec({ title: 'Insurance', amount: 3200, cycle: 'yearly', startDate: '2026-01-05' });
+    const months = Array.from({ length: 24 }, (_, i) => shiftMonthKey('2026-01', i)).filter((k) => chargesIn([r], 'private', periodOf(k, 10)).length);
+    // 5 Jan is in the month that started on 10 Dec (once in each of the 2 years).
+    expect(months).toEqual(['2026-12', '2027-12']);
+    expect(chargesIn([r], 'private', periodOf('2026-12', 10))[0].date).toBe('2027-01-05');
+  });
+
+  it('puts purchases by their date; spent so far vs. still to pay up to the 9th', () => {
+    const items: MoneyItem[] = [
+      spend({ title: 'before', amount: 10, date: '2026-12-09' }), // last day of the November month
+      spend({ title: 'first', amount: 20, date: '2026-12-10' }),
+      spend({ title: 'mid', amount: 40, date: '2026-12-11' }),
+      spend({ title: 'last', amount: 80, date: '2027-01-09' }), // planned, last day
+      spend({ title: 'next', amount: 160, date: '2027-01-10' }), // next month
+      rec({ title: 'Rent', amount: 1000, startDate: '2026-01-01' }), // 1 Jan: still to pay
+      rec({ title: 'Card fee', amount: 15, startDate: '2026-01-10' }), // 10 Dec: paid
+      rec({ title: 'Netflix', amount: 55, startDate: '2026-01-31' }), // 31 Dec: still to pay
+    ];
+    const m = monthSpending(items, 'private', periodOf('2026-12', 10), '2026-12-11');
+    expect(m.spends.map((s) => s.title)).toEqual(['last', 'mid', 'first']);
+    expect(m.charges.map((c) => [c.rec.title, c.date])).toEqual([
+      ['Card fee', '2026-12-10'],
+      ['Netflix', '2026-12-31'],
+      ['Rent', '2027-01-01'],
+    ]);
+    expect([m.soFar, m.toPay, m.total]).toEqual([20 + 40 + 15, 80 + 55 + 1000, 20 + 40 + 80 + 15 + 55 + 1000]);
+    expect(monthSpending(items, 'private', periodOf('2026-11', 10)).spends.map((s) => s.title)).toEqual(['before']);
+    // Starting on the 1st is the plain calendar month, exactly as before.
+    expect(monthSpending(items, 'private', periodOf('2026-12', 1), '2026-12-11')).toEqual(monthSpending(items, 'private', '2026-12', '2026-12-11'));
+  });
+
+  it('shows a cancelled payment once, in the Wallet month of the charge that no longer happens', () => {
+    const r = rec({ title: 'Gym', amount: 150, startDate: '2026-01-05', endDate: '2026-12-20' });
+    expect(cancelledIn([r], 'private', periodOf('2026-12', 10)).map((c) => c.date)).toEqual(['2027-01-05']);
+    expect(cancelledIn([r], 'private', periodOf('2027-01', 10))).toEqual([]);
+    expect(cancelledIn([r], 'private', '2027-01').map((c) => c.date)).toEqual(['2027-01-05']); // calendar months: January
+  });
+
+  it('a year = its 12 Wallet months; the bars add up to the total', () => {
+    const items: MoneyItem[] = [
+      spend({ amount: 7, date: '2026-01-05' }), // 2025's December month
+      spend({ amount: 100, date: '2026-03-02' }), // February month
+      spend({ amount: 30, date: '2026-12-11' }),
+      rec({ title: 'Spotify', amount: 20, startDate: '2026-01-15' }),
+    ];
+    const y = yearSpending(items, 'private', 2026, '2026-12-11', 10);
+    expect(y.byMonth).toEqual([20, 120, 20, 20, 20, 20, 20, 20, 20, 20, 20, 30]); // Spotify on 15 Dec not charged yet
+    expect(y.total).toBe(y.byMonth.reduce((a, b) => a + b, 0));
+    expect(y.byMonth[11]).toBe(monthSpending(items, 'private', periodOf('2026-12', 10), '2026-12-11').soFar);
+    expect(yearSpending(items, 'private', 2025, '2026-12-11', 10).byMonth[11]).toBe(7);
+    // On 5 Jan the current Wallet month is still December's.
+    expect(yearSpending(items, 'private', 2026, '2027-01-05', 10).byMonth[11]).toBe(30 + 20);
   });
 });
 

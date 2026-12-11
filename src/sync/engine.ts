@@ -34,6 +34,7 @@ export const ACCOUNT_SETTINGS = [
   'defaultRemindBefore',
   'snoozeOptions',
   'currency',
+  'walletMonthStart',
   'monthColors',
   'healthEnabled',
   'healthIbd',

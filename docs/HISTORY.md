@@ -44,6 +44,10 @@ up to date when something important changes.
   changes "from now on", cancelled shown dimmed with red X next month),
   savings goals (banknote-green fill; shared goals = per-person deposits).
   Layout C: two columns scrolling separately. Numbers font: Outfit.
+  Settings "Wallet month": From the 1st | From the 10th (10th to the 9th,
+  like a card charged on the 10th; owner, Dec 2026): `periodOf` /
+  `periodKeyFor` in money.ts, the name + "10 Dec – 9 Jan" under it, the
+  year = its 12 Wallet months. QA: `qa/run.sh wallet-month.cjs`.
 - **Health** (heart tab, `Health*.tsx`, `shared/health.ts`): see CLAUDE.md.
   Always private; per-PC switches Health / IBD, default off.
 - **Kitchen** (Health sub-tab, `Kitchen.tsx`, `KitchenRecipe.tsx`,

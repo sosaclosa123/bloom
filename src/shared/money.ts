@@ -27,6 +27,54 @@ export const depositsOf = (items: MoneyItem[], goalId: string): MoneyDeposit[] =
 export const monthKey = (d: ISODate) => d.slice(0, 7);
 const pad = (n: number) => String(n).padStart(2, '0');
 const daysIn = (y: number, m1: number) => new Date(y, m1, 0).getDate(); // m1 = 1..12
+const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/**
+ * A Wallet month (owner, Dec 2026: "my payments are on the 10th"). It starts
+ * on the 1st (a calendar month) or on a later day: with the 10th it runs from
+ * the 10th to the 9th of the next month, like a credit card charged on the
+ * 10th. A Wallet month is named by the month it starts in, so with the 10th
+ * "2026-12" = 10 Dec 2026 - 9 Jan 2027. Purchases count by their date and
+ * repeating payments by the day they are charged, so every monthly payment is
+ * counted exactly once in every Wallet month.
+ */
+export interface Period {
+  /** YYYY-MM of the month it starts in. */
+  key: string;
+  from: ISODate;
+  /** Last day, inclusive. */
+  to: ISODate;
+}
+/** A start day the Wallet can use: 1-28 (every month has those days). */
+export const monthStartDay = (start: number | undefined) => Math.min(28, Math.max(1, Math.round(Number(start) || 1)));
+
+export function periodOf(key: string, start = 1): Period {
+  const s = monthStartDay(start);
+  const [y, m] = key.split('-').map(Number);
+  const from = `${y}-${pad(m)}-${pad(s)}`;
+  const to = s === 1 ? `${y}-${pad(m)}-${pad(daysIn(y, m))}` : isoOf(new Date(y, m, s - 1));
+  return { key: `${y}-${pad(m)}`, from, to };
+}
+
+/** The Wallet month a day belongs to. */
+export function periodKeyFor(date: ISODate, start = 1): string {
+  const [y, m, d] = date.split('-').map(Number);
+  if (d >= monthStartDay(start)) return `${y}-${pad(m)}`;
+  const prev = new Date(y, m - 2, 1);
+  return `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}`;
+}
+
+/** The month key `n` months after `key` (n may be negative). */
+export function shiftMonthKey(key: string, n: number): string {
+  const [y, m] = key.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+/** A month given as a key (a calendar month) or as a Wallet month. */
+export type MonthRef = string | Period;
+const asPeriod = (m: MonthRef): Period => (typeof m === 'string' ? periodOf(m, 1) : m);
+const inPeriod = (p: Period, d: ISODate) => d >= p.from && d <= p.to;
 
 /** The day this payment is charged in `month` (YYYY-MM), or null if not charged that month. */
 export function chargeDateIn(r: MoneyRecurring, month: string): ISODate | null {
@@ -43,12 +91,16 @@ export interface Charge {
   rec: MoneyRecurring;
   date: ISODate;
 }
-export function chargesIn(items: MoneyItem[], vis: Visibility, month: string): Charge[] {
+export function chargesIn(items: MoneyItem[], vis: Visibility, month: MonthRef): Charge[] {
+  const p = asPeriod(month);
+  // A Wallet month touches two calendar months (one when it starts on the 1st).
+  const keys = p.from.slice(0, 7) === p.to.slice(0, 7) ? [p.key] : [p.key, shiftMonthKey(p.key, 1)];
   const out: Charge[] = [];
-  for (const rec of recurringOf(items, vis)) {
-    const date = chargeDateIn(rec, month);
-    if (date) out.push({ rec, date });
-  }
+  for (const rec of recurringOf(items, vis))
+    for (const key of keys) {
+      const date = chargeDateIn(rec, key);
+      if (date && inPeriod(p, date)) out.push({ rec, date });
+    }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -57,7 +109,8 @@ export function chargesIn(items: MoneyItem[], vis: Visibility, month: string): C
  * of the first charge that no longer happens - for history in that month.
  * Price/schedule changes ("replaced" parts) are not cancellations.
  */
-export function cancelledIn(items: MoneyItem[], vis: Visibility, month: string): Charge[] {
+export function cancelledIn(items: MoneyItem[], vis: Visibility, month: MonthRef): Charge[] {
+  const p = asPeriod(month);
   const out: Charge[] = [];
   for (const rec of recurringOf(items, vis)) {
     if (!rec.endDate || rec.replacedBy) continue;
@@ -65,7 +118,7 @@ export function cancelledIn(items: MoneyItem[], vis: Visibility, month: string):
     const after = new Date(y, m - 1, d + 1);
     const from = `${after.getFullYear()}-${pad(after.getMonth() + 1)}-${pad(after.getDate())}`;
     const skipped = nextCharge({ ...rec, endDate: null }, from < rec.startDate ? rec.startDate : from);
-    if (skipped && monthKey(skipped) === month) out.push({ rec, date: skipped });
+    if (skipped && inPeriod(p, skipped)) out.push({ rec, date: skipped });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -87,11 +140,12 @@ export interface MonthSpending {
   spendSoFar: number;
   chargeSoFar: number;
 }
-export function monthSpending(items: MoneyItem[], vis: Visibility, month: string, today?: ISODate): MonthSpending {
+export function monthSpending(items: MoneyItem[], vis: Visibility, month: MonthRef, today?: ISODate): MonthSpending {
+  const p = asPeriod(month);
   const spends = spendsOf(items, vis)
-    .filter((s) => monthKey(s.date) === month)
+    .filter((s) => inPeriod(p, s.date))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-  const charges = chargesIn(items, vis, month);
+  const charges = chargesIn(items, vis, p);
   const spendTotal = round(spends.reduce((s, x) => s + x.amount, 0));
   const chargeTotal = round(charges.reduce((s, x) => s + x.rec.amount, 0));
   const paid = (date: ISODate) => !today || date <= today;
@@ -245,13 +299,15 @@ export interface YearSpending {
 /**
  * A year's spending. For the current year only what was really spent so far
  * counts: months after this one don't, and this month only up to today (the
- * same number as the month's "Spent so far").
+ * same number as the month's "Spent so far"). With a Wallet month that starts
+ * on the 10th, the year is its 12 Wallet months (10 Jan - 9 Jan next year),
+ * so the bars always add up to the total.
  */
-export function yearSpending(items: MoneyItem[], vis: Visibility, year: number, today: ISODate): YearSpending {
+export function yearSpending(items: MoneyItem[], vis: Visibility, year: number, today: ISODate, start = 1): YearSpending {
   const byMonth: number[] = [];
   let spendTotal = 0;
   let chargeTotal = 0;
-  const thisMonth = monthKey(today);
+  const thisMonth = periodKeyFor(today, start);
   for (let m = 1; m <= 12; m++) {
     const key = `${year}-${pad(m)}`;
     if (key > thisMonth) {
@@ -259,7 +315,7 @@ export function yearSpending(items: MoneyItem[], vis: Visibility, year: number, 
       continue;
     }
     // Same numbers as each month's own card, so the two always agree.
-    const ms = monthSpending(items, vis, key, today);
+    const ms = monthSpending(items, vis, periodOf(key, start), today);
     spendTotal += ms.spendSoFar;
     chargeTotal += ms.chargeSoFar;
     byMonth.push(ms.soFar);

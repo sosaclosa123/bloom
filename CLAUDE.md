@@ -151,6 +151,17 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   date passed: "Date passed · X to go" (red), no monthly amount
   (`monthSpending(…, today)`, `goalDatePassed` in money.ts).
   Goal cards fill with banknote green, animate only when money is added.
+  **Wallet month** (owner, Dec 11 2026, "תשלום בעשירי"; chose demo A):
+  Settings "Wallet month" = From the 1st | From the 10th (account setting
+  `walletMonthStart`). From the 10th = the 10th to the 9th of the next month,
+  named by the month it starts in ("December 2026" + small "10 Dec – 9 Jan"
+  under it); purchases count by date, payments by their charge day (every
+  monthly payment exactly once per Wallet month, yearly in the Wallet month
+  of its charge day); the year card = its 12 Wallet months ("10 Jan 2026 – 9
+  Jan 2027"); goals' "a month" stays calendar months. Each person's own
+  choice is used on both their Mine and Shared pages (owner chose).
+  Logic: `periodOf` / `periodKeyFor` / `MonthRef` in money.ts (tested);
+  QA `qa/run.sh wallet-month.cjs`.
   Layout: two columns that scroll separately (this month | year, goals,
   payments); one column on narrow windows. Money numbers use the Outfit font.
 - **Repeating stickers** follow their event from the day added; editing asks
