@@ -455,6 +455,12 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   "N before" number box). Full check before it: every qa/ browser script,
   every desktop script, unit tests, test exe + APK build (run 83). Ask the
   owner how the reminder box works on the phone now.
+  RELEASED Dec 11 (owner: "release now and then continue"): commit 9284231 =
+  Wallet month (From the 1st | From the 10th) + phase 6 up to whole wheat
+  bread (cornflakes, pita, flour, labneh, tuna, bread). Full check before
+  it: all 25 qa/ scripts (browser + desktop) on that exact build, unit
+  tests, test exe + APK (run 85). Olive oil (eeb11c1) came after: NOT in it.
+  Ask the owner how the Wallet month looks on their PC + phone.
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
         window per reminder, test); yearly countdown 29 Feb = same day as the
         calendar (`countdownTarget` in schedule.ts, test); ALLERGIES complete
