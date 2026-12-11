@@ -763,6 +763,21 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             sabich pita" (Hebrew row found by "פיתות": "פית" is also in
             "כפית"). Fixed: tile "meal 734 (−3)" showed "(3−)" in Hebrew ->
             `<bdi dir="ltr">` (QA checks the minus is on the left).
+            White flour DONE (Dec 11): Dagan "לבן בהיר" 1 kg (default) and
+            Sugat 1 kg, both milled by Stibel, 347 kcal; no fiber / sat-fat
+            line (notPrinted: the sat-fat row shows "—", a missing fiber
+            row is left out); same food -> no pick. Drawings `flourBag`
+            (front + side gusset, top = folded paper / crumpled plastic),
+            `earLine` (outlined wheat ear). Pack size pill is now in the
+            reader's language (`sizeText`: "1000 גרם", "1 ק״ג", "1 ליטר";
+            a bare "1000 g" showed as "g 1000" in Hebrew). QA brands.cjs
+            opens the latkes too.
+            Chickpeas (can): Willifood's label says "per 100 g drained" but
+            its numbers (85 kcal, 278 mg sodium) are the whole can with its
+            water (50% chickpeas, 0.7% salt) -> NOT used (dish numbers
+            would be half). Yachin "חומוס הבית" is fine (drained column 113
+            kcal, Na 380, fiber 6, protein 6; + baking soda) but needs a 2nd
+            trustworthy brand; Strauss' "label" photo on OFF is a UK cookie.
             NEXT: other grains (only ONE label photo so far for tortilla
             Saborito 7290015009126, ptitim Osem 7290106575011, whole wheat
             pita Al-Shams 7290015410304, whole wheat bread Lachmenu

@@ -1678,6 +1678,141 @@ function bernoliPita() {
   return pitaBag({ print });
 }
 
+// ---------------------------------------------------------------- flour (Dagan, Sugat)
+
+const FX0 = 38;
+const FX1 = 82;
+const FYT = 30;
+const FYB = 122;
+const FDX = 9;
+const FDY = 4;
+
+/**
+ * A standing 1 kg flour pack in 3/4 view: the front and the narrow side
+ * gusset (its art is drawn on a 20-wide strip from x FX1 and skewed on, like
+ * the cereal box), with the closed top (`top`: folded paper or crumpled
+ * plastic) drawn first.
+ */
+function flourBag(o: { front: string; frontFill: string; side: string; sideFill: string; top: string; defs?: string }) {
+  const a = FDX / 20;
+  const skew = `matrix(${a} ${-FDY / 20} 0 1 ${+(FX1 - FX1 * a).toFixed(2)} ${+((FX1 * FDY) / 20).toFixed(2)})`;
+  const front = `M${FX0} ${FYT}H${FX1}V${FYB}H${FX0}Z`;
+  const side = `M${FX1} ${FYT}L${FX1 + FDX} ${FYT - FDY}V${FYB - FDY}L${FX1} ${FYB}Z`;
+  return `<defs>${shade('fsh', 0.05, 0.1)}<clipPath id="ffr"><path d="${front}"/></clipPath><clipPath id="fsd"><path d="${side}"/></clipPath>${o.defs ?? ''}</defs>
+  ${o.top}
+  <path d="${side}" fill="${o.sideFill}"/>
+  <g clip-path="url(#fsd)"><g transform="${skew}">${o.side}</g><path d="${side}" fill="#000" opacity=".14"/></g>
+  <path d="${front}" fill="${o.frontFill}"/>
+  <g clip-path="url(#ffr)">${o.front}</g>
+  <path d="${front}" fill="url(#fsh)"/>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** An ear of wheat drawn as outlines (kernels, stalk, whiskers), tip up before turning by `ang`. */
+const earLine = (x: number, y: number, ang: number, s: number, c: string) =>
+  `<g transform="translate(${x} ${y}) rotate(${ang}) scale(${s})" fill="none" stroke="${c}" stroke-width="${+(0.5 / s).toFixed(2)}" stroke-linecap="round"><path d="M0 9V-6M0 -6.2C-.9 -5 -.9 -3.6 0 -2.8C.9 -3.6 .9 -5 0 -6.2ZM-.4 -2.4C-1.9 -3 -2.7 -2 -2.8 -.8C-1.6 -.5 -.7 -1.1 -.4 -2.4ZM.4 -2.4C1.9 -3 2.7 -2 2.8 -.8C1.6 -.5 .7 -1.1 .4 -2.4ZM-.4 .6C-1.9 0 -2.7 1 -2.8 2.2C-1.6 2.5 -.7 1.9 -.4 .6ZM.4 .6C1.9 0 2.7 1 2.8 2.2C1.6 2.5 .7 1.9 .4 .6ZM-.4 3.6C-1.9 3 -2.7 4 -2.8 5.2C-1.6 5.5 -.7 4.9 -.4 3.6ZM.4 3.6C1.9 3 2.7 4 2.8 5.2C1.6 5.5 .7 4.9 .4 3.6ZM-2.6 -1.4L-5 -4.4M2.6 -1.4L5 -4.4M-2.6 1.6L-5.2 -1.4M2.6 1.6L5.2 -1.4M0 -6.4V-9"/></g>`;
+
+/**
+ * Dagan "קמח חיטה לבן בהיר" 1 kg (Stibel; photos: front + label): paper
+ * bag with a folded white top; royal blue band with the white name, yellow
+ * middle with the Dagan emblem (an arch with a wheat sheaf, the "DAGAN"
+ * ribbon, "דגן" and a triangle), the chef in his hat beside a bundt cake
+ * with white icing on a plate, "1 ק״ג" in the blue band at the bottom.
+ */
+function daganFlour() {
+  // Measured on the photo as parts of the front (fx 0..0.7 = the front face, fy from the top of the blue).
+  const X = (fx: number) => +(FX0 + 62.86 * fx).toFixed(1);
+  const Y = (fy: number) => +(FYT + 92 * fy).toFixed(1);
+  const navy = '#1f2c78';
+  const yellow = '#f4c414';
+  const top = `<path d="M${FX0} ${FYT}V17.5H${FX1}L${FX1 + FDX} 13.5V${FYT - FDY}L${FX1} ${FYT}Z" fill="#f7f4ee"/>
+  <path d="M${FX1} 17.5L${FX1 + FDX} 13.5V${FYT - FDY}L${FX1} ${FYT}Z" fill="#000" opacity=".1"/>
+  <path d="M${FX0 + 1} 22.6H${FX1 - 1}" stroke="#ddd6c8" stroke-width="1.4"/>
+  <path d="M${FX0} 21.6H${FX1}L${FX1 + FDX} 17.6" fill="none" stroke="${INK}" stroke-width=".7" opacity=".5"/>
+  <path d="M${FX1} 17.5V${FYT}" stroke="${INK}" stroke-width="1.2"/>
+  <path d="M${FX0} ${FYT}V17.5H${FX1}L${FX1 + FDX} 13.5V${FYT - FDY}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const front = `<path d="M${X(0)} ${Y(0.3)}L${X(0.38)} ${Y(0.27)}L${X(0.7)} ${Y(0.31)}V${Y(0.865)}H${X(0)}Z" fill="${yellow}"/>
+  ${T(X(0.34), Y(0.16), 8.4, '#fff', 'קמח חיטה', 35.2, { weight: 800 })}
+  ${T(X(0.345), Y(0.245), 8.4, '#fff', 'לבן בהיר', 32.6, { weight: 800 })}
+  <path d="M${X(0.05)} ${Y(0.468)}H${X(0.285)}L${X(0.167)} ${Y(0.535)}Z" fill="${yellow}" stroke="${navy}" stroke-width=".7" stroke-linejoin="round"/>
+  <path d="M${X(0.06)} ${Y(0.432)}C${X(0.06)} ${Y(0.372)} ${X(0.11)} ${Y(0.352)} ${X(0.167)} ${Y(0.352)}C${X(0.225)} ${Y(0.352)} ${X(0.275)} ${Y(0.372)} ${X(0.275)} ${Y(0.432)}Z" fill="${yellow}" stroke="${navy}" stroke-width=".8"/>
+  ${wheat(X(0.167), Y(0.405), 0.95, navy)}<g transform="rotate(-28 ${X(0.135)} ${Y(0.425)})">${wheat(X(0.135), Y(0.41), 0.75, navy)}</g><g transform="rotate(28 ${X(0.2)} ${Y(0.425)})">${wheat(X(0.2), Y(0.41), 0.75, navy)}</g>
+  <g transform="rotate(-32 ${X(0.03)} ${Y(0.43)})">${wheat(X(0.03), Y(0.41), 0.8, navy)}</g><g transform="rotate(32 ${X(0.305)} ${Y(0.43)})">${wheat(X(0.305), Y(0.41), 0.8, navy)}</g>
+  <path d="M${X(0.02)} ${Y(0.428)}H${X(0.315)}L${X(0.3)} ${Y(0.447)}L${X(0.315)} ${Y(0.466)}H${X(0.02)}L${X(0.035)} ${Y(0.447)}Z" fill="${navy}"/>
+  ${T(X(0.167), Y(0.46), 2.9, '#fff', 'DAGAN', 11.5, { weight: 800 })}
+  <rect x="${X(0.085)}" y="${Y(0.468)}" width="${+(X(0.25) - X(0.085)).toFixed(1)}" height="${+(Y(0.5) - Y(0.468)).toFixed(1)}" fill="${yellow}" stroke="${navy}" stroke-width=".6"/>
+  ${T(X(0.167), Y(0.493), 2.9, navy, 'דגן', 6.4, { weight: 900 })}
+  <ellipse cx="${X(0.2)}" cy="${Y(0.785)}" rx="12.6" ry="2.5" fill="#fff" stroke="${navy}" stroke-width=".8"/>
+  <ellipse cx="${X(0.2)}" cy="${Y(0.78)}" rx="9.6" ry="1.4" fill="none" stroke="${navy}" stroke-width=".4" opacity=".6"/>
+  <path d="M40.4 99.6C40 95 41.4 91.5 44.5 90.2C47.5 89 53.5 89 56.6 90.2C59.7 91.5 61.1 95 60.8 99.6C57 101.6 44.2 101.6 40.4 99.6Z" fill="#e07a32" stroke="${navy}" stroke-width=".7"/>
+  <path d="M44.2 91V100.4M48.2 90V101M52.8 90V101.1M57 90.6V100.6" stroke="#b5521c" stroke-width="1"/>
+  <path d="M42.2 93.2C43 90.8 45 89.6 50.6 89.4C56.2 89.6 58.3 90.8 59 93.2C58.4 94.4 57.8 96.6 57.2 94.4C56.4 95.4 55.6 97.6 55 94.8C53.4 95.6 52.6 98.2 51.8 95C50.4 95.6 49.6 97.4 48.8 95C47.4 95.6 46.6 98 45.8 94.8C45 95.6 44.2 97 43.6 94.6C43 95.2 42.4 95.6 42.2 93.2Z" fill="#fff" stroke="${navy}" stroke-width=".5"/>
+  <ellipse cx="50.6" cy="90.5" rx="2.4" ry=".9" fill="#7a3a14"/>
+  <path d="M53 113C53.6 106 57.6 102.4 63 101.2L69.4 104.6L75.8 101.2C79.2 102 81.4 103.6 82.6 105V113Z" fill="#fff" stroke="${navy}" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M63 101.2L66 109.6M75.8 101.2L73 109.6" fill="none" stroke="${navy}" stroke-width=".5"/>
+  <path d="M66.4 103.2L69.4 104.6L66.4 106ZM72.4 103.2L69.4 104.6L72.4 106Z" fill="${navy}"/>
+  <path d="M66.6 99.8L67 103.6L69.4 104.6L71.8 103.6L72.2 99.8Z" fill="#f3c9ad" stroke="${navy}" stroke-width=".6"/>
+  <ellipse cx="${X(0.52)}" cy="${Y(0.69)}" rx="6.4" ry="8" fill="#f3c9ad" stroke="${navy}" stroke-width=".8"/>
+  <path d="M74.6 87.6C77.6 88.6 78.4 92 77.4 95.4C76.8 92.6 75.8 90.4 74.6 89.6Z" fill="${navy}"/>
+  <path d="M66.4 92.4C67.2 91.8 68.2 91.8 68.8 92.4M71.6 92.2C72.4 91.6 73.4 91.6 74 92.2" fill="none" stroke="${navy}" stroke-width=".55" stroke-linecap="round"/>
+  <path d="M70.2 93.4L69.6 96.6H70.8" fill="none" stroke="${navy}" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M67.2 98.4C68.2 97.4 69.4 97.4 70.2 98C71 97.4 72.2 97.4 73.2 98.4C72 98.2 71 98.4 70.2 98.8C69.4 98.4 68.4 98.2 67.2 98.4Z" fill="${navy}"/>
+  <path d="M68.4 99.8C69.4 100.4 70.6 100.4 71.6 99.8" fill="none" stroke="${navy}" stroke-width=".45" stroke-linecap="round"/>
+  <path d="M64.4 88.2V83.4C60.6 82.4 60 77.8 62.6 75.6C62 71.6 66.4 69 69.6 71C72.2 68.2 77.6 68.8 78.4 72.6C82 72.6 83.2 77.4 80.6 79.6C81.4 81.4 80 83 77.6 83.4V88.2Z" fill="#fff" stroke="${navy}" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M67 83.6V79.4M70.6 83.6V78.8M74.2 83.6V79.4M64.4 85.6H77.6" fill="none" stroke="${navy}" stroke-width=".45" opacity=".7"/>
+  ${T(X(0.345), Y(0.965), 3.3, '#fff', '1 ק״ג', 9.4, { weight: 800 })}`;
+  const side = `<rect x="${FX1}" y="57" width="20" height="53" fill="${yellow}"/>
+  <path d="M86.4 62V104M90 62V100M93.6 66V104M97.2 62V96" stroke="${navy}" stroke-width=".9" stroke-dasharray="3 .8" opacity=".75"/>
+  <circle cx="92" cy="114.6" r="3.2" fill="none" stroke="#fff" stroke-width=".7"/>`;
+  return flourBag({ front, frontFill: '#2d40a0', side, sideFill: '#2d40a0', top });
+}
+
+/**
+ * Sugat "קמח חיטה לבן" 1 kg (made by Stibel; photos: front + label): white
+ * plastic pack with a crumpled top, teal outline drawings of wheat on the
+ * white, a wide teal band with the red "סוגת" logo (gold swoosh), the
+ * name in thin white letters, the red "ללא צורך בניפוי" pill, two small
+ * lines, "1 ק״ג" and the black Stibel diamond.
+ */
+function sugatFlour() {
+  // Measured on the photo as parts of the front (fx 0.03..0.86 = the front face, fy 0.22..0.97).
+  const X = (fx: number) => +(FX0 + 53 * (fx - 0.03)).toFixed(1);
+  const Y = (fy: number) => +(FYT + 122.7 * (fy - 0.22)).toFixed(1);
+  const teal = '#3fc0c3';
+  const red = '#d71f27';
+  const top = `<path d="M${FX0} ${FYT}V18.8C42 17.4 46 18.6 50 17.2C54 15.8 58 17.4 62 16C66 14.8 70 16.4 74 15.2C77 14.4 80 14.8 ${FX1} 14.2L${FX1 + FDX} 11.4V${FYT - FDY}L${FX1} ${FYT}Z" fill="#f2fafa"/>
+  <path d="M${X(0.41)} ${FYT}V16.6C62 16 66 14.8 70 16.4C73 15.6 76 14.6 ${FX1} 14.2V${FYT}Z" fill="${teal}" opacity=".85"/>
+  <path d="M${FX1} 14.2L${FX1 + FDX} 11.4V${FYT - FDY}L${FX1} ${FYT}Z" fill="#000" opacity=".08"/>
+  <path d="M42 29L45.6 19.4M50.6 29.4L53.2 18.4M64 29.4L62.4 17.4M72.6 29L75.6 16.6M86.4 26.4L88 13.6" stroke="#fff" stroke-width=".8" opacity=".7"/>
+  <path d="M46 29.4L48.6 21M68.4 29.4L68 19.6" stroke="#2a9ea1" stroke-width=".6" opacity=".6"/>
+  <path d="M${FX1} 14.2V${FYT}" stroke="${INK}" stroke-width="1.2"/>
+  <path d="M${FX0} ${FYT}V18.8C42 17.4 46 18.6 50 17.2C54 15.8 58 17.4 62 16C66 14.8 70 16.4 74 15.2C77 14.4 80 14.8 ${FX1} 14.2L${FX1 + FDX} 11.4V${FYT - FDY}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const front = `${earLine(42.8, 40, 50, 1, teal)}${earLine(51.3, 64.4, 55, 1.15, teal)}${earLine(52.3, 84, 40, 1.1, teal)}${earLine(49.7, 101.2, 45, 1.05, teal)}${earLine(38.6, 70.5, 30, 1, teal)}${earLine(39.8, 113.4, 35, 1, teal)}
+  <path d="M${X(0.41)} ${FYT}H${FX1}V${FYB}H${X(0.41)}Z" fill="${teal}"/>
+  <path d="M${X(0.82)} ${FYT}H${FX1}V${FYB}H${X(0.82)}Z" fill="#fff" opacity=".28"/>
+  <rect x="${X(0.307)}" y="${Y(0.294)}" width="25.3" height="16.1" rx=".8" fill="${red}" stroke="#9e1218" stroke-width=".4"/>
+  <path d="M${X(0.32)} ${Y(0.395)}C${X(0.45)} ${Y(0.428)} ${X(0.64)} ${Y(0.43)} ${X(0.775)} ${Y(0.385)}" fill="none" stroke="#c9a24a" stroke-width="1.3"/>
+  ${T(X(0.545), Y(0.383), 12.5, '#fff', 'סוגת', 19.6, { weight: 900 })}
+  ${T(66.6, 63.3, 6, '#fff', 'קמח', 7.1, { weight: 400 })}
+  ${T(66.1, 69.3, 6, '#fff', 'חיטה', 8.4, { weight: 400 })}
+  ${T(67.2, 75.2, 6, '#fff', 'לבן', 5.8, { weight: 400 })}
+  <rect x="61.2" y="77" width="16.4" height="4.5" rx="1" fill="${red}"/>
+  ${T(69.4, 80.2, 2.7, '#fff', 'ללא צורך בניפוי', 13.2, { weight: 700 })}
+  ${T(69.6, 87.7, 1.9, '#fff', 'אין צורך בניפוי כל עוד', 14, { weight: 600 })}
+  ${T(69, 90.4, 1.9, '#fff', 'האריזה אטומה ובמילוי אוויר', 17.6, { weight: 600 })}
+  ${T(68.6, 95.6, 3.2, '#fff', '1 ק״ג', 4.6, { weight: 600 })}
+  <path d="M72.3 100.4L78.7 106.6L72.3 112.8L65.9 106.6Z" fill="#1d3326" stroke="#fff" stroke-width=".5" stroke-linejoin="round"/>
+  <path d="M72.3 101.6L77.5 106.6L72.3 111.6L67.1 106.6Z" fill="none" stroke="#fff" stroke-width=".35"/>
+  ${wheat(72.3, 105, 0.7, '#f2c230')}<g transform="rotate(-24 70.6 105.6)">${wheat(70.6, 105.2, 0.6, '#f2c230')}</g><g transform="rotate(24 74 105.6)">${wheat(74, 105.2, 0.6, '#f2c230')}</g>
+  <rect x="68.4" y="107.6" width="7.8" height="2.3" fill="#f2c230"/>
+  ${T(72.3, 109.4, 1.9, '#1d3326', 'שטיבל', 6.4, { weight: 800 })}
+  <path d="M40.4 34.6C46 32.4 52 33 56.4 35.8M41 116.4C44 114.2 47.6 113.6 51 114.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>`;
+  const side = `${earLine(91, 52, 25, 1.25, teal)}${earLine(94, 84, 35, 1.2, teal)}
+  <path d="M86 40H98M86 42.4H96" stroke="#4a4a4a" stroke-width=".7" stroke-dasharray="1.2 .5" opacity=".6"/>`;
+  return flourBag({ front, frontFill: '#fbfefe', side, sideFill: '#f6fbfb', top });
+}
+
 const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'], tree: ['#6cb33f', '#3f8f34'] };
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
@@ -1721,6 +1856,8 @@ const PICS: Record<string, () => string> = {
   'ramilevy-cornflakes': ramiLevyCornflakes,
   'eichut-pita': eichutPita,
   'bernoli-pita': bernoliPita,
+  'dagan-flour': daganFlour,
+  'sugat-flour': sugatFlour,
 };
 
 /** True when the product has its own drawing. */

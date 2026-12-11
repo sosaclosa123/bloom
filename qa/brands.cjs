@@ -477,6 +477,9 @@ const RUNS = [
       if (await p.locator('.pr-better').count()) bad('pita: a "healthier" card (want none: less salt vs more fiber)');
       const ei = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
       if (!ei.includes('237') || !ei.includes('335') || !ei.includes('1000') || !ei.includes('—')) bad(`Eichut HaPita label: ${ei.slice(0, 260)}`);
+      // pack size in the reader's language ("1000 g" showed as "g 1000" in Hebrew)
+      const amt = (await p.locator('.pr-label .hl-label-amt').textContent()).trim();
+      if (amt !== (he ? '1000 גרם' : '1000 g')) bad(`Eichut HaPita pack size "${amt}"`);
       // "meal 734 (−3)": the minus sign must sit LEFT of the number in Hebrew too (was "(3−)")
       const sign = await p.locator('.pr-win .pr-tile', { hasText: he ? 'ברנולי' : 'Bernoli' }).locator('.pr-diff bdi').evaluate((el) => {
         // one x per character (React may split "−" and "3" into two text nodes)
@@ -501,6 +504,33 @@ const RUNS = [
       if (!be.includes('234') || !be.includes('397') || !be.includes('1.8')) bad(`Bernoli pita label: ${be.slice(0, 260)}`);
       if (await p.locator('.pr-label .hl-red').count()) bad('Bernoli pita: no red label');
       await cut('pita-bernoli');
+      await p.keyboard.press('Escape');
+    }
+    // ---- white flour (Dagan = default, Sugat): the same food -> no healthier pick; neither pack
+    //      prints saturated fat ("—") or fiber (that row is left out)
+    await openRecipe(he ? 'לביבות תפוחי אדמה' : 'Potato latkes');
+    const flRow = p.locator('.kt-ing2 > li', { hasText: he ? 'קמח' : 'flour' });
+    if ((await flRow.count()) !== 1) bad(`latkes: ${await flRow.count()} "flour" rows (want 1)`);
+    else {
+      if (!(he ? /דגן/ : /Dagan/).test(await flRow.textContent())) bad('latkes: the flour row is not Dagan');
+      await flRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`flour has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-better').count()) bad('flour: a "healthier" card (want none: the same food)');
+      const dg = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!dg.includes('347') || !dg.includes('74.3') || !dg.includes('10.2') || !dg.includes('—') || /Dietary fiber|סיבים/.test(dg)) bad(`Dagan flour label: ${dg.slice(0, 260)}`);
+      const amt = (await p.locator('.pr-label .hl-label-amt').textContent()).trim();
+      if (amt !== (he ? '1 ק״ג' : '1 kg')) bad(`Dagan flour pack size "${amt}"`);
+      await shot('flour');
+      await cut('flour');
+      await reachable('flour');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'סוגת' : 'Sugat' }).click();
+      await settle();
+      const sg = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sg.includes('347') || !sg.includes('73.7') || !sg.includes('10.8')) bad(`Sugat flour label: ${sg.slice(0, 260)}`);
+      await cut('flour-sugat');
       await p.keyboard.press('Escape');
     }
     await ctx.close();

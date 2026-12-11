@@ -30,6 +30,14 @@ export function whyText(t: T, why: Why[], locale: string): string {
   return parts.length ? t('prPer100Why', { x: parts.join(' · ') }) : '';
 }
 
+/** Pack size "1000 g" / "1 kg" / "1 L" in the reader's language ("1000 גרם"; a bare "1000 g" turned into "g 1000" in Hebrew). */
+export function sizeText(t: T, size: string): string {
+  const m = /^(\d+(?:\.\d+)?) (g|kg|L)$/.exec(size);
+  if (!m) return size;
+  const unit = m[2] === 'g' ? t('hlUnitG') : m[2] === 'kg' ? t('hlUnitKg') : t('prUnitL');
+  return `${m[1]} ${unit}`; // the number as printed on the pack ("1000", not "1,000")
+}
+
 /** Small chips: Nutri-Score letter, Israeli red labels, additives (only when the ingredient list is known). */
 function ProductChips({ p, lib }: { p: Product; lib: Lib }) {
   const { t } = useBloom();
@@ -88,7 +96,7 @@ function ProductLabel({ p, lib }: { p: Product; lib: Lib }) {
           </b>
           <span className="hl-label-sub">{t(p.perMl ? 'hlLblPer100ml' : 'hlLblPer100')}</span>
         </div>
-        {p.size && <span className="hl-label-amt">{p.size}</span>}
+        {p.size && <span className="hl-label-amt">{sizeText(t, p.size)}</span>}
       </div>
       <div className="hl-label-cal">
         <span>{t('hlLblCalories')}</span>

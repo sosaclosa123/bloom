@@ -37,6 +37,8 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   ramilevy: { he: 'רמי לוי', en: 'Rami Levy' },
   eichut: { he: 'איכות הפיתה', en: 'Eichut HaPita' },
   bernoli: { he: 'ברנולי', en: 'Bernoli' },
+  dagan: { he: 'דגן', en: 'Dagan' },
+  sugat: { he: 'סוגת', en: 'Sugat' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -297,6 +299,25 @@ export const PRODUCTS: Product[] = [
     n: N(234, 6.8, 49.2, 1.4, 0.7, 0.1, 397, 1.8), red: [],
     ingHe: '', ingEn: '', adds: [], checked: '2026-12-10',
   },
+  // ---- white flour, 1 kg paper / plastic packs, both from the Stibel mills (Dagan is
+  //      Stibel's own brand, Sugat's pack names "שטיבל בע״מ" as the maker). Numbers as
+  //      printed; both add up to 347 kcal (protein + carbs x 4, fat x 9). Neither prints
+  //      fiber or saturated fat -> notPrinted (n keeps the MoH flour's 2.7 g / 0.2 g, only
+  //      for comparing). No healthier pick: the same food (protein 10.2 vs 10.8 g is less
+  //      than the 1 g bar).
+  {
+    // "קמח חיטה לבן בהיר" (photos: front, label, ingredient line).
+    id: 'dagan-flour', ing: 'flour', brand: 'dagan', he: 'קמח חיטה לבן בהיר', en: 'Light white wheat flour', size: '1 kg', code: '7290003107216',
+    n: N(347, 10.2, 74.3, 0, 1, 0.2, 0, 2.7), notPrinted: ['satFat', 'fiber'], red: [],
+    ingHe: 'קמח חיטה לבן בהיר (מכיל גלוטן).', ingEn: 'Light white wheat flour (contains gluten).', adds: [], checked: '2026-12-11',
+  },
+  {
+    // "קמח חיטה לבן", "no need to sift while the pack is sealed" (photos: front + label with
+    // the ingredient line; allergens: wheat gluten, may contain traces of soy).
+    id: 'sugat-flour', ing: 'flour', brand: 'sugat', he: 'קמח חיטה לבן', en: 'White wheat flour', size: '1 kg', code: '7290100703625',
+    n: N(347, 10.8, 73.7, 0, 1, 0.2, 0, 2.7), notPrinted: ['satFat', 'fiber'], red: [],
+    ingHe: 'קמח חיטה לבן (מכיל גלוטן).', ingEn: 'White wheat flour (contains gluten).', adds: [], checked: '2026-12-11',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -315,4 +336,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   cornflakes: 'telma-cornflakes',
   // Closest to the Ministry of Health white pita (kcal, salt).
   'pita-white': 'eichut-pita',
+  // The classic Israeli flour pack; closest to the MoH white flour's protein / carbs.
+  flour: 'dagan-flour',
 };
