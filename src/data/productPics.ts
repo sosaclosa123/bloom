@@ -59,6 +59,8 @@ interface Round {
   botY: number;
   brx: number;
   bry: number;
+  /** body half-width under the lid (default rx - 3) */
+  bw?: number;
 }
 const ROUND: Round = { cx: 64, lidY: 27, rx: 58, ry: 17, band: 6, botY: 108, brx: 43, bry: 11 };
 
@@ -67,23 +69,74 @@ const ROUND: Round = { cx: 64, lidY: 27, rx: 58, ry: 17, band: 6, botY: 108, brx
  * to the tub), `lid` is drawn in TOP-DOWN coordinates around the lid centre
  * (radius rx) and squashed into the 3/4 view.
  */
-function roundTub(o: { body: string; lid?: string; lidFill?: string; tabs?: boolean; geo?: Partial<Round> }) {
-  const { cx, lidY, rx, ry, band, botY, brx, bry } = { ...ROUND, ...o.geo };
-  const bodyD = `M${cx - rx + 3} ${lidY + band} L${cx - brx} ${botY} A${brx} ${bry} 0 0 0 ${cx + brx} ${botY} L${cx + rx - 3} ${lidY + band} Z`;
+function roundTub(o: {
+  body: string;
+  lid?: string;
+  lidFill?: string;
+  tabs?: boolean;
+  geo?: Partial<Round>;
+  /** rim fill (default clear plastic) */
+  rimFill?: string;
+  /** a second rim: a groove half way down the rim */
+  groove?: boolean;
+  /** the lid's inner disc: fill + edge colour (default clear plastic) */
+  inner?: [string, string];
+  /** opacity of the white shine on the lid */
+  shine?: number;
+}) {
+  const g = { ...ROUND, ...o.geo };
+  const { cx, lidY, rx, ry, band, botY, brx, bry } = g;
+  const bw = g.bw ?? rx - 3;
+  const bodyD = `M${cx - bw} ${lidY + band} L${cx - brx} ${botY} A${brx} ${bry} 0 0 0 ${cx + brx} ${botY} L${cx + bw} ${lidY + band} Z`;
   const tabs = o.tabs
     ? `<rect x="${cx - rx - 3.2}" y="${lidY + 1.2}" width="5" height="${band - 1}" rx="1.2" fill="#e9eef2" stroke="${INK}" stroke-width="1.4"/><rect x="${cx + rx - 1.8}" y="${lidY + 1.2}" width="5" height="${band - 1}" rx="1.2" fill="#e9eef2" stroke="${INK}" stroke-width="1.4"/>`
     : '';
+  const [inFill, inEdge] = o.inner ?? ['#f9fbfc', '#c4d0da'];
   return `<defs>${grad('tb', [[0, '#d6dee6'], [0.22, '#ffffff'], [0.7, '#f7f9fb'], [1, '#c9d3dc']])}${grad('lb', [[0, '#c8d3dd'], [0.3, '#eef3f7'], [1, '#c1cdd8']])}
   <clipPath id="bc"><path d="${bodyD}"/></clipPath><clipPath id="lc"><ellipse cx="${cx}" cy="${lidY}" rx="${rx - 5}" ry="${ry - 2.2}"/></clipPath></defs>
   <path d="${bodyD}" fill="url(#tb)"/>
   <g clip-path="url(#bc)">${o.body}</g>
   <path d="${bodyD}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
   ${tabs}
-  <path d="M${cx - rx} ${lidY} A${rx} ${ry} 0 0 0 ${cx + rx} ${lidY} L${cx + rx} ${lidY + band} A${rx} ${ry} 0 0 1 ${cx - rx} ${lidY + band} Z" fill="url(#lb)" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M${cx - rx} ${lidY} A${rx} ${ry} 0 0 0 ${cx + rx} ${lidY} L${cx + rx} ${lidY + band} A${rx} ${ry} 0 0 1 ${cx - rx} ${lidY + band} Z" fill="${o.rimFill ?? 'url(#lb)'}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  ${o.groove ? `<path d="M${cx - rx + 0.6} ${lidY + band / 2} A${rx} ${ry} 0 0 0 ${cx + rx - 0.6} ${lidY + band / 2}" fill="none" stroke="${INK}" stroke-width="1.3"/>` : ''}
   <ellipse cx="${cx}" cy="${lidY}" rx="${rx}" ry="${ry}" fill="${o.lidFill ?? '#eef3f7'}" stroke="${INK}" stroke-width="2.2"/>
-  <ellipse cx="${cx}" cy="${lidY}" rx="${rx - 5}" ry="${ry - 2.2}" fill="#f9fbfc" stroke="#c4d0da" stroke-width="1"/>
+  <ellipse cx="${cx}" cy="${lidY}" rx="${rx - 5}" ry="${ry - 2.2}" fill="${inFill}" stroke="${inEdge}" stroke-width="1"/>
   ${o.lid ? `<g clip-path="url(#lc)"><g transform="translate(${cx} ${lidY}) scale(1 ${(ry / rx).toFixed(3)})">${o.lid}</g></g>` : ''}
-  <path d="M${cx - rx + 9} ${lidY - 6} Q${cx - 22} ${lidY - ry + 1.6} ${cx + 2} ${lidY - ry + 1.2}" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  <path d="M${cx - rx + 9} ${lidY - 6} Q${cx - 22} ${lidY - ry + 1.6} ${cx + 2} ${lidY - ry + 1.2}" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="${o.shine ?? 0.9}"/>`;
+}
+
+/**
+ * Where a print on a round tub's front really sits in the 3/4 view: a point
+ * at front-centre height `yc` moves up toward the sides like the rims do
+ * (`y`), `arc` = a line around the front at that height, `band` = the strip
+ * between two heights.
+ */
+function tubPrint(geo: Partial<Round>) {
+  const g = { ...ROUND, ...geo };
+  const top = g.lidY + g.band + g.ry;
+  const bot = g.botY + g.bry;
+  const bw = g.bw ?? g.rx - 3;
+  const t = (yc: number) => (yc - top) / (bot - top);
+  const sag = (yc: number) => g.ry + (g.bry - g.ry) * t(yc);
+  /** the body's half-width at that height */
+  const half = (yc: number) => bw + (g.brx - bw) * t(yc);
+  const hw = (yc: number) => half(yc) + 3;
+  const f = (v: number) => +v.toFixed(2);
+  const y = (x: number, yc: number) => {
+    const u = Math.min(1, Math.abs(x - g.cx) / hw(yc));
+    return f(yc - sag(yc) * (1 - Math.sqrt(1 - u * u)));
+  };
+  const ends = (yc: number) => [f(g.cx - hw(yc)), f(yc - sag(yc)), f(g.cx + hw(yc))];
+  const arc = (yc: number) => {
+    const [l, ye, r] = ends(yc);
+    return `M${l} ${ye} A${f(hw(yc))} ${f(sag(yc))} 0 0 0 ${r} ${ye}`;
+  };
+  const band = (y0: number, y1: number) => {
+    const [l1, ye1, r1] = ends(y1);
+    return `${arc(y0)} L${r1} ${ye1} A${f(hw(y1))} ${f(sag(y1))} 0 0 1 ${l1} ${ye1}Z`;
+  };
+  return { y, arc, band, half };
 }
 
 // ---------------------------------------------------------------- Tnuva
@@ -1817,6 +1870,184 @@ const BLUE5: Farm = { sky: ['#1a4aa0', '#2f86d6'], hill: ['#8dc63f', '#3f9c3a'],
 const SKY3: Farm = { sky: ['#7cc8ec', '#b2e2f6'], hill: ['#86c540', '#3f9c3a'], tree: ['#6cb33f', '#4c9a35'] };
 const LIME9: Farm = { sky: ['#9cc63a', '#a8cd44'], hill: ['#2f8a3c', '#1f6b34'], tree: ['#3e8a3f', '#2e6b30'] };
 
+// ---------------------------------------------------------------- labneh (round tubs)
+
+const fx2 = (v: number) => +v.toFixed(2);
+
+/** A smooth line through the points (quadratic curves through the midpoints). */
+function smooth(pts: [number, number][]) {
+  let d = `M${fx2(pts[0][0])} ${fx2(pts[0][1])}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x, y] = pts[i];
+    const [nx, ny] = pts[i + 1];
+    d += `Q${fx2(x)} ${fx2(y)} ${fx2((x + nx) / 2)} ${fx2((y + ny) / 2)}`;
+  }
+  const [lx, ly] = pts[pts.length - 1];
+  return `${d}L${fx2(lx)} ${fx2(ly)}`;
+}
+
+/** A cow from the side, facing right, about 20 x 13 (hooves at y 12.8): a Holstein (white, black patches) or one colour. */
+function cow(solid?: string) {
+  const body =
+    'M3 4.2Q3 2.4 5 2.4H13.6Q15 2.4 15.6 3.2L17.4 2.2Q18.4 1.6 19.2 2.4L20 4.6Q20.4 6 19.2 6.4L17.2 6.6Q16.6 7.4 15.8 7.6V12.8H14.4V9.2H13.4V12.8H12V9H6.8V12.8H5.4V9.2H4.4V12.8H3V8.4Q2.6 6.6 3 4.2Z';
+  const c = solid ?? '#222';
+  const tail = `<path d="M3.2 3.6Q1.2 4.4 1.4 8.4" stroke="${c}" stroke-width=".6" fill="none" stroke-linecap="round"/><path d="M16.4 2.6L16 1M17.8 2.1L18.2 .6" stroke="${c}" stroke-width=".6" stroke-linecap="round"/>`;
+  if (solid) return `${tail}<path d="${body}" fill="${solid}"/>`;
+  return `${tail}<path d="${body}" fill="#fff" stroke="#222" stroke-width=".55" stroke-linejoin="round"/>
+    <path d="M6 2.4Q8.6 3.2 8 5.6Q6.8 7.4 4.4 6.6Q3.4 4.4 4.4 2.8ZM10.6 2.4H13Q13.2 4.6 11.8 5.6Q10.2 5.2 10.6 2.4ZM15.4 3.4L17.4 2.2Q18.6 1.6 19.2 2.6L19.4 4.2Q17.6 4.6 16.6 6.4Q15.6 5.6 15.4 3.4Z" fill="#222"/>
+    <path d="M7.6 9Q8.6 10.4 9.8 9" fill="#f2b8b0" stroke="#222" stroke-width=".35"/>`;
+}
+
+/**
+ * Rama "לבנה אלהנא" 800 g: a wide white tub, the labneh seen through the
+ * clear lid; blue sky band with white clouds and a sun, kashrut stamps, the
+ * yellow "ראמה" box under a red "מחלבת" tab, a purple 5% circle, the red
+ * name, green hills with three Holsteins, a cowshed and a tree.
+ */
+function ramaLabneh() {
+  const geo = { lidY: 31, ry: 15, band: 6, botY: 104, brx: 51, bry: 8.5 };
+  const { y, band } = tubPrint(geo);
+  // Measured on the photo (fx, fy across the front), scaled onto the tub.
+  const X = (fx: number) => fx2(9 + (fx - 0.105) * 124.6);
+  const Yc = (fy: number) => fx2(52 + (fy - 0.2) * 77.6);
+  const P = (fx: number, fy: number): [number, number] => [X(fx), y(X(fx), Yc(fy))];
+  const RED = '#d8262c';
+  const BRN = '#4a2a12';
+  const INKD = '#15240f';
+  const clouds = [[0.1, 5.6], [0.17, 4.4], [0.24, 5.8], [0.31, 4.2], [0.38, 5], [0.45, 4], [0.52, 4.8], [0.59, 4.2], [0.66, 5.2], [0.73, 4.4], [0.8, 5.6], [0.87, 4.2], [0.94, 5.2], [1, 4.6]]
+    .map(([fx, r]) => {
+      const [x, cy] = P(fx, 0.445);
+      return `<circle cx="${x}" cy="${cy}" r="${r}"/>`;
+    })
+    .join('');
+  const [sx, sy] = P(0.335, 0.475);
+  const ray = (r: number, a: number) => `${fx2(sx + r * Math.cos(a))} ${fx2(sy + r * Math.sin(a))}`;
+  const rays = Array.from({ length: 18 }, (_, i) => {
+    const a = (i / 18) * Math.PI * 2;
+    return `M${ray(4.8, a - 0.14)}L${ray(i % 2 ? 7.8 : 9.8, a)}L${ray(4.8, a + 0.14)}Z`;
+  }).join('');
+  const sun = `<path d="${rays}" fill="#f1bd1d"/><circle cx="${sx}" cy="${sy}" r="4.3" fill="#f6c623"/><circle cx="${sx}" cy="${sy}" r="3.3" fill="#fde7a2"/>
+    <path d="M${sx} ${sy}m-.3 .4a.9 .9 0 0 1 1.2 -1.2a1.8 1.8 0 0 1 .8 2.5a2.6 2.6 0 0 1 -3.4 .5" stroke="#e5a613" stroke-width=".6" fill="none" stroke-linecap="round"/>`;
+  const hill = (pts: [number, number][], fill: string) => `<path d="${smooth(pts.map(([a, b]) => P(a, b)))}L132 128L-4 128Z" fill="${fill}"/>`;
+  const hills =
+    hill([[0, 0.725], [0.12, 0.715], [0.25, 0.705], [0.38, 0.722], [0.5, 0.735], [0.62, 0.728], [0.74, 0.705], [0.84, 0.69], [0.93, 0.7], [1.04, 0.72]], '#66ae40') +
+    hill([[0, 0.87], [0.15, 0.865], [0.3, 0.9], [0.45, 0.905], [0.58, 0.88], [0.72, 0.87], [0.86, 0.885], [1.04, 0.87]], '#3f8c30');
+  // the cowshed (X 50.7-87.5, roof Yc(.735) to base Yc(.86)) and the tree
+  const [b0, b1] = [Yc(0.735), Yc(0.86)];
+  const e = fx2(b0 + 3);
+  const posts = [63, 67.6, 72.2, 76.8, 81.4].map((x) => `M${x} ${e}V${b1}`).join('');
+  const shed = `<path d="M58.6 ${e}H86.4V${b1}H58.6Z" fill="#2e2e2c"/>
+    <path d="M50.8 ${e}L54.6 ${b0}L58.6 ${e}V${b1}H50.8Z" fill="#fff" stroke="#222" stroke-width=".5" stroke-linejoin="round"/><rect x="53.4" y="${fx2(b1 - 4.6)}" width="2.6" height="4.6" fill="#2e2e2c"/>
+    <path d="M54.6 ${b0}H84.4L88 ${e}H58.6Z" fill="#ecebe4" stroke="#222" stroke-width=".5" stroke-linejoin="round"/>
+    <path d="${posts}" stroke="#fff" stroke-width=".7"/><path d="M58.6 ${fx2(b1 - 3.2)}H86.4M58.6 ${fx2(b1 - 1.4)}H86.4" stroke="#fff" stroke-width=".55"/>
+    <path d="M58.6 ${e}H86.4V${b1}H58.6Z" fill="none" stroke="#222" stroke-width=".45"/>`;
+  const [tx, ty] = P(0.82, 0.73);
+  const tb = y(tx, Yc(0.86));
+  const tree = `<path d="M${tx} ${fx2(ty + 2)}V${tb}" stroke="#3a2a1a" stroke-width="1.1"/>
+    <g transform="translate(${tx} ${ty}) scale(1.25)"><path d="M-5 .6Q-5.8 -3.4 -2 -4Q0 -5.6 2.4 -3.8Q5.8 -2.6 4.8 .8Q4 3.6 0 3.2Q-4.2 3.6 -5 .6Z" fill="#5aa83a" stroke="#1d3a12" stroke-width=".45"/><path d="M-2.4 -1.6Q-1 -2.8 .6 -2.2M1.4 .4Q2.6 -.2 3 -1.4" stroke="#2f6b22" stroke-width=".35" fill="none"/></g>`;
+  const cows = ([[0.225, 0.785, -1], [0.345, 0.79, -1], [0.29, 0.885, 1]] as const)
+    .map(([fx, fy, dir]) => {
+      const [x, cy] = P(fx, fy);
+      return `<g transform="translate(${x} ${cy}) scale(${dir * 0.6} .6) translate(-11 -7)">${cow()}</g>`;
+    })
+    .join('');
+  // kashrut stamps on the left, the logo box, the fat circle, the name
+  const [k1x, k1y] = P(0.205, 0.457);
+  const [k2x, k2y] = P(0.205, 0.572);
+  const [k3x, k3y] = P(0.205, 0.648);
+  const crest = `M-3 2.8V-1.2Q-3 -2.6 -1.5 -2.6Q0 -4 1.5 -2.6Q3 -2.6 3 -1.2V2.8Z`;
+  const stamps = `<g transform="translate(${k1x} ${k1y})"><path d="${crest}" fill="#fff" stroke="#3a3a3a" stroke-width=".45"/><path d="M-1.8 -.6H1.8M-1.8 .9H1.8" stroke="#3a3a3a" stroke-width=".4" stroke-dasharray=".8 .3"/></g>
+    ${stamp(k2x, k2y, 5.6, 7, '#3a3a3a')}${T(k3x, fx2(k3y + 1), 1.9, '#3a3a3a', 'חלבי', 3.6, { weight: 700 })}`;
+  const [lx, ly] = P(0.5315, 0.4945);
+  const logo = `<path d="${rbox(lx - 13.15, ly - 6.3, 26.3, 12.6, 2.4)}" fill="#f5c21b" stroke="${BRN}" stroke-width="1.2"/>
+    <path d="${rbox(lx - 11.7, ly - 4.9, 23.4, 9.8, 1.4)}" fill="none" stroke="${BRN}" stroke-width=".35"/>
+    ${T(lx, fx2(ly + 3.2), 8.8, BRN, 'ראמה', 20.4, { weight: 900 })}
+    <path d="${rbox(lx - 7, ly - 10.3, 11.1, 4.9, 1.2)}" fill="${RED}"/>${T(fx2(lx - 1.45), fx2(ly - 6.8), 3.3, '#fff', 'מחלבת', 8.2, { weight: 700 })}`;
+  const [px, py] = P(0.8, 0.535);
+  const fat = `<circle cx="${px}" cy="${py}" r="5.9" fill="#5b2a7c" stroke="#f2c64a" stroke-width=".7"/>
+    ${T(fx2(px + 0.2), fx2(py + 0.6), 4.6, '#fff', '5%', 6, { weight: 700 })}${T(px, fx2(py + 3.7), 2.4, '#fff', 'שומן', 4.6, { weight: 700 })}`;
+  const [nx, ny] = P(0.5225, 0.697);
+  const [wx, wy] = P(0.875, 0.875);
+  const body = `<defs>${shade('rs', 0.16, 0.24)}</defs>
+    <path d="${band(Yc(0.395), Yc(0.76))}" fill="#fff"/><path d="${band(Yc(0.262), Yc(0.415))}" fill="#1f5fae"/>
+    <g fill="#fff">${clouds}</g>${sun}${hills}${shed}${tree}${cows}${stamps}${logo}${fat}
+    ${T(nx, ny, 10.4, RED, 'לבנה אלהנא', 53, { weight: 900 })}
+    ${T(X(0.56), Yc(0.955), 2.8, INKD, 'מחלב בקר מפוסטר', 22, { weight: 600 })}${T(wx, wy, 2.6, INKD, '800 גרם', 7.4, { weight: 700 })}
+    <rect x="0" y="30" width="128" height="98" fill="url(#rs)"/>`;
+  const lid = `<circle r="60" fill="#f7f3e8"/><path d="M-34 -6Q-20 -26 8 -20Q32 -12 28 6Q22 24 -4 22Q-26 18 -22 2Q-18 -10 2 -8Q16 -6 12 4" stroke="#e5dcc6" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M-44 14Q-36 30 -12 34M30 26Q40 18 44 4" stroke="#ebe3d0" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  return roundTub({ body, lid, geo, inner: ['#f7f3e8', '#c9d3db'] });
+}
+
+/**
+ * Jacobs Farm "לאבנה" 500 g: dark brown double-rim lid with its white print,
+ * plaid (white, blue, brown) top and bottom, a dark band with dotted lines,
+ * the round brown "משק יעקבס" logo, the name, and a farmer, a child and a
+ * cow on the bottom plaid.
+ */
+function jacobsLabneh() {
+  const geo = { lidY: 22, ry: 13, band: 12, botY: 111, brx: 43.5, bry: 8, bw: 49.7 };
+  const { y, arc, band, half } = tubPrint(geo);
+  const X = (gx: number) => fx2(64 + (gx - 0.497) * 117);
+  const Yc = (gy: number) => fx2(47 + (gy - 0.07) * 78.7);
+  const P = (gx: number, gy: number): [number, number] => [X(gx), y(X(gx), Yc(gy))];
+  const BRN = '#3e2a22';
+  // plaid: stripes around the tub (closer together toward the sides) and along it
+  const V: [number, number, string][] = [[0, 1.1, '#6d9ad8'], [1.9, 0.35, '#6d9ad8'], [3.8, 0.6, '#97775f'], [5.9, 0.3, '#3f68a6'], [7.6, 1.4, '#c3d8f1']];
+  const R = half(47);
+  let plaid = '';
+  for (let u = -R * 1.56; u < R * 1.56; u += 10)
+    for (const [o, w, c] of V) {
+      const th = (u + o) / R;
+      if (Math.abs(th) > 1.5) continue;
+      const xt = 64 + half(47) * Math.sin(th);
+      const xb = 64 + half(119) * Math.sin(th);
+      plaid += `<path d="M${fx2(xt)} ${fx2(y(xt, 47) - 3)}L${fx2(xb)} ${fx2(y(xb, 119) + 3)}" stroke="${c}" stroke-width="${fx2(w * Math.cos(th))}" opacity=".85"/>`;
+    }
+  const H: [number, number, string][] = [[0.1, 1.1, '#6d9ad8'], [0.13, 0.35, '#97775f'], [0.158, 1.2, '#c3d8f1'], [0.18, 0.3, '#3f68a6'], [0.812, 1.1, '#6d9ad8'], [0.84, 0.35, '#97775f'], [0.868, 1.3, '#c3d8f1'], [0.897, 0.3, '#3f68a6'], [0.924, 1.1, '#6d9ad8'], [0.952, 0.45, '#97775f']];
+  plaid += H.map(([gy, w, c]) => `<path d="${arc(Yc(gy))}" stroke="${c}" stroke-width="${w}" fill="none" opacity=".85"/>`).join('');
+  const seg = (gx0: number, gx1: number, gy: number) => {
+    const [x0, x1, yc] = [X(gx0), X(gx1), Yc(gy)];
+    const xm = (x0 + x1) / 2;
+    const [y0, y1, ym] = [y(x0, yc), y(x1, yc), y(xm, yc)];
+    return `M${x0} ${y0}Q${fx2(xm)} ${fx2(2 * ym - (y0 + y1) / 2)} ${x1} ${y1}`;
+  };
+  const dots = (gy: number) => `<path d="${arc(Yc(gy))}" stroke="#fff" stroke-width=".55" stroke-dasharray=".05 1.25" stroke-linecap="round" fill="none"/>`;
+  const [lx, ly] = P(0.272, 0.406);
+  const ring = 'JACOBS FARM'
+    .split('')
+    .map((ch, i, a) => (ch === ' ' ? '' : `<g transform="rotate(${fx2(-62 + (124 * i) / (a.length - 1))})">${T(0, -11.2, 2.4, '#fff', ch, ch === 'M' ? 1.9 : 1.4, { weight: 400 })}</g>`))
+    .join('');
+  const logo = `<g transform="translate(${lx} ${ly}) scale(.92 1)"><circle r="16.2" fill="${BRN}"/><circle r="14.8" fill="none" stroke="#fff" stroke-width=".5"/><circle r="13.8" fill="none" stroke="#fff" stroke-width=".25"/>${ring}
+    <path d="M-3.6 -3.4V-6.6L-2 -9L-.4 -6.6V-3.4ZM-.4 -6L3.8 -6.6L4.6 -5V-3.4H-.4M-2.4 -3.4V-5H-1.6V-3.4M1.2 -4.8H2.4V-3.4" fill="none" stroke="#fff" stroke-width=".45" stroke-linejoin="round"/>
+    ${T(0, 0.4, 3.6, '#fff', 'משק', 7, { weight: 700 })}${T(0, 6.9, 6.6, '#fff', 'יעקבס', 20, { weight: 900 })}${T(0, 10.7, 2, '#fff', 'Since 1996', 7.6, { weight: 400, font: SCRIPT })}</g>`;
+  const [nx, ny] = P(0.539, 0.468);
+  const [fx, fy] = P(0.548, 0.624);
+  const [qx, qy] = P(0.611, 0.624);
+  const [cx, cy] = P(0.543, 0.727);
+  // the farmer, the child and the cow (black), standing on the bottom plaid
+  const feet = y(X(0.57), Yc(0.928));
+  const BLK = '#16130f';
+  const person = (x: number, s: number, hat: boolean) =>
+    `<g transform="translate(${x} ${feet}) scale(${s})">${hat ? '<path d="M-1 -10.4H1V-9.4H1.7V-8.9H-1.7V-9.4H-1Z"/>' : ''}<circle cy="-7.7" r="1"/><path d="M-1.5 -6.5H1.5L1.7 -2.8H1V0H.25V-2.8H-.25V0H-1V-2.8H-1.7Z"/></g>`;
+  const people = `<g fill="${BLK}">${person(X(0.515), 0.92, true)}${person(X(0.5415), 0.78, false)}</g>
+    <g transform="translate(${X(0.5975)} ${feet}) scale(-.48 .6) translate(-11 -12.8)">${cow(BLK)}</g>`;
+  const body = `<defs>${shade('js', 0.2, 0.3)}${grad('jr', [[0, '#2a1b16'], [0.28, '#5c4239'], [0.6, '#3e2a23'], [1, '#22160f']])}</defs>
+    <rect x="0" y="20" width="128" height="108" fill="#f3f5f8"/>${plaid}
+    <path d="${band(Yc(0.962), 126)}" fill="#e6e9ee"/>
+    <path d="${band(Yc(0.195), Yc(0.788))}" fill="#1f2623"/>${dots(0.262)}${dots(0.763)}
+    ${logo}${T(nx, ny, 6.6, '#fff', 'לאבנה', 20.8, { weight: 500 })}
+    <path d="${seg(0.422, 0.639, 0.529)}${seg(0.422, 0.639, 0.542)}" stroke="#fff" stroke-width=".35" fill="none"/>
+    ${T(fx, fy, 3.9, '#fff', 'שומן', 8.6, { weight: 500 })}${T(qx, qy, 3.9, '#fff', '5%', 3.6, { weight: 500 })}
+    ${T(cx, cy, 3.8, '#fff', 'תכולה: 500 גרם', 20.4, { weight: 500 })}${people}
+    <rect x="0" y="20" width="128" height="108" fill="url(#js)"/>`;
+  const lid = `<circle r="40" fill="none" stroke="#fff" stroke-width="2"/><circle r="35.5" fill="none" stroke="#fff" stroke-width=".9"/>
+    ${T(0, 8, 22, '#fff', 'לאבנה', 46, { weight: 800 })}
+    <path d="M-6 -20V-26L-3 -30L0 -26V-20ZM0 -25L7 -26L8.4 -23V-20H0" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+    ${T(0, 23, 6, '#fff', 'משק יעקבס', 28, { weight: 700 })}`;
+  return roundTub({ body, lid, geo, lidFill: '#4a332b', rimFill: 'url(#jr)', groove: true, inner: ['#3b2720', '#271913'], shine: 0.35 });
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -1858,6 +2089,8 @@ const PICS: Record<string, () => string> = {
   'bernoli-pita': bernoliPita,
   'dagan-flour': daganFlour,
   'sugat-flour': sugatFlour,
+  'rama-labneh': ramaLabneh,
+  'jacobs-labneh': jacobsLabneh,
 };
 
 /** True when the product has its own drawing. */

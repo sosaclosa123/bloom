@@ -682,8 +682,16 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             photo shows it; the pill is hidden). QA brands.cjs also opens
             mac & cheese (yellow cheese) + homemade pizza (mozzarella).
             Sheet: `ONLY=gilboa,emek PHOTOS=... node qa/product-sheet.cjs`.
-            Labneh, butter, parmesan: only ONE pack each has a label photo
-            on OFF (others none) -> wait.
+            Labneh DONE (Dec 11): Jacobs Farm 500 g (default, closest to
+            the MoH labneh; no red label) and Rama "לבנה אלהנא" 800 g (red
+            sodium label on the tub, E202 + E1401); pick for Rama = Jacobs
+            (less salt + more protein, but more kcal). Drawings `ramaLabneh` /
+            `jacobsLabneh`: `roundTub` got options (body width `bw`, rim fill,
+            `groove` = double rim, inner disc colours, shine) and
+            `tubPrint(geo)` = prints that curve around the tub in the 3/4 view
+            (`y`, `arc`, `band`, `half`); `cow()` (Holstein or one colour),
+            `smooth()`. QA brands.cjs opens the labneh pita too.
+            Butter, parmesan: only ONE pack each has a label photo on OFF.
         [~] 6b spreads/sauces. Tahini DONE (Dec 10): Al Arz 1 kg (default),
             Har Bracha (no fiber line -> `notPrinted` fiber; `gradeOf` gives
             no Nutri-Score fiber points for it, the official rule; red sat-fat
@@ -781,9 +789,10 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             NEXT: other grains (only ONE label photo so far for tortilla
             Saborito 7290015009126, ptitim Osem 7290106575011, whole wheat
             pita Al-Shams 7290015410304, whole wheat bread Lachmenu
-            7290001009277) + cans. Labneh Rama 7290005318337 + Jacobs
-            7290008866705 both have label photos (6a dairy); parmesan
-            Zanelli only. Most used: crushed tomatoes 27 recipes, rice 23,
+            7290001009277) + cans (OFF search results for chickpeas,
+            tomatoes, rice, bread, tuna, olives: prod/dl2 keys chick4,
+            tom4, rice4, bread4, can4; not looked at yet). Labneh: done
+            (see 6a); parmesan Zanelli only. Most used: crushed tomatoes 27 recipes, rice 23,
             pita 17, flour 15, whole wheat bread 14, chickpeas 14, tomato
             paste 11, olives 11.
             Photos are in scratchpad prod/det/<code>; `node sheet.cjs

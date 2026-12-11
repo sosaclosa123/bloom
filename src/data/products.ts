@@ -39,6 +39,8 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   bernoli: { he: 'ברנולי', en: 'Bernoli' },
   dagan: { he: 'דגן', en: 'Dagan' },
   sugat: { he: 'סוגת', en: 'Sugat' },
+  jacobs: { he: 'משק יעקבס', en: 'Jacobs Farm' },
+  rama: { he: 'ראמה', en: 'Rama' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -76,6 +78,18 @@ export const PRODUCTS: Product[] = [
     id: 'tnuva-white-5', ing: 'white-cheese', brand: 'tnuva', he: 'גבינה לבנה 5%', en: 'White cheese 5%', size: '500 g', code: '7290004127800',
     n: N(98, 9, 4.3, 4.3, 5, 3, 200),
     ingHe: 'חלב, מלח', ingEn: 'Milk, salt', adds: [], checked: '2026-12-10',
+  },
+  // ---- labneh (לבנה 5%). Both packs carry a full label + ingredient list on
+  // their photos; Rama's tub has the red "high sodium" label printed on it.
+  {
+    id: 'jacobs-labneh', ing: 'labneh', brand: 'jacobs', he: 'לאבנה 5%', en: 'Labneh 5%', size: '500 g', code: '7290008866705',
+    n: N(105, 12, 3, 1.5, 5, 3, 240), red: [],
+    ingHe: 'חלב בקר מפוסטר, חלבוני חלב, מלח, חומר משמר (E202)', ingEn: 'Pasteurized cow milk, milk proteins, salt, preservative (E202)', adds: ['E202'], checked: '2026-12-11',
+  },
+  {
+    id: 'rama-labneh', ing: 'labneh', brand: 'rama', he: 'לבנה אלהנא 5%', en: 'Labneh Al-Hana 5%', size: '800 g', code: '7290005318337',
+    n: N(81, 8, 1, 0.5, 5, 3, 450), red: ['sodium'],
+    ingHe: 'חלב בקר מפוסטר, מלח, חומר משמר (E202), מייצב (E1401)', ingEn: 'Pasteurized cow milk, salt, preservative (E202), stabilizer (E1401, acid-treated starch)', adds: ['E202', 'E1401'], checked: '2026-12-11',
   },
   // ---- yogurt (יוגורט 3%)
   {
@@ -323,6 +337,8 @@ export const PRODUCTS: Product[] = [
 export const DEFAULT_PRODUCT: Record<string, string> = {
   cottage: 'tnuva-cottage-5',
   'white-cheese': 'tnuva-white-5',
+  // Closest to the Ministry of Health labneh 5% (kcal, salt).
+  labneh: 'jacobs-labneh',
   feta: 'piraeus-feta-5',
   yogurt: 'tnuva-yogurt-3',
   milk: 'tnuva-milk-1',

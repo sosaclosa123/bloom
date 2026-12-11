@@ -533,6 +533,44 @@ const RUNS = [
       await cut('flour-sugat');
       await p.keyboard.press('Escape');
     }
+    // ---- labneh (Jacobs = default: no red label, the healthiest; Rama: red sodium label, and with Rama
+    //      in use the healthier card = Jacobs: less salt + more protein, but more calories)
+    await openRecipe(he ? 'פיתה לבנה וזעתר' : "Labneh & za'atar pita");
+    const lbRow = p.locator('.kt-ing2 > li', { hasText: he ? 'לאבנה' : 'Labneh' });
+    if ((await lbRow.count()) !== 1) bad(`labneh pita: ${await lbRow.count()} "labneh" rows (want 1)`);
+    else {
+      if (!(he ? /משק יעקבס/ : /Jacobs Farm/).test(await lbRow.textContent())) bad('labneh pita: the labneh row is not Jacobs Farm');
+      await lbRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`labneh has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Jacobs labneh: no red label');
+      if (await p.locator('.pr-better').count()) bad('Jacobs labneh: a "healthier" card (want none: it is the healthier one)');
+      const jl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!jl.includes('105') || !jl.includes('240') || !jl.includes('12') || !(he ? /חלבוני חלב/ : /milk proteins/).test(jl)) bad(`Jacobs labneh label: ${jl.slice(0, 260)}`);
+      const amt = (await p.locator('.pr-label .hl-label-amt').textContent()).trim();
+      if (amt !== (he ? '500 גרם' : '500 g')) bad(`Jacobs labneh pack size "${amt}"`);
+      await shot('labneh');
+      await cut('labneh');
+      await reachable('labneh');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'ראמה' : 'Rama' }).click();
+      await settle();
+      const rl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!rl.includes('81') || !rl.includes('450') || !(he ? /E1401/ : /E1401/).test(rl)) bad(`Rama labneh label: ${rl.slice(0, 260)}`);
+      if ((await p.locator('.pr-label .hl-red').count()) !== 1) bad('Rama labneh: want 1 red label (sodium, as on its tub)');
+      await cut('labneh-rama');
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Rama labneh', (k) => k.brand?.labneh === 'rama-labneh');
+      await p.waitForTimeout(200);
+      const bt = (await p.locator('.pr-better-text').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /משק יעקבס/ : /Jacobs Farm/).test(bt) || !bt.includes('240') || !bt.includes('450')) bad(`healthier than Rama labneh = "${bt}"`);
+      await shot('labneh-rama');
+      await cut('labneh-rama-used');
+      await p.locator('.pr-better .btn').click();
+      await saved('labneh back to Jacobs = the default', (k) => !k.brand?.labneh);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();
