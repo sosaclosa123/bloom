@@ -44,6 +44,8 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   starkist: { he: 'סטארקיסט', en: 'StarKist' },
   viliger: { he: 'ויליגר', en: 'Viliger' },
   filtuna: { he: 'פילטונה', en: 'Filtuna' },
+  duet: { he: 'דואט', en: 'Duet' },
+  lachmenu: { he: 'לחמנו', en: 'Lachmenu' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -366,6 +368,28 @@ export const PRODUCTS: Product[] = [
     n: N(123, 27.7, 1.57, 0, 0.61, 0.24, 197.72), drained: true, red: [],
     ingHe: 'נתחי טונה (70%), מים (29.13%), מלח (0.87%).', ingEn: 'Tuna chunks (70%), water (29.13%), salt (0.87%).', adds: [], checked: '2026-12-11',
   },
+  // ---- whole wheat bread (sliced loaves in bags). Labels per 100 g as printed.
+  {
+    // Duet "לחם מלא אמיתי נורווגי" on natural sourdough (photos: the bag, the red label strip).
+    // "About 650 g". Adds up with fiber at 2 kcal (244). Sodium 399 mg is not ABOVE 400: no red label.
+    id: 'duet-bread-ww', ing: 'bread-ww', brand: 'duet', he: 'לחם מלא אמיתי נורווגי', en: 'Norwegian real whole wheat bread', size: '650 g', code: '7290011142384',
+    n: N(244, 8.3, 37, 0, 6.4, 0.3, 399, 2.4), red: [],
+    ingHe: 'קמח חיטה מלאה (94% מהקמחים, 45% מהלחם) (מכיל גלוטן), מים, זרעי פשתן 6%, זרעי שיפון 3%, שיבולת שועל 3% (גלוטן), זרעי חמניות 3%, פרג 1%, שומשום 1%, מחמצת טבעית, גלוטן חיטה (גלוטן), מלח שולחן, שמן חמניות, חומר משמר E-282, שמרים.',
+    ingEn: 'Whole wheat flour (94% of the flours, 45% of the bread) (contains gluten), water, flax seeds 6%, rye kernels 3%, oats 3% (gluten), sunflower seeds 3%, poppy seeds 1%, sesame 1%, natural sourdough, wheat gluten, table salt, sunflower oil, preservative (E282), yeast.',
+    adds: ['E282'], checked: '2026-12-11',
+  },
+  {
+    // Lachmenu "לחם 100% קמח מלא", "ללא תוספת סוכר" (photos: the bag, its printed panel). Packed
+    // weight 600 g. No sugars line -> notPrinted (n keeps the MoH whole wheat bread's 2.5 g, only
+    // for comparing). Its energy adds up with fiber at 0 kcal (4 x protein + 4 x carbs + 9 x fat =
+    // 174). Sodium 495 mg is above the 400 mg line, yet the printed panel (a 2025 photo) carries no
+    // red label: red [] as printed.
+    id: 'lachmenu-bread-ww', ing: 'bread-ww', brand: 'lachmenu', he: 'לחם 100% קמח מלא', en: '100% whole wheat bread', size: '600 g', code: '7290001009277',
+    n: N(172, 14.1, 21.4, 2.5, 3.6, 0.6, 495, 13.1), notPrinted: ['sugars'], red: [],
+    ingHe: 'מים, קמח חיטה מלא (גלוטן) (33.4% ממשקל הלחם, 100% ממשקל הקמחים), גלוטן חיטה, סיבים תזונתיים (שיבולת שועל), שמרים, גרעיני פשתן, דגנים (3%), מלח, חומרים משמרים (E-282, E-202), קמח סויה, מווסת חומציות (E-330), מתחלבים (E-471, E-472e), אנזימים, חומר מעכב חמצון (E-300).',
+    ingEn: 'Water, whole wheat flour (gluten) (33.4% of the bread, 100% of the flours), wheat gluten, dietary fiber (oat), yeast, flax seeds, grains (3%), salt, preservatives (E282, E202), soy flour, acidity regulator (E330), emulsifiers (E471, E472e), enzymes, antioxidant (E300).',
+    adds: ['E282', 'E202', 'E330', 'E471', 'E472e', 'E300'], checked: '2026-12-11',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -390,4 +414,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   flour: 'dagan-flour',
   // Closest to the Ministry of Health tuna in water (kcal, protein, salt).
   'tuna-can': 'viliger-tuna',
+  // Closest to the Ministry of Health whole wheat bread (kcal, fat, salt).
+  'bread-ww': 'duet-bread-ww',
 };

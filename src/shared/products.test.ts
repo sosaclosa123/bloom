@@ -46,9 +46,11 @@ describe('product data (labels read from the package photos)', () => {
       expect(n.sugars, p.id).toBeLessThanOrEqual(n.carbs + 0.05);
       expect(n.satFat, p.id).toBeLessThanOrEqual(n.fat + 0.05);
       for (const v of Object.values(n)) expect(v, p.id).toBeGreaterThanOrEqual(0);
-      // Atwater: 4 kcal/g protein and carbohydrate, 9 fat, 2 fiber (EU 1169/2011 Annex XIV).
-      const atwater = 4 * n.protein + 4 * n.carbs + 9 * n.fat + 2 * n.fiber;
-      expect(Math.abs(n.kcal - atwater), `${p.id}: ${n.kcal} kcal vs ${Math.round(atwater)}`).toBeLessThanOrEqual(Math.max(10, n.kcal * 0.1));
+      // Atwater: 4 kcal/g protein and carbohydrate, 9 fat, 2 fiber (EU 1169/2011 Annex XIV). Some
+      // Israeli labels count fiber at 0 or 4 kcal/g: each label adds up by its own rule.
+      const atwater = (fiberKcal: number) => 4 * n.protein + 4 * n.carbs + 9 * n.fat + fiberKcal * n.fiber;
+      const off = Math.min(...[0, 2, 4].map((f) => Math.abs(n.kcal - atwater(f))));
+      expect(off, `${p.id}: ${n.kcal} kcal vs ${Math.round(atwater(2))}`).toBeLessThanOrEqual(Math.max(10, n.kcal * 0.1));
     }
   });
 
@@ -262,6 +264,29 @@ describe('healthier brand', () => {
     expect(healthierThan(list, fi, tu)?.id).toBe('starkist-tuna');
     expect(healthierThan(list, sk, tu)).toBeNull();
     expect(healthierThan(list, rl, tu)).toBeNull();
+  });
+
+  it('whole wheat bread: each label adds up by its own rule; Lachmenu is the pick for Duet (fewer kcal, more fiber + protein, but more salt)', () => {
+    const br = INGREDIENT.get('bread-ww')!;
+    const du = P('duet-bread-ww');
+    const lm = P('lachmenu-bread-ww');
+    const four = (p: Product) => 4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat;
+    expect(Math.abs(four(du) + 2 * du.n.fiber - du.n.kcal)).toBeLessThanOrEqual(1); // fiber at 2 kcal
+    expect(Math.abs(four(lm) - lm.n.kcal)).toBeLessThanOrEqual(3); // fiber at 0 kcal
+    expect(lm.notPrinted).toEqual(['sugars']); // no sugars line on its label
+    // As printed: Duet's 399 mg sodium is not above 400; Lachmenu's panel shows none.
+    expect(redOf(du, br)).toEqual([]);
+    expect(redOf(lm, br)).toEqual([]);
+    expect(DEFAULT_PRODUCT['bread-ww']).toBe('duet-bread-ww');
+    const list = productsOf(PRODUCTS, 'bread-ww');
+    expect(healthierThan(list, du, br)?.id).toBe('lachmenu-bread-ww');
+    expect(whyBetter(lm, du, br)).toEqual([
+      { k: 'kcal', n: 72 },
+      { k: 'fiber', a: 13.1, b: 2.4 },
+      { k: 'protein', a: 14.1, b: 8.3 },
+      { k: 'butSalt', a: 495, b: 399 },
+    ]);
+    expect(healthierThan(list, lm, br)).toBeNull();
   });
 
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {

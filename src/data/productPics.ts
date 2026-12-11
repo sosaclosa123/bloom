@@ -1555,9 +1555,9 @@ const SCRIPT = "'Segoe Script', 'Dancing Script', 'Brush Script MT', cursive";
 /**
  * Kellogg's Corn Flakes MAXI 750 g (photos: front + side): white box, yellow
  * "MAXI" band, the big red script name (its last letter runs off the
- * front), black "CORN FLAKES", the green rooster (red comb and wattle,
- * yellow beak) beside a white bowl of golden flakes, the red sodium label
- * on the rooster, "x25" servings. Side: green with a lighter wave, barcode.
+ * front), black "CORN FLAKES", a green corner (drawn here as an ear of
+ * corn in green husks, not the box's mascot) beside a white bowl of golden
+ * flakes, the red sodium label on it, "x25" servings. Side: green with a lighter wave, barcode.
  */
 function kelloggsCornflakes() {
   const X = (fx: number) => +(24 + 66 * fx).toFixed(1);
@@ -1571,14 +1571,16 @@ function kelloggsCornflakes() {
   <ellipse cx="58.6" cy="95.1" rx="18.4" ry="20" fill="#fdfdfb" stroke="#d8d8d2" stroke-width=".6"/>
   <ellipse cx="58.6" cy="95.4" rx="16" ry="17.6" fill="#f1efe8"/>
   ${flakes(64, 58.6, 95.6, 14.6, 16.2, 1.9, KELLOGGS_FLAKES, 11, '#a9651c')}
-  <path d="M27.3 82.8C25.5 81 24.9 78.5 25.6 75.8C27 77 28.6 78 30 78C29.3 75 30.6 72.4 32.6 71.4C33.4 73.5 34.4 75.4 35.8 76.4C36.4 73.6 38.6 72.2 41.4 72.4C40.6 74 40.8 76 42.5 78L42.5 81Z" fill="#d6252e"/>
-  <path d="M24 118V89C24.8 86.5 26 84.5 27.5 83C29.5 80.6 33 79.2 36.5 79C39.6 78.9 42.2 79.8 43.6 81.8L44 83.6C44 86 43.3 87.4 42 88.8C40.3 90.6 39.6 92.5 39.8 94.6C40 98 42.6 100.5 43.3 104.5C44 108 43.6 113 43.2 118Z" fill="url(#kg)"/>
-  <path d="M24 98.6C28.5 98.4 32.6 101.2 34.4 105.6C35.8 109.6 35.4 114 34.6 118H24Z" fill="#1a6a2d" opacity=".85"/>
-  <path d="M30.6 104.2a.35 .35 0 1 0 0 .01M32.8 106.6a.35 .35 0 1 0 0 .01M30.4 108.8a.35 .35 0 1 0 0 .01" stroke="#fff" stroke-width=".5" opacity=".45"/>
-  <ellipse cx="37.2" cy="82.4" rx="1.6" ry="1.4" fill="#fff"/>
-  <path d="M42.5 81.9L46.1 78.9L44.2 82.2L45.5 85Z" fill="#f4c21d" stroke="#d79a12" stroke-width=".35" stroke-linejoin="round"/>
-  <path d="M43 85.6C43.6 88.4 43 91.2 41.6 93C40.7 94 39.6 93.4 39.8 92C40.2 89.6 41.4 87.4 43 85.6Z" fill="#d6252e"/>
-  <path d="${rbox(25.4, 112.4, 2.6, 3.2, 0.6)}${rbox(28.4, 112.4, 2.6, 3.2, 0.6)}" fill="#e8efe8" opacity=".85"/>
+  <path d="M27 118C27.5 106 30 95 35.5 86.5C35 96 35.6 107 37 118Z" fill="#1a6a2d"/>
+  <g transform="translate(35 99.5) rotate(13)"><path d="M-4.5 12C-4.8 0 -4.4 -9 -2.6 -13.4C-1.6 -15.6 1.6 -15.6 2.6 -13.4C4.4 -9 4.8 0 4.5 12Z" fill="#f4c21d" stroke="#d79a12" stroke-width=".35"/>
+  <path d="${Array.from({ length: 11 }, (_, r) => {
+    const y = -12.4 + r * 2.2;
+    const half = r < 2 ? 1 : 2;
+    return Array.from({ length: half * 2 }, (_, c) => `M${fx2((c - half) * 2.1 + 0.15)} ${fx2(y)}a.9 .8 0 1 0 1.8 0a.9 .8 0 1 0 -1.8 0Z`).join('');
+  }).join('')}" fill="#f9d64a" stroke="#d9a514" stroke-width=".25"/></g>
+  <path d="M24 118V104C25.5 98 27.4 93 29.6 89.2C29.8 96 31 104 34.4 110C35.6 112.4 36.6 115.2 37 118Z" fill="url(#kg)"/>
+  <path d="M33 118C35.5 111 38.4 105.5 42.6 101.6C43.4 100.8 44 100.3 44.6 100C43.8 106 43.6 112 44 118Z" fill="url(#kg)"/>
+  <path d="M26.2 114C26.8 105 28 97.4 29.4 91.6M38 117C39.4 111.6 41.4 106.2 43.8 101.8" stroke="#7cc46f" stroke-width=".45" fill="none" opacity=".75"/>
   ${redMark(X(0.215), Y(0.927), 5.3, 'sodium')}
   <path d="M84.4 111.6V108.4M84.4 109.8C82.8 109.4 82 108.4 82 107.2C83.4 107.4 84.2 108.3 84.4 109.8ZM84.4 109.2C85.9 108.7 86.7 107.7 86.7 106.5C85.4 106.8 84.6 107.7 84.4 109.2Z" fill="#3f8f3a" stroke="#3f8f3a" stroke-width=".3"/>
   <path d="M80.4 112.2H88.4C88.4 115 86.6 116.8 84.4 116.8C82.2 116.8 80.4 115 80.4 112.2Z" fill="#3f8f3a"/>
@@ -2153,13 +2155,12 @@ function tunaSleeve(o: { caps: Caps; front: string; frontFill: string; topFill: 
   <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
 }
 
-/** StarKist's Charlie the Tuna, about 6.6 x 10.5 from x,y: a blue tuna standing on his tail, red cap, glasses, one fin waving. */
-const charlie = (x: number, y: number) => `<g transform="translate(${x} ${y})">
-  <path d="M2 9.6C1.4 9 1.2 7.6 1.5 6.2C1.7 4.8 1.4 3.8 1.8 2.8C2.2 1.9 3.2 1.5 4 1.9C4.8 2.3 5 3.3 4.8 4.4C4.6 5.6 4.4 6.8 4.2 8C4.1 8.8 3.7 9.5 3 9.7ZM2.4 9.4L1.1 10.5H4.3L3.4 9.4ZM4.5 4.6C5.3 4.1 5.9 3.2 6.4 2.2L6.8 2.5C6.3 3.6 5.6 4.6 4.6 5.4Z" fill="#2f6fc8"/>
-  <path d="M2.3 6.4C2.6 7.6 3 8.4 3.6 8.8" stroke="#c4dcf7" stroke-width=".7" fill="none" stroke-linecap="round"/>
-  <path d="M2.3 1.7C2.5 .6 3.6 0 4.4 .4C4.9 .7 4.8 1.4 4.3 1.7C3.7 2.1 2.8 2.1 2.3 1.7Z" fill="#e1352b"/>
-  <circle cx="2.7" cy="2.9" r=".55" fill="#fff" stroke="#1d1d1b" stroke-width=".25"/><circle cx="3.9" cy="2.9" r=".55" fill="#fff" stroke="#1d1d1b" stroke-width=".25"/>
-  <path d="M2.6 4.3Q3.2 4.7 3.9 4.3" stroke="#fff" stroke-width=".35" fill="none" stroke-linecap="round"/></g>`;
+/** A small blue tuna swimming left (about 9 x 4.6 from x,y): body, tail, fins, a light belly line and an eye. */
+const tunaFish = (x: number, y: number) => `<g transform="translate(${x} ${y})">
+  <path d="M.3 2.4C1.4 1 3.1 .4 4.9 .5C6.2 .6 7 1.2 7.6 1.9L9.2 .4L8.6 2.4L9.2 4.4L7.6 2.9C7 3.6 6.2 4.1 4.9 4.2C3.1 4.3 1.4 3.7 .3 2.4Z" fill="#2f6fc8"/>
+  <path d="M3.6 .7L4.6 -.4L5.2 .6ZM4.2 4.1L5 4.9L5.4 4" fill="#2f6fc8"/>
+  <path d="M1.3 2.9C2.8 3.5 4.7 3.6 6.6 3" stroke="#c4dcf7" stroke-width=".55" fill="none" stroke-linecap="round"/>
+  <circle cx="1.6" cy="2" r=".42" fill="#fff"/><circle cx="1.55" cy="2" r=".2" fill="#1d1d1b"/></g>`;
 
 /** A bowl of tuna salad (centre x,y, radius r): tuna chunks, broccoli, radish and cucumber slices, peas. Positions are fractions of r. */
 function tunaSalad(x: number, y: number, r: number) {
@@ -2199,7 +2200,7 @@ function tunaSalad(x: number, y: number, r: number) {
 
 /**
  * StarKist light tuna in water, 4 x 160 g (photos: front and 7 more): white
- * top with the red "StarKist" (Charlie the Tuna in blue between the words,
+ * top with the red "StarKist" (a small blue tuna between the words,
  * a red star for the dot of the i), green lower part under white breaking
  * waves, a light blue panel ("במים", "160 גר׳ ליחידה / 112 גר׳ מסונן") with
  * halftone dots each side, the green mark, light blue "נתחי טונה בהירה",
@@ -2222,7 +2223,7 @@ function starkistTuna() {
   <path d="${wave}V${SYT - 6}H${SX0 - 1}Z" fill="#f7f7f4"/>
   ${T(45.5, 59.5, 10.7, red, 'Star', 24, { weight: 900 })}${T(74.3, 59.5, 10.7, red, 'Kıst', 20.4, { weight: 900 })}
   <path d="${star5(73.5, 50.9, 1.8, 8)}" fill="${red}"/><circle cx="85.3" cy="57.7" r=".75" fill="none" stroke="${red}" stroke-width=".3"/>
-  ${charlie(57.5, 49.3)}
+  ${tunaFish(55.6, 51.6)}
   <circle cx="19.3" cy="78.1" r="7.2" fill="#8dc23f" stroke="#fff" stroke-width=".6"/>
   <circle cx="19.3" cy="78.1" r="5.3" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray=".55 .3" opacity=".9"/>
   <circle cx="19.3" cy="78.1" r="3.3" fill="none" stroke="#fff" stroke-width=".55"/>
@@ -2395,6 +2396,205 @@ function filtunaCan() {
   <ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="none" stroke="${INK}" stroke-width="2"/>`;
 }
 
+// ---------------------------------------------------------------- whole wheat bread (Duet, Lachmenu)
+
+// A sliced loaf standing in a clear bag, 3/4 view: the front (the loaf's long
+// side, slices = horizontal bands), the right side rising LDY over LDX, the
+// top (the end of the loaf) under the bag's gathered end.
+const LX0 = 24;
+const LX1 = 88;
+const LYT = 36;
+const LYB = 121;
+const LDX = 14;
+const LDY = 8;
+const LOAF_FRONT = `M${LX0} ${LYT}H${LX1}V${LYB - 4}Q${LX1} ${LYB} ${LX1 - 4} ${LYB}H${LX0 + 4}Q${LX0} ${LYB} ${LX0} ${LYB - 4}Z`;
+const LOAF_SIDE = `M${LX1} ${LYT}L${LX1 + LDX} ${LYT - LDY}V${LYB - LDY - 3}Q${LX1 + LDX} ${LYB - LDY} ${LX1 + LDX - 3} ${LYB - LDY + 1.5}L${LX1 - 1} ${LYB - 0.4}Z`;
+const LOAF_TOP = `M${LX0} ${LYT}L${LX0 + LDX} ${LYT - LDY}H${LX1 + LDX}L${LX1} ${LYT}Z`;
+
+/** Slice lines across the loaf from x0 to x1 (a dark cut and a light edge under it), every `step` from y0. */
+function sliceLines(x0: number, x1: number, y0: number, y1: number, step: number, dark: string, light: string) {
+  let d = '';
+  let l = '';
+  for (let y = y0, k = 0; y <= y1; y += step, k++) {
+    const w = k % 2 ? 0.35 : -0.3;
+    d += `M${x0} ${fx2(y)}C${fx2(x0 + (x1 - x0) * 0.3)} ${fx2(y + w)} ${fx2(x0 + (x1 - x0) * 0.65)} ${fx2(y - w)} ${x1} ${fx2(y + w * 0.5)}`;
+    l += `M${x0} ${fx2(y + 0.75)}C${fx2(x0 + (x1 - x0) * 0.3)} ${fx2(y + 0.75 + w)} ${fx2(x0 + (x1 - x0) * 0.65)} ${fx2(y + 0.75 - w)} ${x1} ${fx2(y + 0.75 + w * 0.5)}`;
+  }
+  return `<path d="${l}" fill="none" stroke="${light}" stroke-width=".5" opacity=".75"/><path d="${d}" fill="none" stroke="${dark}" stroke-width=".75"/>`;
+}
+
+/**
+ * The bag: the loaf's top end, the side (its art drawn on a strip x LX1..LX1+LDX
+ * and skewed up), the front (bread or print, clipped), the clear plastic with a
+ * shine, the gathered end: a twisted neck with a clip (`clip` colour) or a flat
+ * folded flap (`clip` unset).
+ */
+function loafBag(o: { front: string; side: string; topFill: string; clip?: string; defs?: string }) {
+  const skew = `matrix(1 ${fx2(-LDY / LDX)} 0 1 0 ${fx2((LX1 * LDY) / LDX)})`;
+  const neck = o.clip
+    ? `<path d="M${LX0} ${LYT}C${LX0 + 2} ${LYT - 8} ${LX0 + 16} ${LYT - 14} ${LX0 + 28} ${LYT - 19}C${LX0 + 31} ${LYT - 20.4} ${LX0 + 33} ${LYT - 21.6} ${LX0 + 34} ${LYT - 23}H${LX0 + 46}C${LX0 + 47} ${LYT - 21.6} ${LX0 + 49} ${LYT - 20.4} ${LX0 + 52} ${LYT - 19}C${LX0 + 64} ${LYT - 15} ${LX1 + LDX - 2} ${LYT - 12} ${LX1 + LDX} ${LYT - LDY}L${LX1} ${LYT}Z" fill="#f4f2ed" opacity=".72" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M${LX0 + 12} ${LYT - 8}C${LX0 + 20} ${LYT - 13} ${LX0 + 27} ${LYT - 17} ${LX0 + 33} ${LYT - 21}M${LX0 + 62} ${LYT - 14}C${LX0 + 56} ${LYT - 16} ${LX0 + 50} ${LYT - 18} ${LX0 + 46.5} ${LYT - 21}M${LX0 + 40} ${LYT - 9}V${LYT - 21}" fill="none" stroke="#d6d1c6" stroke-width=".7"/>
+  <path d="M${LX0 + 34} ${LYT - 23}C${LX0 + 32} ${LYT - 25} ${LX0 + 28} ${LYT - 28} ${LX0 + 28.5} ${LYT - 32}C${LX0 + 32} ${LYT - 30.6} ${LX0 + 36} ${LYT - 30} ${LX0 + 40} ${LYT - 30}C${LX0 + 44} ${LYT - 30} ${LX0 + 48} ${LYT - 30.6} ${LX0 + 51.5} ${LYT - 32}C${LX0 + 52} ${LYT - 28} ${LX0 + 48} ${LYT - 25} ${LX0 + 46} ${LYT - 23}Z" fill="#f6f4ef" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M${LX0 + 36} ${LYT - 24}L${LX0 + 34} ${LYT - 29}M${LX0 + 40} ${LYT - 24}V${LYT - 29.4}M${LX0 + 44} ${LYT - 24}L${LX0 + 46} ${LYT - 29}" stroke="#d6d1c6" stroke-width=".6"/>
+  <path d="${rbox(LX0 + 31.6, LYT - 25.6, 16.8, 4.6, 1.3)}" fill="${o.clip}" stroke="${INK}" stroke-width="1.3"/>
+  <path d="M${LX0 + 33.4} ${LYT - 24.4}H${LX0 + 46.6}" stroke="#fff" stroke-width=".7" opacity=".55" stroke-linecap="round"/>`
+    : `<path d="M${LX0} ${LYT}C${LX0 + 1} ${LYT - 5} ${LX0 + 4} ${LYT - 10} ${LX0 + 8} ${LYT - 11.4}C${LX0 + 26} ${LYT - 12.8} ${LX0 + 52} ${LYT - 12} ${LX1 + LDX - 5} ${LYT - 11.6}C${LX1 + LDX - 1.6} ${LYT - 11.2} ${LX1 + LDX} ${LYT - 10} ${LX1 + LDX} ${LYT - LDY}L${LX1} ${LYT}Z" fill="#f4f2ed" opacity=".62" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M${LX0 + 9} ${LYT - 10}C${LX0 + 30} ${LYT - 11.4} ${LX0 + 56} ${LYT - 10.8} ${LX1 + LDX - 6} ${LYT - 10.4}" fill="none" stroke="#fff" stroke-width="1" opacity=".75" stroke-linecap="round"/>
+  <path d="M${LX0 + 7} ${LYT - 7}L${LX0 + 12} ${LYT - 3.6}M${LX0 + 22} ${LYT - 10.6}L${LX0 + 28} ${LYT - 6.4}M${LX0 + 40} ${LYT - 11}L${LX0 + 45} ${LYT - 7.4}M${LX0 + 58} ${LYT - 10.8}L${LX0 + 63} ${LYT - 7.4}M${LX0 + 74} ${LYT - 10.6}L${LX0 + 78} ${LYT - 8}" fill="none" stroke="#d6d1c6" stroke-width=".7"/>`;
+  return `<defs><clipPath id="lfr"><path d="${LOAF_FRONT}"/></clipPath><clipPath id="lsd"><path d="${LOAF_SIDE}"/></clipPath>${shade('lsh', 0.06, 0.12)}${o.defs ?? ''}</defs>
+  <path d="${LOAF_TOP}" fill="${o.topFill}"/>
+  ${neck}
+  <path d="${LOAF_SIDE}" fill="#5a3b25"/>
+  <g clip-path="url(#lsd)"><g transform="${skew}">${o.side}</g><path d="${LOAF_SIDE}" fill="#000" opacity=".16"/><path d="${LOAF_SIDE}" fill="#fff" opacity=".12"/></g>
+  <path d="${LOAF_SIDE}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <g clip-path="url(#lfr)">${o.front}
+    <path d="M${LX0 + 3} ${LYT + 16}C${LX0 + 4} ${LYT + 9} ${LX0 + 8} ${LYT + 4} ${LX0 + 14} ${LYT + 2.5}M${LX1 - 3} ${LYB - 14}C${LX1 - 3.4} ${LYB - 8} ${LX1 - 6} ${LYB - 5} ${LX1 - 10} ${LYB - 4}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+  </g>
+  <path d="${LOAF_FRONT}" fill="url(#lsh)"/>
+  <path d="${LOAF_FRONT}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** Seeds on a dark wholegrain crust: sunflower, sesame, flax and poppy. */
+const seededCrust = (box: [number, number, number, number], n: number, seed: number, keep?: (x: number, y: number) => boolean) =>
+  grains(Math.round(n * 0.3), box, 1.9, 0.8, ['#cdb98f', '#b9a274'], seed, keep) + grains(n, box, 1.05, 0.55, ['#efe4c6', '#2a1a10', '#d9c8a0', '#2b2933'], seed + 7, keep);
+
+const SERIF = "'Times New Roman', 'Noto Serif', 'Liberation Serif', serif";
+
+/**
+ * Duet "לחם מלא אמיתי נורווגי" about 650 g (photos: the bag, the label strip
+ * close up): a dark seeded sourdough loaf in a clear bag with a pink clip; a
+ * long orange-red label strip with a navy frame line: the oval Duet logo,
+ * black-on-white "לחם מלא אמיתי / נורווגי", the navy band with the yellow
+ * serif "Norwegian", "על בסיס מחמצת טבעית", the ingredients, the allergen
+ * box, the kosher stamp, the nutrition table, storage text between two
+ * yellow lines, the "מיוצר בישראל" mark, the maker, the barcode, "משקל:
+ * כ-650 גרם". Measured on the strip photo (x 41.4..68.6, y 37.5..119).
+ */
+function duetBread() {
+  const red = '#e5452c';
+  const navy = '#2b2a78';
+  const keep = (x: number) => x < 41.2 || x > 68.8;
+  const dash = (y: number, x0: number, x1: number) => `M${x0} ${y}H${x1}`;
+  const ing = [60.5, 62.8, 65.1, 67.7, 70.2].map((y) => dash(y, 41.9, 67)).join('') + dash(72.5, 46.7, 67);
+  const rows = Array.from({ length: 11 }, (_, k) => fx2(83.6 + k * 1.81));
+  const table = rows.map((y) => dash(y, 56.9, 65.6)).join('') + rows.filter((_, k) => ![2, 9].includes(k)).map((y) => dash(y, 51.6, 55.2)).join('');
+  const bars = [50.6, 51.2, 52.1, 52.6, 53.5, 54.4, 54.9, 55.9, 56.5, 57.4, 58.2, 58.7, 59.6, 60.5, 61.1, 61.9, 62.8, 63.4, 64.2, 65].map((x, i) => `M${x} 111.6V${i % 5 === 0 ? 117.4 : 116.6}`).join('');
+  const title = (x: number, y: number, s: number, txt: string, w: number) =>
+    `<g stroke="#fff" stroke-width="${fx2(s * 0.16)}" stroke-linejoin="round" paint-order="stroke">${T(x, y, s, '#1d1d1b', txt, w, { weight: 900 })}</g>`;
+  const front = `<rect x="${LX0}" y="${LYT}" width="64" height="85" fill="url(#dbr)"/>
+  ${seededCrust([LX0, LYT, 64, 85], 240, 3, keep)}
+  ${sliceLines(LX0, LX1, 40.5, 119, 5.2, '#24150b', '#8a6644')}
+  <rect x="41.4" y="37.5" width="27.2" height="81.5" fill="${red}"/>
+  <path d="${rbox(42.3, 38.4, 25.4, 79.7, 1.6)}" fill="none" stroke="${navy}" stroke-width=".45"/>
+  <ellipse cx="53.1" cy="40.9" rx="3.3" ry="1.95" fill="url(#dlg)" stroke="#fff" stroke-width=".45"/>
+  ${T(53.1, 40.6, 1.2, '#b3261e', 'מאפיית', 3.4, { weight: 700 })}${T(53.3, 42, 1.3, '#b3261e', 'דואט', 3, { weight: 800 })}
+  ${title(55.5, 45.9, 3.2, 'לחם מלא אמיתי', 23.3)}${title(55.1, 49.2, 4.1, 'נורווגי', 12.6)}
+  <rect x="42.3" y="49.6" width="25.4" height="5.5" fill="${navy}"/>
+  ${T(55.1, 53.9, 4.7, '#f6d31c', 'Norwegian', 21.9, { weight: 700, font: SERIF })}
+  ${title(54.6, 57.5, 2.4, 'על בסיס מחמצת טבעית', 22.3)}
+  <path d="${ing}" stroke="#fff" stroke-width=".55" stroke-dasharray="1.6 .45" opacity=".9"/>
+  <path d="${rbox(41.9, 74.4, 24.9, 4.8, 0.7)}" fill="none" stroke="#fff" stroke-width=".4"/>
+  <path d="${dash(75.8, 45.4, 65.9)}${dash(77.7, 47.1, 65.9)}" stroke="#fff" stroke-width=".55" stroke-dasharray="1.4 .45" opacity=".9"/>
+  <path d="${rbox(42.4, 80.5, 6.2, 7.1, 0.7)}" fill="#fff"/>
+  <path d="M43.6 81.6H47.4V84.6C47.4 85.7 46.4 86.3 45.5 86.6C44.6 86.3 43.6 85.7 43.6 84.6Z" fill="none" stroke="#1d1d1b" stroke-width=".3"/>
+  ${T(45.5, 83.6, 1.3, '#1d1d1b', 'כשר', 2.4, { weight: 900 })}<path d="M44.6 85H46.4" stroke="#1d1d1b" stroke-width=".25"/>
+  <path d="${rbox(51, 80, 15.4, 23, 0.6)}" fill="none" stroke="#fff" stroke-width=".4"/>
+  <path d="${dash(81.3, 52, 65.6)}" stroke="#fff" stroke-width=".6" stroke-dasharray="1.6 .4"/><path d="${dash(82.4, 51, 66.4)}" stroke="#fff" stroke-width=".3"/>
+  <path d="${table}" stroke="#fff" stroke-width=".5" stroke-dasharray="1.3 .4" opacity=".9"/>
+  <path d="${dash(89.9, 42.3, 50.4)}${dash(99.6, 42.3, 49.8)}" stroke="#f3d132" stroke-width=".55"/>
+  <path d="${dash(91.4, 42.8, 50.3)}${dash(93.7, 43.6, 50.3)}${dash(95.8, 42.8, 50.3)}${dash(97.5, 44.2, 50.3)}" stroke="#fff" stroke-width=".5" stroke-dasharray="1.3 .4" opacity=".9"/>
+  <circle cx="45.6" cy="105.7" r="3.7" fill="#f4f6fb"/>
+  <path d="M42.6 105.2C42.8 102.6 44 101.2 45.6 101C47.2 101.2 48.4 102.6 48.6 105.2L47.5 105C47.4 103.4 46.7 102.4 45.6 102.2C44.5 102.4 43.8 103.4 43.7 105Z" fill="#23318f"/>
+  ${T(45.6, 106.4, 1.2, '#23318f', 'מיוצר', 3, { weight: 900 })}${T(45.6, 108, 1.3, '#23318f', 'בישראל', 4.6, { weight: 900 })}
+  <path d="${dash(104.7, 50.5, 67)}${dash(106.8, 52.2, 67)}${dash(108.9, 50.5, 66.8)}" stroke="#fff" stroke-width=".6" stroke-dasharray="1.6 .4"/>
+  <rect x="49.9" y="110.8" width="16" height="7.8" fill="#fff"/>
+  <path d="${bars}" stroke="#1d1d1b" stroke-width=".4"/>
+  ${T(45.4, 114.4, 2.6, '#fdf2ee', 'משקל:', 5.8, { weight: 900 })}${T(45.6, 116.9, 2.4, '#fdf2ee', 'כ-650 גרם', 8.2, { weight: 900 })}`;
+  const side = `<rect x="${LX1}" y="${LYT - 2}" width="${LDX}" height="90" fill="#4c311e"/>
+  ${seededCrust([LX1, LYT - 2, LDX, 90], 70, 9)}
+  ${sliceLines(LX1, LX1 + LDX, 40.5, 121, 5.2, '#1c1008', '#7a5838')}`;
+  const defs = `${grad('dbr', [[0, '#5d3d26'], [0.5, '#4b2f1b'], [1, '#5a3a23']])}<radialGradient id="dlg" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#f3e3c8"/><stop offset="1" stop-color="#c9a27a"/></radialGradient>`;
+  return loafBag({ front, side, defs, topFill: '#6a4428', clip: '#ef5f97' });
+}
+
+/** A tiny white icon in a Lachmenu tile (centre x,y; size s): 0 slice, 1 wheat, 2 cupcake, 3 loaf, 4 pretzel. */
+function lmIcon(k: number, x: number, y: number, s: number) {
+  const g = (d: string) => `<path transform="translate(${fx2(x)} ${fx2(y)}) scale(${s})" d="${d}" fill="none" stroke="#fff" stroke-width="${fx2(0.4 / s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  switch (k % 5) {
+    case 0: return g('M-1.6 1.8V-.6C-2.2 -.9 -2.3 -1.8 -1.6 -2.1C-.8 -2.5 .8 -2.5 1.6 -2.1C2.3 -1.8 2.2 -.9 1.6 -.6V1.8Z');
+    case 1: return g('M0 2.2V-2.2M0 -1.4L-1 -2M0 -1.4L1 -2M0 -.2L-1.1 -.8M0 -.2L1.1 -.8M0 1L-1.1 .4M0 1L1.1 .4');
+    case 2: return g('M-1.6 0H1.6L1.1 2H-1.1ZM-1.6 0C-1.8 -1.4 -.8 -2 0 -2C.8 -2 1.8 -1.4 1.6 0M-.5 .3V1.8M.5 .3V1.8');
+    case 3: return g('M-2.2 1.2C-2.4 -.8 -1.2 -1.6 0 -1.6C1.2 -1.6 2.4 -.8 2.2 1.2ZM-1 -1.2L-.4 .2M.4 -1.4L1 0');
+    default: return g('M0 1.6C-1 .6 -2.2 .2 -2 -.9C-1.8 -1.9 -.6 -1.8 0 -.6C.6 -1.8 1.8 -1.9 2 -.9C2.2 .2 1 .6 0 1.6ZM-1.3 1.8L0 .3L1.3 1.8');
+  }
+}
+
+/**
+ * Lachmenu "לחם 100% קמח מלא" 600 g (photos: the bag with the loaf, the printed
+ * panel): a clear bag with a dark loaf (oat flakes and flax on the crust), the
+ * printed panel on the front: light blue sky with pale wheat at the top, the
+ * round "מאפיית לחמנו 1997" logo, the big blue "100%", a black band with the
+ * white name, columns of black / blue tiles with white bakery icons on both
+ * sides, the white middle with the blue "ללא תוספת סוכר", ingredients, the
+ * allergen box, kosher stamp, nutrition table, barcode, and the blue maker
+ * band at the bottom. Measured on the panel photo as parts of its width / height.
+ */
+function lachmenuBread() {
+  const X = (fx: number) => fx2(LX0 + 64 * fx);
+  const Y = (fy: number) => fx2(LYT + 85 * fy);
+  const blue = '#1c87cf';
+  const ink = '#1d1d1b';
+  const tiles: string[] = [];
+  const icons: string[] = [];
+  const cols = [[0, 0.107], [0.107, 0.215], [0.763, 0.88], [0.88, 1]];
+  for (let r = 0; r < 10; r++) {
+    const y0 = 0.262 + r * 0.071;
+    if (y0 > 0.95) break;
+    cols.forEach(([a, b], c) => {
+      if (r === 0 && c < 2) return; // the black band runs over the top-left tiles
+      const fill = (r + c) % 3 === 0 ? blue : ink;
+      tiles.push(`<rect x="${X(a)}" y="${Y(y0)}" width="${fx2(64 * (b - a) - 0.4)}" height="${fx2(85 * 0.071 - 0.4)}" fill="${fill}"/>`);
+      icons.push(lmIcon(r * 4 + c * 3, X((a + b) / 2), Y(y0 + 0.0355), 0.95));
+    });
+  }
+  const dash = (fy: number, a: number, b: number) => `M${X(a)} ${Y(fy)}H${X(b)}`;
+  const ing = [0.43, 0.455, 0.48, 0.505, 0.53].map((fy) => dash(fy, 0.23, 0.745)).join('') + dash(0.555, 0.33, 0.745);
+  const rows = Array.from({ length: 9 }, (_, k) => 0.668 + k * 0.0205);
+  const table = rows.map((fy) => dash(fy, 0.56, 0.74)).join('') + rows.map((fy) => dash(fy, 0.4, 0.47)).join('');
+  const bars = Array.from({ length: 16 }, (_, i) => `M${fx2(X(0.225) + i * 0.62 + (i % 3) * 0.12)} ${Y(0.865)}V${Y(i % 5 === 0 ? 0.935 : 0.925)}`).join('');
+  const front = `<rect x="${LX0}" y="${LYT}" width="64" height="85" fill="#fbfcfd"/>
+  <rect x="${LX0}" y="${LYT}" width="64" height="${fx2(85 * 0.27)}" fill="url(#lsk)"/>
+  ${earLine(X(0.16), Y(0.15), -18, 1.5, '#ffffff')}${earLine(X(0.3), Y(0.1), -8, 1.3, '#ffffff')}${earLine(X(0.72), Y(0.11), 10, 1.4, '#ffffff')}${earLine(X(0.86), Y(0.17), 22, 1.6, '#ffffff')}
+  <circle cx="${X(0.5)}" cy="${Y(0.088)}" r="6.3" fill="#fff" stroke="#173c78" stroke-width=".55"/>
+  <circle cx="${X(0.5)}" cy="${Y(0.088)}" r="5.5" fill="none" stroke="#173c78" stroke-width=".25"/>
+  ${T(X(0.47), Y(0.062), 1.3, '#173c78', 'מאפיית', 4.2, { weight: 700 })}
+  ${T(X(0.47), Y(0.1), 3.4, '#173c78', 'לחמנו', 7.6, { weight: 900 })}
+  ${T(X(0.5), Y(0.128), 1.3, '#173c78', '1997', 3.2, { weight: 700 })}
+  ${wheat(X(0.585), Y(0.082), 0.55, '#173c78')}
+  <g stroke="#fff" stroke-width=".9" stroke-linejoin="round" paint-order="stroke">${T(X(0.5), Y(0.262), 9.6, blue, '100%', 27, { weight: 900 })}</g>
+  <rect x="${X(0)}" y="${Y(0.262)}" width="${fx2(64 * 0.763)}" height="${fx2(85 * 0.083)}" fill="${ink}"/>
+  ${T(X(0.49), Y(0.33), 4.4, '#fff', 'לחם 100% קמח מלא', 32.4, { weight: 900 })}
+  ${tiles.join('')}${icons.join('')}
+  ${T(X(0.445), Y(0.405), 3.2, blue, 'ללא תוספת סוכר', 20, { weight: 900 })}
+  <path d="${ing}" stroke="${ink}" stroke-width=".45" stroke-dasharray="1.4 .4" opacity=".8"/>
+  <path d="${rbox(X(0.23), Y(0.57), fx2(64 * 0.515), fx2(85 * 0.062), 0.5)}" fill="none" stroke="${ink}" stroke-width=".35"/>
+  <path d="${dash(0.59, 0.3, 0.74)}${dash(0.612, 0.26, 0.74)}" stroke="${ink}" stroke-width=".45" stroke-dasharray="1.3 .4" opacity=".8"/>
+  ${stamp(X(0.3), Y(0.68), 6.4, 4.2, '#5a5a5a')}
+  <path d="${rbox(X(0.385), Y(0.64), fx2(64 * 0.37), fx2(85 * 0.2), 0.4)}" fill="none" stroke="${ink}" stroke-width=".35"/>
+  <path d="${dash(0.653, 0.385, 0.755)}" stroke="${ink}" stroke-width=".3"/>
+  <path d="${table}" stroke="${ink}" stroke-width=".42" stroke-dasharray="1.2 .4" opacity=".8"/>
+  <path d="${dash(0.865, 0.42, 0.74)}" stroke="${ink}" stroke-width=".5" stroke-dasharray="1.3 .4" opacity=".85"/>
+  <path d="${dash(0.895, 0.4, 0.74)}${dash(0.917, 0.43, 0.74)}" stroke="${ink}" stroke-width=".4" stroke-dasharray="1.2 .4" opacity=".7"/>
+  <path d="${bars}" stroke="${ink}" stroke-width=".35"/>
+  <rect x="${LX0}" y="${Y(0.955)}" width="64" height="${fx2(85 * 0.045 + 1)}" fill="${blue}"/>
+  ${T(X(0.5), Y(0.987), 2.2, '#fff', 'מיוצר ע״י מאפיית לחמנו הסוללים 2 בת ים', 44, { weight: 800 })}`;
+  const side = `<rect x="${LX1}" y="${LYT - 2}" width="${LDX}" height="90" fill="#6c4f37"/>
+  ${grains(26, [LX1, LYT - 2, LDX, 88], 2.3, 1.2, ['#eadcb6', '#dccb9f'], 17)}${grains(40, [LX1, LYT - 2, LDX, 88], 1.1, 0.55, ['#36261a', '#4a3524'], 23)}
+  ${sliceLines(LX1, LX1 + LDX, 41, 121, 6.4, '#2c1d12', '#93705091')}`;
+  const defs = `${grad('lsk', [[0, '#e9f4fc'], [0.6, '#b9dcf4'], [1, '#9fd0f1']], true)}`;
+  return loafBag({ front, side, defs, topFill: '#6c4f37' });
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -2442,6 +2642,8 @@ const PICS: Record<string, () => string> = {
   'viliger-tuna': viligerTuna,
   'filtuna-tuna': filtunaCan,
   'ramilevy-tuna': ramiLevyTuna,
+  'duet-bread-ww': duetBread,
+  'lachmenu-bread-ww': lachmenuBread,
 };
 
 /** True when the product has its own drawing. */

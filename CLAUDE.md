@@ -648,7 +648,10 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             view packs, each checked against the real photos; test
             productPics.test.ts: every product has one + well-formed, text
             uses textLength, Hebrew rtl) -> `ProductArt` (kitchenCore, data
-            URL + sticker edge). ⓘ on a branded ingredient = `ProductWindow`
+            URL + sticker edge). Never draw a brand mascot or a famous
+            character from a pack (a cartoon tuna, a cereal rooster): put a
+            plain original picture in its place (StarKist: a small blue
+            fish, `tunaFish`; Kellogg's: an ear of corn in green husks). ⓘ on a branded ingredient = `ProductWindow`
             (KitchenProducts.tsx, demo B): in this recipe + chips (Nutri-
             Score, red labels, additives), ★ Healthier card + reason + Use
             it, all brands tiles (meal kcal + diff), label of the tapped
@@ -797,12 +800,26 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             (4-can sleeve in 3/4 view: printed front with a cap over each
             can, `Caps` round (StarKist) or flat tab, top with ridges, open
             end with the silver cans), `filtunaCan` (squat can, printed
-            lid), `tunaFlakes`, `tunaRoll`, `tunaSalad`, `charlie`, `frill`
+            lid), `tunaFlakes`, `tunaRoll`, `tunaSalad`, `tunaFish`, `frill`
             (lettuce), `blob`. QA brands.cjs opens "Tuna salad" (4 tiles,
             drained wording, StarKist pick, Filtuna no size, Use it + back).
-            NEXT: whole wheat bread (Lachmenu 7290001009277 + Duet
-            7290011142384: read their labels), rice (Sugat jasmine: the raw
-            column; check the Shufersal basmati raws), other grains (only
+            Whole wheat bread DONE (Dec 11): Duet "לחם מלא אמיתי נורווגי"
+            ~650 g (default, closest to the MoH bread; sourdough, seeds,
+            E282; 399 mg sodium is not ABOVE 400 = no red label) and
+            Lachmenu "לחם 100% קמח מלא" 600 g (172 kcal, protein 14.1, fiber
+            13.1: added gluten + oat fiber; no sugars line -> notPrinted;
+            sodium 495 but its 2025 panel shows no red label -> red [] as
+            printed; E282, E202 + emulsifiers). Its energy adds up with fiber
+            at 0 kcal: the label-sum test now takes the best of fiber 0 / 2
+            / 4 kcal per g. Pick: Lachmenu for Duet (72 kcal less, more fiber
+            + protein, but more salt). Drawings: `loafBag` (sliced loaf
+            standing in a clear bag, 3/4 view; twisted neck + clip, or a
+            folded flap), `sliceLines`, `seededCrust`, `lmIcon` (Lachmenu's
+            tile icons), `duetBread`, `lachmenuBread`. QA brands.cjs: the
+            same "Tuna salad" (120 g bread): 2 tiles, Duet label, Lachmenu
+            pick + "—" sugars, Use it + back.
+            NEXT: rice (Sugat jasmine 7290008597906: the raw column; check
+            the Shufersal basmati 7296073286073 raws), other grains (only
             ONE label photo so far for tortilla Saborito 7290015009126,
             ptitim Osem 7290106575011, whole wheat pita Al-Shams
             7290015410304). Cans: chickpeas only Yachin (2 packs, same

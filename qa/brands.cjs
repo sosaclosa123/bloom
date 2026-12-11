@@ -616,6 +616,44 @@ const RUNS = [
       await saved('tuna back to Viliger = the default', (k) => !k.brand?.['tuna-can']);
       await p.keyboard.press('Escape');
     }
+    // ---- whole wheat bread (the same dish: 120 g; Duet = default, closest to the MoH bread;
+    //      Lachmenu = the healthier pick: fewer kcal, more fiber + protein, but more salt; its
+    //      label has no sugars line ("—"); neither pack shows a red label)
+    const brRow = p.locator('.kt-ing2 > li', { hasText: he ? 'לחם' : 'bread' });
+    if ((await brRow.count()) !== 1) bad(`tuna salad: ${await brRow.count()} "bread" rows (want 1)`);
+    else {
+      if (!(he ? /דואט/ : /Duet/).test(await brRow.textContent())) bad('tuna salad: the bread row is not Duet');
+      await brRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`bread has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Duet bread: no red label (399 mg is not above 400)');
+      const dl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!dl.includes('244') || !dl.includes('399') || !dl.includes('8.3')) bad(`Duet bread label: ${dl.slice(0, 260)}`);
+      const bt = (await p.locator('.pr-better-text').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /לחמנו/ : /Lachmenu/).test(bt) || !bt.includes('13.1') || !bt.includes('495') || !bt.includes('399')) bad(`healthier than Duet bread = "${bt}"`);
+      await shot('bread');
+      await cut('bread');
+      await reachable('bread');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'לחמנו' : 'Lachmenu' }).click();
+      await settle();
+      const ll = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ll.includes('172') || !ll.includes('495') || !ll.includes('14.1') || !ll.includes('13.1') || !ll.includes('—')) bad(`Lachmenu bread label: ${ll.slice(0, 300)}`);
+      if (await p.locator('.pr-label .hl-red').count()) bad('Lachmenu bread: no red label on its panel');
+      await cut('bread-lachmenu');
+      await p.locator('.pr-better .btn').click();
+      await saved('brand = Lachmenu bread', (k) => k.brand?.['bread-ww'] === 'lachmenu-bread-ww');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Lachmenu bread in use: a "healthier" card (want none)');
+      await shot('bread-lachmenu');
+      await cut('bread-lachmenu-used');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'דואט' : 'Duet' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('bread back to Duet = the default', (k) => !k.brand?.['bread-ww']);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();
