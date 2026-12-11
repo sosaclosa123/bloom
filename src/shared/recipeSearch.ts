@@ -53,6 +53,19 @@ export function whyMatched(fields: SearchField[], words: string[]): SearchWhy | 
 /** Name matches first, then ingredients, then labels only. */
 export const whyRank = (w: SearchWhy) => (w.name ? 0 : w.ing.length ? 1 : 2);
 
+/**
+ * Among dishes found the same way: the search as the whole name first, then
+ * the search as one phrase inside a name ("tuna salad" -> "Tuna salad",
+ * then "Mediterranean tuna salad", then "Tuna pasta salad").
+ */
+export function phraseRank(names: string[], q: string): number {
+  const p = normSearch(q);
+  const ns = names.map(normSearch);
+  if (!p) return 2;
+  if (ns.includes(p)) return 0;
+  return ns.some((n) => n.includes(p)) ? 1 : 2;
+}
+
 /** Text cut into plain and matched parts, to highlight the searched words. */
 export function markParts(text: string, words: string[]): { s: string; m: boolean }[] {
   // Same length as `text` (one character for one), so the places line up.

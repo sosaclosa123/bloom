@@ -17,8 +17,8 @@ import { useBloom } from './store';
 
 type T = ReturnType<typeof useBloom>['t'];
 
-/** "Per 100 g: 18 fewer kcal · less saturated fat (1.8 g vs 3.3 g) · same protein (11 g)". */
-export function whyText(t: T, why: Why[], locale: string): string {
+/** "Per 100 g: 18 fewer kcal · less saturated fat (1.8 g vs 3.3 g) · same protein (11 g)" ("Per 100 g drained" for canned fish). */
+export function whyText(t: T, why: Why[], locale: string, drained = false): string {
   const f = (v: number) => v.toLocaleString(locale);
   const parts = why.map((w) => {
     const key = `prWhy_${w.k}` as StringKey;
@@ -27,7 +27,7 @@ export function whyText(t: T, why: Why[], locale: string): string {
     if ('a' in w) return t(key, { a: f(w.a) });
     return t(key);
   });
-  return parts.length ? t('prPer100Why', { x: parts.join(' · ') }) : '';
+  return parts.length ? t(drained ? 'prPer100WhyDr' : 'prPer100Why', { x: parts.join(' · ') }) : '';
 }
 
 /** Pack size "1000 g" / "1 kg" / "1 L" in the reader's language ("1000 גרם"; a bare "1000 g" turned into "g 1000" in Hebrew). */
@@ -94,7 +94,7 @@ function ProductLabel({ p, lib }: { p: Product; lib: Lib }) {
           <b className="hl-label-name" dir="auto">
             {productName(p, lib.brands, he)}
           </b>
-          <span className="hl-label-sub">{t(p.perMl ? 'hlLblPer100ml' : 'hlLblPer100')}</span>
+          <span className="hl-label-sub">{t(p.perMl ? 'hlLblPer100ml' : p.drained ? 'prLblPer100dr' : 'hlLblPer100')}</span>
         </div>
         {p.size && <span className="hl-label-amt">{sizeText(t, p.size)}</span>}
       </div>
@@ -148,7 +148,7 @@ export function ProductWindow({ lib, recipe, ingId, onClose }: { lib: Lib; recip
   const brandOf = (p: Product) => lib.brands[p.brand]?.[he ? 'he' : 'en'] ?? p.brand;
   const ing = lib.ing.get(ingId);
   const g = recipe.ing.find(([x]) => x === ingId)?.[1] ?? 0;
-  const per100 = (p: Product) => t(p.perMl ? 'prPer100ml' : 'prPer100', { kcal: Math.round(p.n.kcal).toLocaleString(locale), p: (Math.round(p.n.protein * 10) / 10).toLocaleString(locale) });
+  const per100 = (p: Product) => t(p.perMl ? 'prPer100ml' : p.drained ? 'prPer100dr' : 'prPer100', { kcal: Math.round(p.n.kcal).toLocaleString(locale), p: (Math.round(p.n.protein * 10) / 10).toLocaleString(locale) });
   const kcalOf = (p: Product) => Math.round(meal.get(p.id)?.kcal ?? 0);
   const use = (p: Product) => {
     const brand = { ...(k.brand ?? {}) };
@@ -194,7 +194,7 @@ export function ProductWindow({ lib, recipe, ingId, onClose }: { lib: Lib; recip
           <ProductArt id={better.id} size={56} />
           <div className="pr-better-text">
             <b>{t('prHealthier', { x: name(better) })}</b>
-            <span className="small">{whyText(t, whyBetter(better, cur, base), locale)}</span>
+            <span className="small">{whyText(t, whyBetter(better, cur, base), locale, cur.drained)}</span>
           </div>
           <Button size="sm" variant="primary" onClick={() => use(better)}>
             {t('prUseIt')}

@@ -2048,6 +2048,353 @@ function jacobsLabneh() {
   return roundTub({ body, lid, geo, lidFill: '#4a332b', rimFill: 'url(#jr)', groove: true, inner: ['#3b2720', '#271913'], shine: 0.35 });
 }
 
+// ---------------------------------------------------------------- canned tuna
+
+/** A smooth closed shape through the points (quadratic curves through the midpoints). */
+function blob(pts: [number, number][]) {
+  const mid = (a: [number, number], b: [number, number]) => `${fx2((a[0] + b[0]) / 2)} ${fx2((a[1] + b[1]) / 2)}`;
+  let d = `M${mid(pts[pts.length - 1], pts[0])}`;
+  pts.forEach((p, i) => (d += `Q${fx2(p[0])} ${fx2(p[1])} ${mid(p, pts[(i + 1) % pts.length])}`));
+  return `${d}Z`;
+}
+
+/** A curly lettuce leaf: an ellipse (cx, cy, rx, ry, turned `a` degrees) with `n` frills on its edge. */
+function frill(cx: number, cy: number, rx: number, ry: number, a: number, n: number, deep = 0.16) {
+  const t = (a * Math.PI) / 180;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const th = (i / (n * 2)) * 2 * Math.PI;
+    const k = i % 2 ? 1 - deep : 1;
+    const x = rx * k * Math.cos(th);
+    const y = ry * k * Math.sin(th);
+    pts.push([cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)]);
+  }
+  return blob(pts);
+}
+
+/** A five-point star around x,y (outer radius r, turned `a` degrees). */
+function star5(x: number, y: number, r: number, a = 0) {
+  const pts = Array.from({ length: 10 }, (_, i) => {
+    const rr = i % 2 ? r * 0.42 : r;
+    const t = ((a - 90 + i * 36) * Math.PI) / 180;
+    return `${fx2(x + rr * Math.cos(t))} ${fx2(y + rr * Math.sin(t))}`;
+  });
+  return `M${pts.join('L')}Z`;
+}
+
+/** The 4-can sleeve's front: x 9..107, y 46.5..90.5 (a 4 x 160 g sleeve is 2.2 : 1, two cans wide). */
+const SX0 = 9;
+const SX1 = 107;
+const SYT = 46.5;
+const SYB = 90.5;
+/** Two cans deep: the top goes back 12 to the right and 9 up. */
+const SDX = 12;
+const SDY = 9;
+/** A fraction of the front's width -> x in the drawing (the caps). */
+const sx = (fx: number) => fx2(SX0 + (SX1 - SX0) * fx);
+
+/** The sleeve's die-cut caps over the cans on its top and bottom edges. */
+interface Caps {
+  /** Each cap from fraction a to b of the width. */
+  at: [number, number][];
+  /** How far a cap sticks out; `round` = an arc (StarKist), else a flat tab with sloped ends. */
+  h: number;
+  round?: boolean;
+}
+
+/** The top edge left -> right, or with `back` right -> left; `up` = the caps rise (top edge), else they hang (bottom edge); `o` shifts it (the back of the top). */
+function capEdge(c: Caps, y: number, up: boolean, back = false, o: [number, number] = [0, 0]) {
+  const yy = fx2(y + o[1]);
+  const out = fx2(yy + (up ? -c.h : c.h));
+  return (back ? [...c.at].reverse() : c.at)
+    .map(([a, b]) => {
+      const [p, q] = back ? [fx2(sx(b) + o[0]), fx2(sx(a) + o[0])] : [fx2(sx(a) + o[0]), fx2(sx(b) + o[0])];
+      if (c.round) {
+        const half = Math.abs(q - p) / 2;
+        const r = fx2((half * half + c.h * c.h) / (2 * c.h));
+        return `H${p}A${r} ${r} 0 0 ${up !== back ? 1 : 0} ${q} ${yy}`;
+      }
+      const d = back ? -2 : 2;
+      return `H${p}L${fx2(p + d)} ${out}H${fx2(q - d)}L${q} ${yy}`;
+    })
+    .join('');
+}
+
+/**
+ * A sleeve of 4 tuna cans in 3/4 view: the printed front (`front`, drawn in
+ * real coordinates and clipped to it, caps included), the top going back
+ * over the cans (each cap makes a ridge) and the open right end with the
+ * silver cans and their seams.
+ */
+function tunaSleeve(o: { caps: Caps; front: string; frontFill: string; topFill: string; defs?: string }) {
+  const c = o.caps;
+  const front = `M${SX0} ${SYT}${capEdge(c, SYT, true)}H${SX1}V${SYB}${capEdge(c, SYB, false, true)}H${SX0}Z`;
+  const top = `M${SX0} ${SYT}${capEdge(c, SYT, true)}H${SX1}L${SX1 + SDX} ${SYT - SDY}${capEdge(c, SYT, true, true, [SDX, -SDY])}H${SX0 + SDX}Z`;
+  const band = (y0: number, y1: number) => `M${SX1} ${fx2(y0)}L${SX1 + SDX} ${fx2(y0 - SDY)}V${fx2(y1 - SDY)}L${SX1} ${fx2(y1)}Z`;
+  const side = band(SYT, SYB);
+  const seam = (k: number) => `M${fx2(SX1 + SDX * k)} ${fx2(SYT + 1.6 - SDY * k)}V${fx2(SYB - 1.6 - SDY * k)}`;
+  const ridge = c.at
+    .map(([a, b]) =>
+      c.round ? `M${fx2((sx(a) + sx(b)) / 2)} ${SYT - c.h}l${SDX} ${-SDY}` : `M${fx2(sx(a) + 2)} ${SYT - c.h}l${SDX} ${-SDY}M${fx2(sx(b) - 2)} ${SYT - c.h}l${SDX} ${-SDY}`,
+    )
+    .join('');
+  return `<defs>${shade('tsh', 0.03, 0.1)}<clipPath id="tfr"><path d="${front}"/></clipPath>${o.defs ?? ''}</defs>
+  <path d="${side}" fill="#3b3733"/>
+  <path d="${band(SYT + 1.6, SYB - 1.6)}" fill="#a3a8ad"/><path d="${band(SYT + 8, SYT + 15)}" fill="#eef0f2" opacity=".85"/><path d="${band(SYB - 9, SYB - 1.6)}" fill="#767b80"/>
+  <path d="${seam(0.04)}${seam(0.5)}${seam(0.96)}" stroke="#55595e" stroke-width=".9"/><path d="${seam(0.09)}${seam(0.55)}" stroke="#fafbfc" stroke-width=".5" opacity=".8"/>
+  <path d="${band(SYT, SYT + 1.2)}" fill="${o.topFill}"/>
+  <path d="${top}" fill="${o.topFill}"/>
+  <path d="${ridge}" stroke="${c.round ? '#fff' : INK}" stroke-width="${c.round ? 0.9 : 0.5}" opacity="${c.round ? 0.55 : 0.35}" stroke-linecap="round"/>
+  <path d="${front}" fill="${o.frontFill}"/>
+  <g clip-path="url(#tfr)">${o.front}</g>
+  <path d="${front}" fill="url(#tsh)"/>
+  <path d="${top}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** StarKist's Charlie the Tuna, about 6.6 x 10.5 from x,y: a blue tuna standing on his tail, red cap, glasses, one fin waving. */
+const charlie = (x: number, y: number) => `<g transform="translate(${x} ${y})">
+  <path d="M2 9.6C1.4 9 1.2 7.6 1.5 6.2C1.7 4.8 1.4 3.8 1.8 2.8C2.2 1.9 3.2 1.5 4 1.9C4.8 2.3 5 3.3 4.8 4.4C4.6 5.6 4.4 6.8 4.2 8C4.1 8.8 3.7 9.5 3 9.7ZM2.4 9.4L1.1 10.5H4.3L3.4 9.4ZM4.5 4.6C5.3 4.1 5.9 3.2 6.4 2.2L6.8 2.5C6.3 3.6 5.6 4.6 4.6 5.4Z" fill="#2f6fc8"/>
+  <path d="M2.3 6.4C2.6 7.6 3 8.4 3.6 8.8" stroke="#c4dcf7" stroke-width=".7" fill="none" stroke-linecap="round"/>
+  <path d="M2.3 1.7C2.5 .6 3.6 0 4.4 .4C4.9 .7 4.8 1.4 4.3 1.7C3.7 2.1 2.8 2.1 2.3 1.7Z" fill="#e1352b"/>
+  <circle cx="2.7" cy="2.9" r=".55" fill="#fff" stroke="#1d1d1b" stroke-width=".25"/><circle cx="3.9" cy="2.9" r=".55" fill="#fff" stroke="#1d1d1b" stroke-width=".25"/>
+  <path d="M2.6 4.3Q3.2 4.7 3.9 4.3" stroke="#fff" stroke-width=".35" fill="none" stroke-linecap="round"/></g>`;
+
+/** A bowl of tuna salad (centre x,y, radius r): tuna chunks, broccoli, radish and cucumber slices, peas. Positions are fractions of r. */
+function tunaSalad(x: number, y: number, r: number) {
+  const P = (fx: number, fy: number): [number, number] => [fx2(x + fx * r), fx2(y + fy * r)];
+  const jag = rng(7);
+  const chunk = (fx: number, fy: number, s: number, a: number) => {
+    const [cx, cy] = P(fx, fy);
+    const w = r * s;
+    const pts = Array.from({ length: 7 }, (_, i): [number, number] => {
+      const t = (i / 7) * Math.PI * 2;
+      const k = w * (0.75 + jag() * 0.4);
+      return [k * Math.cos(t), k * 0.72 * Math.sin(t)];
+    });
+    return `<g transform="translate(${cx} ${cy}) rotate(${a})"><path d="${blob(pts)}" fill="#e9a284" stroke="#c27a62" stroke-width=".35"/><path d="M${fx2(-w * 0.6)} ${fx2(-w * 0.12)}Q0 ${fx2(-w * 0.42)} ${fx2(w * 0.6)} ${fx2(-w * 0.18)}M${fx2(-w * 0.5)} ${fx2(w * 0.25)}Q0 0 ${fx2(w * 0.55)} ${fx2(w * 0.2)}" fill="none" stroke="#f7d2bd" stroke-width="${fx2(w * 0.16)}" stroke-linecap="round"/></g>`;
+  };
+  const broc = (fx: number, fy: number, s: number) => {
+    const [cx, cy] = P(fx, fy);
+    const k = r * s;
+    return `<circle cx="${fx2(cx - k * 0.5)}" cy="${fx2(cy)}" r="${fx2(k * 0.6)}" fill="#2f7a2a"/><circle cx="${fx2(cx + k * 0.45)}" cy="${fx2(cy - k * 0.1)}" r="${fx2(k * 0.62)}" fill="#3d8a2f"/><circle cx="${fx2(cx)}" cy="${fx2(cy - k * 0.5)}" r="${fx2(k * 0.58)}" fill="#55a23a"/>`;
+  };
+  const slice = (fx: number, fy: number, s: number, rim: string, fill: string) => {
+    const [cx, cy] = P(fx, fy);
+    return `<circle cx="${cx}" cy="${cy}" r="${fx2(r * s)}" fill="${fill}" stroke="${rim}" stroke-width="${fx2(r * s * 0.28)}"/>`;
+  };
+  const rnd = rng(31);
+  const peas = Array.from({ length: 16 }, () => {
+    const [px, py] = P(-0.82 + rnd() * 1.1, -0.75 + rnd() * 1.5);
+    return `M${fx2(px - 0.55)} ${py}a.55 .55 0 1 0 1.1 0a.55 .55 0 1 0 -1.1 0Z`;
+  }).join('');
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fbfbf8" stroke="#d3d4cc" stroke-width=".5"/><circle cx="${x}" cy="${y}" r="${fx2(r * 0.88)}" fill="#eef0e8"/>
+    ${slice(-0.6, -0.62, 0.15, '#d94a5e', '#fbf5f3')}${slice(-0.1, -0.78, 0.13, '#d94a5e', '#fbf5f3')}${slice(-0.78, 0.2, 0.13, '#4b8a35', '#d6e8a8')}
+    ${broc(-0.42, -0.5, 0.17)}${chunk(-0.18, -0.62, 0.15, -12)}${chunk(-0.4, -0.2, 0.17, 18)}${broc(-0.7, -0.05, 0.15)}${chunk(0.1, -0.05, 0.16, -25)}
+    ${broc(-0.05, 0.22, 0.17)}${chunk(-0.55, 0.3, 0.15, 30)}${broc(0.15, -0.38, 0.15)}${chunk(-0.15, 0.55, 0.16, -8)}${broc(-0.45, 0.62, 0.14)}
+    ${slice(0.05, 0.62, 0.13, '#d94a5e', '#fbf5f3')}${slice(-0.86, -0.35, 0.11, '#4b8a35', '#d6e8a8')}
+    <path d="${peas}" fill="#6dbb47" stroke="#4e9a31" stroke-width=".2"/>`;
+}
+
+/**
+ * StarKist light tuna in water, 4 x 160 g (photos: front and 7 more): white
+ * top with the red "StarKist" (Charlie the Tuna in blue between the words,
+ * a red star for the dot of the i), green lower part under white breaking
+ * waves, a light blue panel ("במים", "160 גר׳ ליחידה / 112 גר׳ מסונן") with
+ * halftone dots each side, the green mark, light blue "נתחי טונה בהירה",
+ * the "24 g protein | no preservative | 4 units" row, a bowl of tuna salad
+ * cut by the right edge. A round cap over each can on both long edges.
+ */
+function starkistTuna() {
+  const green = '#27934a';
+  const red = '#e1352b';
+  let c = sx(0.06);
+  let wave = `M${SX0 - 1} 65.9C${SX0 + 2} 66.3 ${fx2(c - 2.4)} 66 ${c} 64.2`;
+  for (let k = 0; k < 9; k++) {
+    const n = fx2(c + 10.9);
+    wave += `L${fx2(c + 0.35)} 65.3Q${fx2(c + 0.4)} 66.8 ${fx2(c + 1.9)} 66.8C${fx2(c + 5)} 66.8 ${fx2(c + 8.6)} 66.2 ${n} 64.2`;
+    c = n;
+  }
+  const dots = (x: number, w: number) => `<path d="M${fx2(x)} 64V96" stroke="#a9d7ef" stroke-width="${w}" stroke-dasharray="0 1" stroke-linecap="round"/>`;
+  const halftone = [0.8, 0.62, 0.45, 0.3].map((w, k) => dots(27.6 - 0.95 * (k + 1), w) + dots(43.7 + 0.95 * (k + 1), w)).join('');
+  const front = `<rect x="27.6" y="60" width="16.1" height="36" fill="#a9d7ef"/>${halftone}
+  <path d="${wave}V${SYT - 6}H${SX0 - 1}Z" fill="#f7f7f4"/>
+  ${T(45.5, 59.5, 10.7, red, 'Star', 24, { weight: 900 })}${T(74.3, 59.5, 10.7, red, 'Kıst', 20.4, { weight: 900 })}
+  <path d="${star5(73.5, 50.9, 1.8, 8)}" fill="${red}"/><circle cx="85.3" cy="57.7" r=".75" fill="none" stroke="${red}" stroke-width=".3"/>
+  ${charlie(57.5, 49.3)}
+  <circle cx="19.3" cy="78.1" r="7.2" fill="#8dc23f" stroke="#fff" stroke-width=".6"/>
+  <circle cx="19.3" cy="78.1" r="5.3" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray=".55 .3" opacity=".9"/>
+  <circle cx="19.3" cy="78.1" r="3.3" fill="none" stroke="#fff" stroke-width=".55"/>
+  ${T(35.8, 75.2, 4.6, '#1b7a3e', 'במים', 10.6, { weight: 900 })}
+  ${T(35.4, 81.7, 2.6, '#1b6e3a', '160 גר׳ ליחידה', 13.5, { weight: 800 })}${T(35.4, 84.2, 2.6, '#1b6e3a', '112 גר׳ מסונן', 13.2, { weight: 800 })}
+  ${T(66, 75.2, 5.1, '#c9e8f7', 'נתחי טונה בהירה', 34.6, { weight: 800 })}
+  ${T(81.5, 83.6, 4.6, '#fff', '24', 4.4, { weight: 900 })}
+  ${T(74.3, 81.7, 2.5, '#fff', 'גרם חלבון', 9.5, { weight: 700 })}${T(74, 83.7, 2.3, '#fff', 'ב-100 גר׳ מסונן', 9.9, { weight: 600 })}
+  ${T(61.7, 81.7, 2.4, '#fff', 'ללא חומר', 7.3, { weight: 700 })}${T(61.7, 83.7, 2.4, '#fff', 'משמר', 3.9, { weight: 700 })}
+  <path d="M67.1 79.9V84.4M56.4 79.9V84.4" stroke="#fff" stroke-width=".25"/>
+  ${T(53.3, 83.7, 4.4, '#fff', '4', 2.4, { weight: 900 })}${T(50.2, 83.7, 2.2, '#fff', 'x יח׳', 3.6, { weight: 700 })}
+  ${tunaSalad(103.4, 67.5, 18.2)}`;
+  return tunaSleeve({ caps: { at: [[0.11, 0.39], [0.61, 0.89]], h: 3.5, round: true }, front, frontFill: green, topFill: '#eceeea' });
+}
+
+/** A chunk of light tuna (the photo on Viliger's and Filtuna's packs): a rough pink-beige outline through `pts`, darker flake layers (`dark`) and light glints (`light`). */
+const tunaFlakes = (pts: [number, number][], dark: string, light: string) =>
+  `<path d="${blob(pts)}" fill="#d99683" stroke="#ad6b59" stroke-width=".4"/><path d="${dark}" fill="none" stroke="#b5705e" stroke-width=".45" stroke-linecap="round" opacity=".85"/><path d="${light}" fill="none" stroke="#f4cbb9" stroke-width=".65" stroke-linecap="round"/>`;
+
+/** A rolled piece of tuna loin seen from its cut end (Rami Levy's photo): a rough round with the layers curling inside. */
+function tunaRoll(cx: number, cy: number, r: number, a: number) {
+  const rnd = rng(Math.round(cx * 7 + cy));
+  const pts = Array.from({ length: 9 }, (_, i): [number, number] => {
+    const t = (i / 9) * Math.PI * 2;
+    const k = r * (0.88 + rnd() * 0.2);
+    return [cx + k * Math.cos(t), cy + k * 0.9 * Math.sin(t)];
+  });
+  const arc = (k: number) => {
+    const q = r * k;
+    return `M${fx2(cx - q)} ${fx2(cy + q * 0.2)}A${fx2(q)} ${fx2(q * 0.9)} 0 1 1 ${fx2(cx + q * 0.7)} ${fx2(cy + q * 0.6)}`;
+  };
+  return `<g transform="rotate(${a} ${cx} ${cy})"><path d="${blob(pts)}" fill="#e6bf8c" stroke="#b9874c" stroke-width=".4"/><path d="${arc(0.74)}${arc(0.47)}${arc(0.22)}" fill="none" stroke="#c4955b" stroke-width=".5" stroke-linecap="round"/><path d="${arc(0.6)}${arc(0.34)}" fill="none" stroke="#f8e7c6" stroke-width=".5" stroke-linecap="round" opacity=".9"/></g>`;
+}
+
+/**
+ * Viliger light tuna in brine, 4 x 140 g (photo: front): sky-blue sleeve,
+ * a flat tab over each can; the white oval logo with the slanted navy
+ * "ויליגר" and "דליקטס", a gold-and-navy tuna swimming out of it and a white
+ * streak; the navy pill "נתחי טונה בהירה במי מלח", two kashrut stamps and
+ * their lines; tuna on curly lettuce, the tilted yellow "רק 94 קלוריות
+ * ל-100 גרם" badge, the pack weights in navy and the red Neto logo.
+ */
+function viligerTuna() {
+  const navy = '#1b3a7a';
+  const defs = `${grad('vb', [[0, '#72b7e6'], [1, '#4c98cf']], true)}${grad('vf', [[0, navy], [0.46, navy], [0.54, '#d9a63a'], [1, '#e7bd5a']], true)}`;
+  const fish = `<path d="M25.7 61C27.5 58.4 31 57.1 36 57.6L50 59.2L54.8 56.2L52.8 59.9L54.6 62.8L50 60.6C44 62.6 38 64.4 32 64C29 63.8 26.8 62.8 25.7 61Z" fill="url(#vf)" stroke="${navy}" stroke-width=".35" stroke-linejoin="round"/>
+    <path d="M38 57.8L39.4 56.4L40 58M41.6 58.2L42.8 57L43.2 58.4M45 58.6L46 57.6L46.3 58.8M37 63.4L39.6 65.2L40.4 63.2" fill="${navy}"/>
+    <path d="M31 58.6Q32.2 60.6 31.2 62.8" stroke="${navy}" stroke-width=".4" fill="none"/><circle cx="28.3" cy="60.2" r=".6" fill="#fff"/><circle cx="28.2" cy="60.2" r=".3" fill="${navy}"/>`;
+  const leaves = `<path d="${frill(80, 60, 24, 10.5, -6, 22, 0.14)}" fill="#a9cc5c"/><path d="${frill(76, 58, 18, 8.5, 8, 18, 0.16)}" fill="#c3dc7a"/>
+    <path d="${frill(90, 63, 14, 7, -14, 14, 0.18)}" fill="#b6d46a"/><path d="M60 62Q75 57 98 60M66 58.6Q72 60.6 74 64M86 57Q88 60 92 65" stroke="#e4efb8" stroke-width=".5" fill="none" opacity=".9"/>`;
+  const tuna = `<ellipse cx="81" cy="66.2" rx="10.5" ry="1.8" fill="#7da540" opacity=".6"/>${tunaFlakes(
+    [[71, 62.4], [72, 59.2], [75.4, 57.2], [79.6, 56.2], [83.4, 57.2], [87.8, 57.4], [90.8, 60.4], [89.8, 63.6], [86.6, 66], [82, 66.6], [77, 66.8], [73, 65.4]],
+    'M73.4 61.6Q78.4 58.6 84.6 59.6M74.4 64.2Q80.4 61.4 88.6 62.4M79 66Q83.6 64.4 88.4 64.8M83.6 57.4L82.4 60.2',
+    'M75.2 60.2Q79.2 58.2 83.8 58.6M76.2 62.8Q81.6 60.6 87.8 61M80 65.2Q84 63.6 87.4 63.8',
+  )}`;
+  const stamp1 = `<circle cx="26.9" cy="77.6" r="3.1" fill="none" stroke="${navy}" stroke-width=".45"/><circle cx="26.9" cy="77.6" r="2.3" fill="none" stroke="${navy}" stroke-width=".25" stroke-dasharray=".4 .25"/><path d="M25.6 74.6L26.2 73.6L26.9 74.4L27.6 73.6L28.2 74.6" fill="none" stroke="${navy}" stroke-width=".35"/><path d="M25.6 77.6H28.2M25.9 78.5H27.9" stroke="${navy}" stroke-width=".3"/>`;
+  const stamp2 = `<rect x="46.6" y="73.6" width="6.8" height="6.4" rx=".6" fill="none" stroke="${navy}" stroke-width=".45"/><path d="M47.6 75.4H52.4M48 76.8H52M47.6 78.2H52.4" stroke="${navy}" stroke-width=".3"/><path d="M48.2 74.2H51.8" stroke="${navy}" stroke-width=".6"/>`;
+  const front = `<rect x="0" y="30" width="128" height="70" fill="url(#vb)"/>
+  <circle cx="15.2" cy="52.2" r="2.4" fill="none" stroke="#fff" stroke-width=".45"/><path d="M13.6 53Q15 50.6 16.8 51.8Q15.6 52.2 15.4 53.6Z" fill="#fff"/>
+  <g transform="rotate(-7 37.4 55.2)"><ellipse cx="37.4" cy="55.2" rx="11.7" ry="4.6" fill="#fff" stroke="${navy}" stroke-width=".9"/>
+  <g transform="translate(37 57.2) skewX(-12)">${T(0, 0, 6.3, navy, 'ויליגר', 18.4, { weight: 900 })}</g>${T(36.7, 59, 1.8, navy, 'דליקטס', 5, { weight: 700 })}</g>
+  <path d="M18.7 62.7H25.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>${fish}
+  <rect x="18.8" y="66.8" width="39.5" height="4.4" rx="2.2" fill="${navy}"/>${T(38.5, 70.2, 3.3, '#fff', 'נתחי טונה בהירה במי מלח', 36, { weight: 800 })}
+  ${stamp1}${stamp2}
+  ${T(39.3, 75.8, 2, navy, 'בישול ישראל', 8.6, { weight: 700 })}${T(39.3, 77.9, 2, navy, 'לפי דעת הבית יוסף', 10.2, { weight: 700 })}${T(39.3, 80.1, 2, navy, 'כשר למהדרין', 8.5, { weight: 700 })}
+  ${T(39.5, 85.7, 1.9, navy, 'עדיף להשתמש לפני התאריך מודפס ע״ג האריזה.', 28, { weight: 600 })}
+  ${leaves}${tuna}
+  <g transform="rotate(-12 86.8 52.9)"><rect x="79.3" y="50.5" width="15" height="4.8" fill="#f6e21b" stroke="#d8282a" stroke-width=".45"/>
+  ${T(86.8, 52.6, 1.9, '#d52a26', 'רק 94 קלוריות', 12.4, { weight: 900 })}${T(86.8, 54.7, 1.8, '#d52a26', 'ל-100 גרם', 7.6, { weight: 900 })}</g>
+  ${T(79.3, 47.6, 1.9, navy, 'כשר לפסח ללא חשש קטניות', 21.5, { weight: 700 })}
+  ${T(80, 75, 2.45, navy, 'המארז מכיל 4 יח׳', 12.7, { weight: 700 })}${T(82.4, 77.8, 2.45, navy, 'תכולת המארז הנקייה: 560 גרם', 25.6, { weight: 700 })}
+  ${T(82.7, 80.7, 2.45, navy, 'משקל נקי ליחידה: 140 גרם', 23.1, { weight: 700 })}${T(82.7, 83.6, 2.45, navy, 'משקל מסונן ליחידה: 98 גרם', 24.1, { weight: 700 })}
+  <path d="M95.6 78.7L102 78.7Q99.6 80.4 96.4 81.8Z" fill="#f4e7a0"/><rect x="95.4" y="74.4" width="8" height="4.3" rx=".5" fill="#d9262b" stroke="#fff" stroke-width=".35"/>
+  <g transform="translate(99.4 77.7) skewX(-10)">${T(0, 0, 3.2, '#fff', 'Neto', 6.2, { weight: 900 })}</g>`;
+  return tunaSleeve({ caps: { at: [[0.1, 0.39], [0.6, 0.89]], h: 3.2 }, front, frontFill: '#5ea8dc', topFill: '#4f97cc', defs });
+}
+
+/**
+ * Rami Levy light tuna in brine, 4 x 160 g (photos: front and the label
+ * side): navy sleeve, a flat tab over each can; a light blue water drop
+ * "במי מלח", the white "רמי לוי שיווק השקמה" with its logo and the white
+ * "סל הקניות הזול במדינה" tag, big white "נתחי טונה בהירה", a light blue
+ * strip of the weights, "27 g protein per 100 g drained | no preservatives
+ * | 4 units", rolled tuna and parsley on the right, a white wave along the
+ * bottom.
+ */
+function ramiLevyTuna() {
+  const navy = '#1c2c5b';
+  const sky = '#5ab3de';
+  let wave = `M${SX0 - 1} 88.4`;
+  for (let x = SX0 - 1; x < SX1 + 2; x += 8.8) wave += `q2.2 -1.4 4.4 0t4.4 0`;
+  const front = `<rect x="0" y="30" width="128" height="70" fill="${navy}"/>
+  <path d="${wave}V100H${SX0 - 1}Z" fill="#eef0f2"/>
+  <path d="M23.8 56.8C27.5 63.5 32.3 70 32.3 76.8A8.5 8.5 0 0 1 15.3 76.8C15.3 70 20.1 63.5 23.8 56.8Z" fill="${sky}"/>
+  <path d="M19.6 70.2C20 67.2 21.4 64.6 23 62.4" stroke="#9ad6f2" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".8"/>
+  ${T(24, 72, 9.6, '#fff', 'במי', 8.7, { weight: 600 })}${T(24, 82, 9.6, '#fff', 'מלח', 9.5, { weight: 600 })}
+  ${T(56.4, 54.9, 3.4, '#fff', 'רמי לוי שיווק השקמה', 30.3, { weight: 900 })}
+  <rect x="71.7" y="52.5" width="2.2" height="2.4" rx=".6" fill="#fff"/><path d="M72.3 53V53.8A.5 .5 0 0 0 73.3 53.8V53" fill="none" stroke="${navy}" stroke-width=".35" stroke-linecap="round"/>
+  <rect x="50" y="55.3" width="17.1" height="2.6" rx=".8" fill="#fff"/>${T(58.55, 57.25, 2, navy, 'סל הקניות הזול במדינה', 15.3, { weight: 800 })}
+  ${T(58.8, 68.2, 9.2, '#fff', 'נתחי טונה בהירה', 42.4, { weight: 600 })}
+  <rect x="36.8" y="70.1" width="44.3" height="3.8" rx="1.3" fill="${sky}"/>${T(58.95, 72.7, 1.95, navy, 'משקל נקי כולל: 640 גרם | משקל נקי ליח׳: 160 גרם | לאחר סינון ליח׳: 112 גרם', 42, { weight: 700 })}
+  <rect x="47.6" y="76.7" width="5.2" height="6.2" rx=".9" fill="${sky}"/>${T(50.2, 81.9, 5.2, '#fff', '27', 4.2, { weight: 700 })}
+  ${T(42.2, 79.1, 2.7, '#fff', 'גרם חלבון', 9.2, { weight: 700 })}${T(41.4, 82.1, 2.7, '#fff', 'ב-100 גרם מסונן', 10.8, { weight: 700 })}
+  ${T(63, 81.5, 2.7, '#fff', 'ללא חומרים משמרים', 14.8, { weight: 700 })}
+  <path d="M71.2 81.4C71 79.8 72.2 79 73.4 79C73.4 80.4 72.6 81.4 71.2 81.4ZM71.4 81.2L72.6 80" fill="#fff" stroke="#fff" stroke-width=".25"/>
+  ${T(75.4, 81.5, 2.4, '#fff', 'יח׳', 2.6, { weight: 700 })}${T(77.6, 81.6, 3.6, '#fff', '4', 2, { weight: 800 })}${T(79.4, 81.5, 1.8, '#fff', 'x', 1, { weight: 700 })}
+  <ellipse cx="81.3" cy="80.6" rx="1.2" ry=".75" fill="#fff"/><ellipse cx="81.3" cy="80.3" rx=".7" ry=".35" fill="${navy}"/>
+  ${T(64.8, 86.2, 1.5, '#fff', 'תאריך ייצור ועדיף להשתמש לפני התאריך המוטבע על גבי האריזה | תמונה להמחשה', 40.7, { weight: 600 })}
+  ${tunaRoll(92.6, 60.6, 6.4, -20)}${tunaRoll(89.4, 72.4, 5.8, 10)}${tunaRoll(100.6, 73.8, 6.3, 35)}
+  <path d="M100.4 62.6C98.6 60.4 98.8 57 101.4 55.6C102.2 57.6 104 58 104.6 60.4C103.6 61.8 102 62.6 100.4 62.6ZM101.6 62.4C102.6 59.6 104.6 57.4 107 56.6" fill="#3e8a2c" stroke="#2c6a1f" stroke-width=".3"/>`;
+  return tunaSleeve({ caps: { at: [[0.1, 0.39], [0.6, 0.89]], h: 3 }, front, frontFill: navy, topFill: '#24376b' });
+}
+
+/**
+ * Filtuna light tuna in brine, one can (photos: the lid and the label side):
+ * a squat can in 3/4 view; gold rim, the printed lid: navy outer band, a
+ * thin gold ring, royal blue with lighter rings, the big gold "פילטונה"
+ * (dark edge, a tail fin rising from the ט), white "נתחי טונה בהירה במי מלח",
+ * tuna on lettuce with parsley. Side: royal blue between gold seams, the
+ * white label with its dark barcode strip, white text on the right.
+ */
+function filtunaCan() {
+  const cx = 64;
+  const top = 50; // lid centre
+  const rx = 50;
+  const ry = 32;
+  const h = 26; // side
+  const k = ry / rx;
+  const s = (x: number) => Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2));
+  const arcBand = (x0: number, x1: number, d0: number, d1: number) =>
+    `M${x0} ${fx2(top + d0 + ry * s(x0))}A${rx} ${ry} 0 0 0 ${x1} ${fx2(top + d0 + ry * s(x1))}V${fx2(top + d1 + ry * s(x1))}A${rx} ${ry} 0 0 1 ${x0} ${fx2(top + d1 + ry * s(x0))}Z`;
+  const side = `M${cx - rx} ${top}V${top + h}A${rx} ${ry} 0 0 0 ${cx + rx} ${top + h}V${top}A${rx} ${ry} 0 0 1 ${cx - rx} ${top}Z`;
+  const defs = `${shade('fsh', 0.32, 0.4)}<radialGradient id="fl" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#5389e4"/><stop offset=".55" stop-color="#2f5fc6"/><stop offset="1" stop-color="#1f45a2"/></radialGradient>
+    ${grad('fg', [[0, '#9c7a2c'], [0.3, '#ecd58c'], [0.55, '#c9a64a'], [1, '#8c6a22']])}<clipPath id="fc"><circle r="44.6"/></clipPath>`;
+  const food = `<g clip-path="url(#fc)">
+    <path d="${frill(-6, 28, 34, 10, -4, 20, 0.16)}" fill="#a9cc5c"/><path d="${frill(-14, 24, 20, 7, 10, 14, 0.18)}" fill="#c9df86"/><path d="${frill(16, 27, 18, 7, -12, 14, 0.18)}" fill="#bcd774"/>
+    <path d="M-17 8.8C-15.8 7.4 -14.6 7.8 -13.4 8.6C-12 7.6 -10.6 8.4 -10.4 10C-11.6 11.6 -14 12.2 -16.2 11.2C-17 10.6 -17.4 9.6 -17 8.8ZM18 12.4C19 11 20.6 11.2 21.4 12.4C22.6 11.8 23.8 12.8 23.4 14.2C22.2 15.4 19.8 15.6 18.4 14.6C17.8 14 17.6 13.2 18 12.4Z" fill="#3f8a2e"/>
+    ${tunaFlakes(
+      [[-27, 21], [-25.4, 16], [-20.4, 13], [-14.6, 12.6], [-9.4, 14.8], [-6.2, 19.4], [-6.8, 25], [-11, 29.6], [-17.6, 31], [-23.4, 29.6], [-26.8, 25.8]],
+      'M-24 19.4Q-17.6 15.4 -9.8 18M-25 24Q-17.8 20.6 -8.6 23M-21.6 28.6Q-15.4 25.8 -9.6 27.2M-15 13.2L-16 17.6',
+      'M-22.8 17.6Q-17 14.6 -11.4 16M-23.4 22Q-16.6 19 -9.6 20.6M-20 26.4Q-15 24.2 -10.2 25.2',
+    )}
+    ${tunaFlakes(
+      [[-4.6, 22], [-4.4, 13], [-1.6, 6], [4.4, -1.6], [8.6, 1], [13.4, 6.6], [16.4, 13.6], [16.6, 20.6], [13, 26.4], [7.4, 28.6], [0.6, 27.8]],
+      'M-0.6 19.6Q1.4 10.4 5.6 3.2M3.6 23.6Q7.4 14 10.6 7.4M8.4 26.6Q12.6 20 14.6 13.2M-2.6 14Q1 15.4 4.6 12.8',
+      'M1.2 21.4Q3.6 12 7.6 5M5.8 25.2Q9.6 17 12.6 10.6M10.6 27Q14 21.2 15.6 16.6',
+    )}
+    ${tunaFlakes(
+      [[15.4, 24], [16.6, 19.6], [20.6, 17.2], [25, 17.8], [27.8, 21.4], [27, 25.8], [23.6, 29.4], [19, 29.6], [16.2, 27.4]],
+      'M17.8 22.4Q21.8 19.8 26 21.6M18.2 26.2Q22.2 24.2 26.4 25.4',
+      'M18.8 23.8Q22.4 21.8 25.8 23.2M19.6 27.6Q22.8 26.4 25.4 27',
+    )}</g>`;
+  const lid = `<g transform="translate(${cx} ${top}) scale(1 ${fx2(k)})">
+    <circle r="${rx}" fill="url(#fg)"/><circle r="46" fill="#a8852f"/><circle r="44.6" fill="#1b3484"/><circle r="35.6" fill="url(#fl)"/>
+    <circle r="35.6" fill="none" stroke="#d3b665" stroke-width="1.1"/><circle r="27.5" fill="none" stroke="#86acee" stroke-width="5" opacity=".28"/><circle r="19" fill="none" stroke="#86acee" stroke-width="3" opacity=".18"/>
+    <path d="M-19.3 -38.6Q-13 -31.6 -7.4 -30.6V-27.6H-3.8V-30.6Q0.4 -31.6 4.2 -38.6Q-1.4 -35.4 -5.6 -35.4Q-10 -35.4 -19.3 -38.6Z" fill="#dcc77f" stroke="#3b2c16" stroke-width=".9" stroke-linejoin="round"/>
+    <text x="-1.2" y="-12" font-size="24" fill="#dcc77f" stroke="#3b2c16" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round" font-weight="900" font-family="${SANS}" text-anchor="middle" direction="rtl" textLength="64.8" lengthAdjust="spacingAndGlyphs">פילטונה</text>
+    <text x="0" y="-3" font-size="9.5" fill="#fff" stroke="#14286a" stroke-width="1.2" paint-order="stroke" stroke-linejoin="round" font-weight="800" font-family="${SANS}" text-anchor="middle" direction="rtl" textLength="77" lengthAdjust="spacingAndGlyphs">נתחי טונה בהירה במי מלח</text>
+    ${food}
+    <path d="M-48 -8A48.6 48.6 0 0 1 -14 -46.4" stroke="#fff6d6" stroke-width="1.6" fill="none" opacity=".65" stroke-linecap="round"/></g>`;
+  const label = arcBand(22, 60, 4.5, 20.5);
+  const sideText = `<g transform="rotate(-15 88 92.6)">${T(88, 92.6, 3, '#fff', 'נתחי טונה בהירה במי מלח', 26, { weight: 800 })}</g>`;
+  return `<defs>${defs}<clipPath id="fsd"><path d="${side}"/></clipPath></defs>
+  <path d="${side}" fill="#2349a8"/>
+  <g clip-path="url(#fsd)"><path d="${label}" fill="#f7f5ee"/><path d="${arcBand(22, 26, 4.5, 20.5)}" fill="#26231f"/>
+  <path d="${arcBand(28, 58, 7.4, 8.2)}${arcBand(28, 58, 10.4, 11.2)}${arcBand(28, 58, 13.4, 14.2)}${arcBand(28, 58, 16.4, 17.2)}" fill="#8f8a80"/>${sideText}
+  <path d="${arcBand(cx - rx, cx + rx, h - 3.6, h + 0.5)}" fill="url(#fg)"/><path d="${side}" fill="url(#fsh)"/></g>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  ${lid}
+  <ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="none" stroke="${INK}" stroke-width="2"/>`;
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -2091,6 +2438,10 @@ const PICS: Record<string, () => string> = {
   'sugat-flour': sugatFlour,
   'rama-labneh': ramaLabneh,
   'jacobs-labneh': jacobsLabneh,
+  'starkist-tuna': starkistTuna,
+  'viliger-tuna': viligerTuna,
+  'filtuna-tuna': filtunaCan,
+  'ramilevy-tuna': ramiLevyTuna,
 };
 
 /** True when the product has its own drawing. */

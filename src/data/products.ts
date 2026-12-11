@@ -41,6 +41,9 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   sugat: { he: 'סוגת', en: 'Sugat' },
   jacobs: { he: 'משק יעקבס', en: 'Jacobs Farm' },
   rama: { he: 'ראמה', en: 'Rama' },
+  starkist: { he: 'סטארקיסט', en: 'StarKist' },
+  viliger: { he: 'ויליגר', en: 'Viliger' },
+  filtuna: { he: 'פילטונה', en: 'Filtuna' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -332,6 +335,37 @@ export const PRODUCTS: Product[] = [
     n: N(347, 10.8, 73.7, 0, 1, 0.2, 0, 2.7), notPrinted: ['satFat', 'fiber'], red: [],
     ingHe: 'קמח חיטה לבן (מכיל גלוטן).', ingEn: 'White wheat flour (contains gluten).', adds: [], checked: '2026-12-11',
   },
+  // ---- canned tuna in water / brine. Every label is per 100 g DRAINED (`drained`), the way
+  //      the recipes weigh it ("drain the tuna well"). All four add up (protein x 4 + fat x 9
+  //      + carbs x 4). No red labels (sodium < 400 mg, sat fat < 4 g; none on the fronts).
+  //      OFF has Viliger's sodium as 180 mg: the label photo says 280.
+  {
+    // 4 x 160 g cans (112 g drained each), "24 g protein per 100 g drained", no preservative,
+    // green mark on the front (photos: front, label, ingredient line).
+    id: 'starkist-tuna', ing: 'tuna-can', brand: 'starkist', he: 'נתחי טונה בהירה במים', en: 'Light tuna chunks in water', size: '640 g', code: '7290005287251',
+    n: N(104, 24.8, 0, 0, 0.6, 0.4, 170), drained: true, red: [],
+    ingHe: 'טונה בהירה (70%), מים (29.5%), מלח.', ingEn: 'Light tuna (70%), water (29.5%), salt.', adds: [], checked: '2026-12-11',
+  },
+  {
+    // 4 x 140 g cans (98 g drained each), "only 94 kcal per 100 g" on the front; marketed by
+    // Neto (photos: front, label with the ingredient line).
+    id: 'viliger-tuna', ing: 'tuna-can', brand: 'viliger', he: 'נתחי טונה בהירה במי מלח', en: 'Light tuna chunks in brine', size: '560 g', code: '7290002603016',
+    n: N(94, 22, 0, 0, 0.6, 0.2, 280), drained: true, red: [],
+    ingHe: 'נתחי טונה, מים ומלח.', ingEn: 'Tuna chunks, water and salt.', adds: [], checked: '2026-12-11',
+  },
+  {
+    // One can (photos: the lid and the label; no photo of the ingredient line or the weight).
+    id: 'filtuna-tuna', ing: 'tuna-can', brand: 'filtuna', he: 'נתחי טונה בהירה במי מלח', en: 'Light tuna chunks in brine', size: '', code: '7290016096651',
+    n: N(98, 23.2, 0.1, 0, 0.5, 0.3, 395), drained: true, red: [],
+    ingHe: '', ingEn: '', adds: [], checked: '2026-12-11',
+  },
+  {
+    // 4 x 160 g cans (112 g drained each), "27 g protein per 100 g drained", no preservatives;
+    // the label prints two decimals (sodium 197.72 mg) (photos: front, label, ingredient line).
+    id: 'ramilevy-tuna', ing: 'tuna-can', brand: 'ramilevy', he: 'נתחי טונה בהירה במי מלח', en: 'Light tuna chunks in brine', size: '640 g', code: '7290119670482',
+    n: N(123, 27.7, 1.57, 0, 0.61, 0.24, 197.72), drained: true, red: [],
+    ingHe: 'נתחי טונה (70%), מים (29.13%), מלח (0.87%).', ingEn: 'Tuna chunks (70%), water (29.13%), salt (0.87%).', adds: [], checked: '2026-12-11',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -354,4 +388,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'pita-white': 'eichut-pita',
   // The classic Israeli flour pack; closest to the MoH white flour's protein / carbs.
   flour: 'dagan-flour',
+  // Closest to the Ministry of Health tuna in water (kcal, protein, salt).
+  'tuna-can': 'viliger-tuna',
 };

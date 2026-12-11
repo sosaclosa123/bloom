@@ -786,15 +786,31 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             would be half). Yachin "חומוס הבית" is fine (drained column 113
             kcal, Na 380, fiber 6, protein 6; + baking soda) but needs a 2nd
             trustworthy brand; Strauss' "label" photo on OFF is a UK cookie.
-            NEXT: other grains (only ONE label photo so far for tortilla
-            Saborito 7290015009126, ptitim Osem 7290106575011, whole wheat
-            pita Al-Shams 7290015410304, whole wheat bread Lachmenu
-            7290001009277) + cans (OFF search results for chickpeas,
-            tomatoes, rice, bread, tuna, olives: prod/dl2 keys chick4,
-            tom4, rice4, bread4, can4; not looked at yet). Labneh: done
-            (see 6a); parmesan Zanelli only. Most used: crushed tomatoes 27 recipes, rice 23,
-            pita 17, flour 15, whole wheat bread 14, chickpeas 14, tomato
-            paste 11, olives 11.
+            Tuna DONE (Dec 11): every label is per 100 g DRAINED
+            (`Product.drained`: the label says "Per 100 g drained", the
+            recipes weigh drained tuna too). Viliger 4 x 140 g (default,
+            closest to the MoH tuna; OFF had its sodium as 180, the label
+            says 280), StarKist 4 x 160 g (the pick for Viliger and Filtuna:
+            less salt + more protein, but more kcal), Filtuna (one can; no
+            photo of its ingredient list or weight), Rami Levy 4 x 160 g
+            (sodium printed 197.72). No red labels. Drawings: `tunaSleeve`
+            (4-can sleeve in 3/4 view: printed front with a cap over each
+            can, `Caps` round (StarKist) or flat tab, top with ridges, open
+            end with the silver cans), `filtunaCan` (squat can, printed
+            lid), `tunaFlakes`, `tunaRoll`, `tunaSalad`, `charlie`, `frill`
+            (lettuce), `blob`. QA brands.cjs opens "Tuna salad" (4 tiles,
+            drained wording, StarKist pick, Filtuna no size, Use it + back).
+            NEXT: whole wheat bread (Lachmenu 7290001009277 + Duet
+            7290011142384: read their labels), rice (Sugat jasmine: the raw
+            column; check the Shufersal basmati raws), other grains (only
+            ONE label photo so far for tortilla Saborito 7290015009126,
+            ptitim Osem 7290106575011, whole wheat pita Al-Shams
+            7290015410304). Cans: chickpeas only Yachin (2 packs, same
+            brand: deferred); crushed tomatoes / tomato paste / olives: no
+            label photos on OFF (only Rami Levy green olives). Labneh: done
+            (see 6a); parmesan Zanelli only. Most used: crushed tomatoes 27
+            recipes, rice 23, pita 17, flour 15, whole wheat bread 14,
+            chickpeas 14, tomato paste 11, olives 11.
             Photos are in scratchpad prod/det/<code>; `node sheet.cjs
             $PWD/det $PWD/out.png codes...` (FULL paths) = label sheet;
             `node raws.mjs det <code> full` = every raw photo; OFF search

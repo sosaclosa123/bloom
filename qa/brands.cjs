@@ -571,6 +571,51 @@ const RUNS = [
       await saved('labneh back to Jacobs = the default', (k) => !k.brand?.labneh);
       await p.keyboard.press('Escape');
     }
+    // ---- canned tuna (labels per 100 g DRAINED, shown so; Viliger = default, closest to the MoH tuna;
+    //      StarKist = the healthier pick: less salt + more protein, but more calories; Filtuna: no
+    //      pack size on its photos; "Use it" on the pick, then back to the default)
+    await openRecipe(he ? 'סלט טונה' : 'Tuna salad');
+    const tuRow = p.locator('.kt-ing2 > li', { hasText: he ? 'טונה' : 'tuna' });
+    if ((await tuRow.count()) !== 1) bad(`tuna salad: ${await tuRow.count()} "tuna" rows (want 1)`);
+    else {
+      if (!(he ? /ויליגר/ : /Viliger/).test(await tuRow.textContent())) bad('tuna salad: the tuna row is not Viliger');
+      await tuRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 4) bad(`tuna has ${n} brand tiles (want 4)`);
+      // The search "Tuna salad" opens Tuna salad itself (240 g of tuna), not "Tuna pasta salad".
+      const sub = (await p.locator('.pr-win .pr-sub').textContent()).replace(/\s+/g, ' ');
+      if (!sub.includes('240')) bad(`"Tuna salad" search opened another dish: "${sub}"`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Viliger tuna: no red label');
+      const drained = he ? /ל-100 גרם מסונן/ : /per 100 g drained/i;
+      const vl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!vl.includes('94') || !vl.includes('280') || !vl.includes('22') || !drained.test(vl)) bad(`Viliger tuna label: ${vl.slice(0, 260)}`);
+      const cur = (await p.locator('.pr-cur').textContent()).replace(/\s+/g, ' ');
+      if (!drained.test(cur)) bad(`tuna "in this recipe" line: ${cur.slice(0, 200)}`);
+      const bt = (await p.locator('.pr-better-text').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /סטארקיסט/ : /StarKist/).test(bt) || !bt.includes('170') || !bt.includes('280') || !drained.test(bt)) bad(`healthier than Viliger tuna = "${bt}"`);
+      await shot('tuna');
+      await cut('tuna');
+      await reachable('tuna');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'פילטונה' : 'Filtuna' }).click();
+      await settle();
+      const fl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!fl.includes('98') || !fl.includes('395') || !fl.includes('23.2')) bad(`Filtuna label: ${fl.slice(0, 260)}`);
+      if (await p.locator('.pr-label .hl-label-amt').count()) bad('Filtuna: no pack size on its photos (want no size pill)');
+      await cut('tuna-filtuna');
+      await p.locator('.pr-better .btn').click();
+      await saved('brand = StarKist tuna', (k) => k.brand?.['tuna-can'] === 'starkist-tuna');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('StarKist tuna in use: a "healthier" card (want none)');
+      await shot('tuna-starkist');
+      await cut('tuna-starkist');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'ויליגר' : 'Viliger' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('tuna back to Viliger = the default', (k) => !k.brand?.['tuna-can']);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

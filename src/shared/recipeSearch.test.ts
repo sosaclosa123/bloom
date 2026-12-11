@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markParts, normSearch, searchWords, whyMatched, whyRank, type SearchField } from './recipeSearch';
+import { markParts, normSearch, phraseRank, searchWords, whyMatched, whyRank, type SearchField } from './recipeSearch';
 
 const toast: SearchField[] = [
   { kind: 'name', text: "טוסט קוטג' עם ירקות Cottage cheese toast with vegetables", label: '' },
@@ -39,6 +39,13 @@ describe('Recipe search: why it matched (owner, demo E)', () => {
     expect(whyRank(whyMatched(pancakes, ['cottage'])!)).toBe(1);
     expect(whyRank(whyMatched(chraime, ['dinner'])!)).toBe(2);
   });
+  it('the search as the whole name first, then as a phrase in a name, then the rest', () => {
+    expect(phraseRank(['סלט טונה', 'Tuna salad'], 'tuna salad')).toBe(0);
+    expect(phraseRank(['סלט טונה', 'Tuna salad'], 'סלט  טונה')).toBe(0);
+    expect(phraseRank(['סלט טונה ים תיכוני', 'Mediterranean tuna salad'], 'Tuna Salad')).toBe(1);
+    expect(phraseRank(['סלט פסטה וטונה', 'Tuna pasta salad'], 'tuna salad')).toBe(2);
+  });
+
   it('highlights the searched words (any case, overlapping words merged)', () => {
     expect(markParts('Cottage cheese toast', ['cottage'])).toEqual([
       { s: 'Cottage', m: true },

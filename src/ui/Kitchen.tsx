@@ -9,7 +9,7 @@
 // ingredients.ts (lazy chunks, with the MoH food database).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { translate, type StringKey } from '../i18n/strings';
-import { markParts, searchWords, whyMatched, whyRank, type SearchField, type SearchWhy } from '../shared/recipeSearch';
+import { markParts, phraseRank, searchWords, whyMatched, whyRank, type SearchField, type SearchWhy } from '../shared/recipeSearch';
 import { productFor, productName, productsOf } from '../shared/products';
 import { addDays, toISODate } from '../shared/dates';
 import type { Ingredient } from '../data/ingredients';
@@ -756,8 +756,10 @@ function RecipesWindow({ lib, recipes, onOpen, onClose }: { lib: Lib; recipes: R
     }
   const shown = recipes.filter((r) => (!mode || mode.has(r.id)) && tasteOK(r, taste) && (!words.length || whys.has(r.id)) && inCats(cats, r, lib, k.rated, cooked));
   const nut = useMemo(() => new Map(recipes.map((r) => [r.id, recipeNutrition(lib.db, r, lib.ing).serving])), [recipes, lib]);
+  const phrase = (r: Recipe) => (words.length && !byProducts ? phraseRank([r.he, r.en], words.join(' ')) : 2);
   const sorted = shown.slice().sort((a, b) =>
     words.length && whyRank(whys.get(a.id)!) !== whyRank(whys.get(b.id)!) ? whyRank(whys.get(a.id)!) - whyRank(whys.get(b.id)!)
+    : phrase(a) !== phrase(b) ? phrase(a) - phrase(b)
     : mode ? mode.get(a.id)!.i - mode.get(b.id)!.i
     : sort === 'quick' ? a.time - b.time || rn(a).localeCompare(rn(b))
     : sort === 'protein' ? nut.get(b.id)!.protein - nut.get(a.id)!.protein

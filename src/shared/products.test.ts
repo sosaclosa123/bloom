@@ -237,6 +237,33 @@ describe('healthier brand', () => {
     expect(healthierThan(list, rl, cf)).toBeNull();
   });
 
+  it('tuna: labels per 100 g drained add up; StarKist is the pick for Viliger and Filtuna (less salt, more protein, but more kcal)', () => {
+    const tu = INGREDIENT.get('tuna-can')!;
+    const sk = P('starkist-tuna');
+    const vi = P('viliger-tuna');
+    const fi = P('filtuna-tuna');
+    const rl = P('ramilevy-tuna');
+    for (const p of [sk, vi, fi, rl]) {
+      expect(p.drained, p.id).toBe(true); // the recipes weigh drained tuna too
+      expect(Math.abs(4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat - p.n.kcal), p.id).toBeLessThanOrEqual(1);
+      expect(redOf(p, tu), p.id).toEqual([]);
+      expect(gradeOf(p, tu)?.grade, p.id).toBe('a');
+    }
+    expect(vi.n.sodium).toBe(280); // the label photo (OFF has 180)
+    expect(rl.n.sodium).toBe(197.72); // printed with two decimals
+    expect(DEFAULT_PRODUCT['tuna-can']).toBe('viliger-tuna');
+    const list = productsOf(PRODUCTS, 'tuna-can');
+    expect(healthierThan(list, vi, tu)?.id).toBe('starkist-tuna');
+    expect(whyBetter(sk, vi, tu)).toEqual([
+      { k: 'salt', a: 170, b: 280 },
+      { k: 'protein', a: 24.8, b: 22 },
+      { k: 'butKcal', a: 104, b: 94 },
+    ]);
+    expect(healthierThan(list, fi, tu)?.id).toBe('starkist-tuna');
+    expect(healthierThan(list, sk, tu)).toBeNull();
+    expect(healthierThan(list, rl, tu)).toBeNull();
+  });
+
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');

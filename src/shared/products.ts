@@ -51,6 +51,8 @@ export interface Product {
   n: LabelN;
   /** The label is per 100 ml: grams per ml to turn it into per 100 g. */
   perMl?: number;
+  /** The label is per 100 g drained (canned fish): recipes weigh it drained too. */
+  drained?: boolean;
   /** Ingredients as printed (Hebrew) and in English. */
   ingHe: string;
   ingEn: string;
