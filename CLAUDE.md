@@ -818,8 +818,16 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             tile icons), `duetBread`, `lachmenuBread`. QA brands.cjs: the
             same "Tuna salad" (120 g bread): 2 tiles, Duet label, Lachmenu
             pick + "—" sugars, Use it + back.
-            NEXT: rice (Sugat jasmine 7290008597906: the raw column; check
-            the Shufersal basmati 7296073286073 raws), other grains (only
+            Rice DEFERRED (Dec 11): the "jasmine" pack 7290008597906 is
+            Shkedia (not Sugat) and its label is per 100 g COOKED only (123
+            kcal; recipes weigh dry rice); Shufersal basmati 7296073286073 =
+            dry label (336 kcal, protein 7, carbs 78 incl. fiber 2, fat 0,
+            Na 0; "אורז לבן ארוך"); a vacuum "אורז לבן קלאסי" 7290010068531
+            has a dry label (360 / 7.13 / 80 / fiber 1.3 / fat 1 / sat 0.2)
+            but no readable brand; Shufersal long, Rizelle, Tilda, Field
+            Good, Sugat basmati: no photos on OFF. Needs a 2nd branded dry
+            label. NEXT: olive oil (113 recipes) and canola oil (42), then
+            pasta / oats / breadcrumbs / bulgur / lentils; other grains (only
             ONE label photo so far for tortilla Saborito 7290015009126,
             ptitim Osem 7290106575011, whole wheat pita Al-Shams
             7290015410304). Cans: chickpeas only Yachin (2 packs, same
