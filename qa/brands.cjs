@@ -335,6 +335,41 @@ const RUNS = [
       await cut('tahini-hb');
       await p.keyboard.press('Escape');
     }
+    // ---- olive oil (the same dish, 14 g): 5 brands, every label per 100 ml, all extra virgin with
+    //      nearly the same numbers: no red label, Nutri-Score B (olive oil counts as 100% "fruit &
+    //      veg" in Nutri-Score), no healthier pick; Jahshan = the default (its label has no sugars line)
+    const ooRow = p.locator('.kt-ing2 > li', { hasText: he ? 'שמן זית' : 'Olive oil' });
+    if ((await ooRow.count()) !== 1) bad(`hummus: ${await ooRow.count()} "olive oil" rows (want 1)`);
+    else {
+      if (!/השאן|Jahshan/.test(await ooRow.textContent())) bad('hummus: the olive oil row is not Jahshan');
+      await ooRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 5) bad(`olive oil has ${n} brand tiles (want 5)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Jahshan olive oil: no red label (a single-ingredient oil)');
+      if ((await p.locator('.pr-cur .pr-ns.g-b').count()) !== 1) bad('Jahshan olive oil: want Nutri-Score B (like the MoH olive oil)');
+      if (await p.locator('.pr-better').count()) bad('olive oil: a "healthier" card (all five are about the same, want none)');
+      const jl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!jl.includes(he ? 'ל-100 מ״ל' : 'Per 100 ml') || !jl.includes('828') || !jl.includes('92') || !jl.includes('—')) bad(`Jahshan label: ${jl.slice(0, 260)}`);
+      await shot('olive-oil');
+      await cut('olive-oil');
+      await reachable('olive-oil');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'נריה' : 'Neria' }).click();
+      await settle();
+      const nl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!nl.includes('824') || !nl.includes('91.6') || !nl.includes('14.6')) bad(`Neria label: ${nl.slice(0, 260)}`);
+      await cut('olive-oil-neria');
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Neria olive oil', (k) => k.brand?.['olive-oil'] === 'neria-olive-oil');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Neria olive oil in use: a "healthier" card (want none)');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'השאן' : 'Jahshan' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('olive oil back to Jahshan = the default', (k) => !k.brand?.['olive-oil']);
+      await p.keyboard.press('Escape');
+    }
     // ---- silan (2 brands, 100% dates: no red label, no healthier pick; Yad Mordechai prints no fiber line)
     await openRecipe(he ? 'פרגיות בסילאן' : 'Chicken thighs with silan');
     const siRow = p.locator('.kt-ing2 > li', { hasText: he ? 'סילאן' : 'Silan' });

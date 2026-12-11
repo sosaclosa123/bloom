@@ -289,6 +289,24 @@ describe('healthier brand', () => {
     expect(healthierThan(list, lm, br)).toBeNull();
   });
 
+  it('olive oil: per 100 ml labels, fat x 9 = the energy, Nutri-Score B like the MoH olive oil; no pick (all but the same)', () => {
+    const oil = INGREDIENT.get('olive-oil')!;
+    const list = productsOf(PRODUCTS, 'olive-oil');
+    expect(list.map((p) => p.brand).sort()).toEqual(['jahshan', 'neria', 'shufersal', 'taaman', 'ybarra']);
+    for (const p of list) {
+      expect(p.perMl, p.id).toBe(0.915);
+      expect(Math.abs(9 * p.n.fat - p.n.kcal), p.id).toBeLessThanOrEqual(3.5);
+      expect([p.n.protein, p.n.carbs, p.n.sugars, p.n.sodium], p.id).toEqual([0, 0, 0, 0]);
+      // Per 100 g it stays at (about) 100 g of fat.
+      expect(per100g(p).fat, p.id).toBeGreaterThan(99);
+      expect(per100g(p).fat, p.id).toBeLessThan(100.6);
+      expect(redOf(p, oil), p.id).toEqual([]);
+      expect(gradeOf(p, oil)!.grade, p.id).toBe('b');
+      expect(healthierThan(list, p, oil), p.id).toBeNull();
+    }
+    expect(DEFAULT_PRODUCT['olive-oil']).toBe('jahshan-olive-oil');
+  });
+
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');

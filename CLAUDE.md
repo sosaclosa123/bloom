@@ -837,8 +837,33 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
             has a dry label (360 / 7.13 / 80 / fiber 1.3 / fat 1 / sat 0.2)
             but no readable brand; Shufersal long, Rizelle, Tilda, Field
             Good, Sugat basmati: no photos on OFF. Needs a 2nd branded dry
-            label. NEXT: olive oil (113 recipes) and canola oil (42), then
-            pasta / oats / breadcrumbs / bulgur / lentils; other grains (only
+            label.
+            Olive oil DONE (Dec 11; 113 recipes): every label per 100 ml
+            (`perMl` 0.915 = olive oil at 20 °C), extra virgin only: Jahshan
+            1 L tin (default: made in Israel, per 100 g its sat fat is the
+            closest to the MoH olive oil; no sugars line -> notPrinted),
+            Ybarra, Taaman, Shufersal (clear glass), Neria (Shufersal's own,
+            dark glass; OFF had its sat fat as 0.4, the label says 14.6).
+            No red labels, all Nutri-Score B (`factsFor`: olive / canola /
+            walnut oil count as 100% "fruit & veg", the Nutri-Score 2023
+            rule, same as nutrition.ts `goodOil`), no ★ pick (all but the
+            same). Drawings: `squareBottle` (the 750 ml "Marasca" in 3/4:
+            front + side face, shoulders into a round neck, bead, cap;
+            `front` / `side` / `inside` / `shoulder`), `oliveLeaf`, `olive`,
+            `waxSeal`, `HSERIF` (Hebrew book serif), `jahshanOil` (tin with
+            a silver top + small cap; no photo shows the top). QA brands.cjs
+            opens the olive oil in Homemade hummus (5 tiles, per 100 ml, B,
+            no pick, Neria label, Use it + back). Canola oil: only Taaman
+            has a label photo (needs a 2nd brand).
+            Grains checked (Dec 11, 30 packs downloaded to prod/det): only
+            ONE readable label each, so no brand list yet: pasta = La Pasta
+            Italia fusilli (Tomer) 7290014534681 dry 360 / fat 1.5 / Na 0 /
+            carbs 73 / sugars 3 / fiber 2.9 / protein 12.5; whole couscous
+            Couscous Mazon 7290002040088 dry 360 / 1.8 / sat 0.5 / Na 2.5 /
+            73 / sugars 0.8 / fiber 8 / protein 11 (OFF's sat fat 1.2 is
+            wrong); bulgur Sugat 7290100700419 dry 359 / 1.3 / Na 12 / 76.5 /
+            sugars 0.6 / protein 10.4 (no fiber or sat-fat line); oats,
+            breadcrumbs, lentils: no label photo at all. Other grains (only
             ONE label photo so far for tortilla Saborito 7290015009126,
             ptitim Osem 7290106575011, whole wheat pita Al-Shams
             7290015410304). Cans: chickpeas only Yachin (2 packs, same

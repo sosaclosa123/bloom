@@ -46,6 +46,10 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   filtuna: { he: 'פילטונה', en: 'Filtuna' },
   duet: { he: 'דואט', en: 'Duet' },
   lachmenu: { he: 'לחמנו', en: 'Lachmenu' },
+  jahshan: { he: "ג'השאן", en: 'Jahshan' },
+  ybarra: { he: 'Ybarra', en: 'Ybarra' },
+  taaman: { he: 'טעמן', en: 'Taaman' },
+  neria: { he: 'נריה', en: 'Neria' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -390,6 +394,43 @@ export const PRODUCTS: Product[] = [
     ingEn: 'Water, whole wheat flour (gluten) (33.4% of the bread, 100% of the flours), wheat gluten, dietary fiber (oat), yeast, flax seeds, grains (3%), salt, preservatives (E282, E202), soy flour, acidity regulator (E330), emulsifiers (E471, E472e), enzymes, antioxidant (E300).',
     adds: ['E282', 'E202', 'E330', 'E471', 'E472e', 'E300'], checked: '2026-12-11',
   },
+  // ---- olive oil (שמן זית). Every label is per 100 ml: perMl 0.915 = olive oil at 20 °C
+  // (Codex Alimentarius: relative density 0.910-0.916). Fat x 9 = the printed energy. One
+  // ingredient each, no red label on any front (a single-ingredient oil), no fiber line
+  // (notPrinted; the MoH olive oil has none either). The five differ only a little in
+  // saturated fat (13-14.6 g per 100 ml): the same Nutri-Score, so no "healthier" pick.
+  {
+    // Jahshan, Maghar (Galilee) "since 1863": 1 litre tin. Back panel (photos 1, 9-11): no sugars
+    // line -> notPrinted.
+    id: 'jahshan-olive-oil', ing: 'olive-oil', brand: 'jahshan', he: 'שמן זית כתית מעולה', en: 'Extra virgin olive oil', size: '1 L', code: '7290002407812',
+    n: N(828, 0, 0, 0, 92, 13, 0, 0), perMl: 0.915, notPrinted: ['sugars', 'fiber'], red: [],
+    ingHe: 'שמן זית כתית מעולה', ingEn: 'Extra virgin olive oil', adds: [], checked: '2026-12-11',
+  },
+  {
+    // Ybarra Clásico ("Aceites Ybarra, Sevilla, España" on the front): green square glass 750 ml.
+    id: 'ybarra-olive-oil', ing: 'olive-oil', brand: 'ybarra', he: 'שמן זית כתית מעולה', en: 'Extra virgin olive oil', size: '750 ml', code: '0048327203513',
+    n: N(824, 0, 0, 0, 91.6, 13.7, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
+    ingHe: 'שמן זית כתית מעולה', ingEn: 'Extra virgin olive oil', adds: [], checked: '2026-12-11',
+  },
+  {
+    // Taaman "טעם קלאסי", made by Sovena España (Seville): dark olive-green square glass 750 ml.
+    id: 'taaman-olive-oil', ing: 'olive-oil', brand: 'taaman', he: 'שמן זית כתית מעולה', en: 'Extra virgin olive oil', size: '750 ml', code: '7290005437212',
+    n: N(822, 0, 0, 0, 91, 13, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
+    ingHe: 'שמן זית כתית מעולה (100%)', ingEn: 'Extra virgin olive oil (100%)', adds: [], checked: '2026-12-11',
+  },
+  {
+    // Shufersal, made by Olificio Salvadori (Florence): clear square glass 750 ml. No sugars line.
+    id: 'shufersal-olive-oil', ing: 'olive-oil', brand: 'shufersal', he: 'שמן זית כתית מעולה', en: 'Extra virgin olive oil', size: '750 ml', code: '7296073223009',
+    n: N(822, 0, 0, 0, 91.3, 13.6, 0, 0), perMl: 0.915, notPrinted: ['sugars', 'fiber'], red: [],
+    ingHe: 'שמן זית כתית מעולה', ingEn: 'Extra virgin olive oil', adds: [], checked: '2026-12-11',
+  },
+  {
+    // Neria (Shufersal's own, bottled in Italy from EU and Tunisian oil): dark square glass 750 ml.
+    // Open Food Facts had its saturated fat as 0.4: the label says 14.6.
+    id: 'neria-olive-oil', ing: 'olive-oil', brand: 'neria', he: 'שמן זית כתית מעולה', en: 'Extra virgin olive oil', size: '750 ml', code: '7296073703785',
+    n: N(824, 0, 0, 0, 91.6, 14.6, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
+    ingHe: 'שמן זית כתית מעולה', ingEn: 'Extra virgin olive oil', adds: [], checked: '2026-12-11',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -416,4 +457,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'tuna-can': 'viliger-tuna',
   // Closest to the Ministry of Health whole wheat bread (kcal, fat, salt).
   'bread-ww': 'duet-bread-ww',
+  // The one made in Israel; per 100 g its saturated fat (13 / 0.915 = 14.2) is the closest to the MoH olive oil's 13.8.
+  'olive-oil': 'jahshan-olive-oil',
 };

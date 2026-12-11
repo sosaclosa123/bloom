@@ -2595,6 +2595,304 @@ function lachmenuBread() {
   return loafBag({ front, side, defs, topFill: '#6c4f37' });
 }
 
+// ---------------------------------------------------------------- olive oil (square 750 ml bottles, a 1 L tin)
+
+/**
+ * The square 750 ml olive oil bottle (a "Marasca", about 6 x 6 x 30 cm) in a
+ * 3/4 view: the front face, the right side face (its top and bottom rise
+ * toward the back), shoulders that round into a round neck, a bead, a screw
+ * cap. Drawn a little stouter than the real one so the label can be read.
+ * `front` = the label or the print (clipped to the front face), `side` = what
+ * shows on the side face (drawn flat, skewed onto it), `inside` = what is
+ * seen in clear glass (oil level, the back label), `shoulder` = embossing.
+ */
+const QB = { fx0: 44, fx1: 72, sx1: 82, dy: 4, top: 50, bot: 122, nx0: 58, nx1: 68, neck: 34, lip: 20 };
+const QB_SKEW = `matrix(1 ${-QB.dy / (QB.sx1 - QB.fx1)} 0 1 0 ${(QB.fx1 * QB.dy) / (QB.sx1 - QB.fx1)})`;
+function squareBottle(o: {
+  id: string;
+  glass: [string, string, string];
+  glassSide: [string, string];
+  neck: [string, string];
+  front: string;
+  side?: string;
+  inside?: string;
+  shoulder?: string;
+  defs?: string;
+  cap: { side: string; top: string; ridge: string };
+  shine?: number;
+}) {
+  const { fx0, fx1, sx1, dy, top, bot, nx0, nx1, neck, lip } = QB;
+  const sil = `M${fx0} ${bot}V${top}C${fx0} ${top - 8} ${nx0} ${neck + 7} ${nx0} ${neck}V${lip}H${nx1}V${neck - 0.5}C${nx1} ${neck + 5.5} ${sx1} ${top - dy - 7} ${sx1} ${top - dy}V${bot - dy}L${fx1} ${bot}Z`;
+  const sideD = `M${fx1} ${bot}V${top}L${sx1} ${top - dy}V${bot - dy}Z`;
+  const crease = `C${fx1} ${top - 5} ${nx1 - 1} ${neck + 6} ${nx1 - 1.4} ${neck + 1}`;
+  const shoulderSide = `M${fx1} ${top}${crease}L${nx1} ${neck - 0.5}C${nx1} ${neck + 5.5} ${sx1} ${top - dy - 7} ${sx1} ${top - dy}Z`;
+  const cx = (nx0 + nx1) / 2;
+  const s = o.shine ?? 0.45;
+  return `<defs>${grad(`${o.id}g`, [[0, o.glass[0]], [0.42, o.glass[1]], [1, o.glass[2]]])}${grad(`${o.id}s`, [[0, o.glassSide[0]], [1, o.glassSide[1]]])}${grad(`${o.id}n`, [[0, o.neck[0]], [0.4, o.neck[1]], [1, o.neck[0]]])}<clipPath id="${o.id}f"><path d="M${fx0} ${bot}V${top}H${fx1}V${bot}Z"/></clipPath><clipPath id="${o.id}k"><path d="${sideD}"/></clipPath><clipPath id="${o.id}a"><path d="${sil}"/></clipPath>${o.defs ?? ''}</defs>
+  <path d="${sil}" fill="url(#${o.id}g)"/>
+  <rect x="${nx0}" y="${lip}" width="${nx1 - nx0}" height="${neck - lip + 2}" fill="url(#${o.id}n)"/>
+  <path d="${shoulderSide}" fill="url(#${o.id}s)"/><path d="${sideD}" fill="url(#${o.id}s)"/>
+  ${o.inside ? `<g clip-path="url(#${o.id}a)">${o.inside}</g>` : ''}
+  <path d="M${fx0 + 2.8} ${bot - 4}V${top + 3}M${fx0 + 3.8} ${top - 2.6}Q${fx0 + 5.6} ${neck + 8.6} ${nx0 + 1.4} ${neck + 2.4}M${nx0 + 1.9} ${neck - 1}V${lip + 2.6}M${sx1 - 2.3} ${top - dy + 4}V${bot - dy - 5}" stroke="#fff" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="${s}"/>
+  ${o.shoulder ? `<g clip-path="url(#${o.id}a)">${o.shoulder}</g>` : ''}
+  <g clip-path="url(#${o.id}f)">${o.front}</g>
+  ${o.side ? `<g clip-path="url(#${o.id}k)"><g transform="${QB_SKEW}">${o.side}</g></g>` : ''}
+  <path d="M${fx1} ${bot}V${top}${crease}" fill="none" stroke="${INK}" stroke-width="1.1" opacity=".75"/>
+  <path d="${sil}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${rbox(nx0 - 0.9, lip - 2.9, nx1 - nx0 + 1.8, 3.4, 1.2)}" fill="url(#${o.id}n)" stroke="${INK}" stroke-width="1.5"/>
+  ${screwCap(cx, 5.2, 6.7, 10, o.cap, 2.2)}`;
+}
+
+/** An olive leaf (long and narrow) from x,y toward `a` degrees, length `l`; `vein` = a midrib colour. */
+const oliveLeaf = (x: number, y: number, a: number, l: number, fill: string, vein?: string) =>
+  `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 0Q${fx2(l * 0.42)} ${fx2(-l * 0.17)} ${l} 0Q${fx2(l * 0.42)} ${fx2(l * 0.17)} 0 0Z" fill="${fill}"/>${vein ? `<path d="M${fx2(l * 0.08)} 0H${fx2(l * 0.84)}" stroke="${vein}" stroke-width="${fx2(Math.max(0.2, l * 0.025))}"/>` : ''}</g>`;
+
+/** An olive at x,y (radii rx, ry, turned `a` degrees) with a soft shine. */
+const olive = (x: number, y: number, rx: number, ry: number, a: number, fill: string, so = 0.55) =>
+  `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="${rx}" ry="${ry}" fill="${fill}"/><ellipse cx="${fx2(-rx * 0.34)}" cy="${fx2(-ry * 0.38)}" rx="${fx2(rx * 0.34)}" ry="${fx2(ry * 0.22)}" fill="#fff" opacity="${so}"/></g>`;
+
+/** A wavy wax-seal disk (n bumps) around cx, cy. */
+function waxSeal(cx: number, cy: number, r: number, n: number) {
+  const p = (a: number, rr: number) => `${fx2(cx + rr * Math.cos(a))} ${fx2(cy + rr * Math.sin(a))}`;
+  let d = `M${p(0, r * 0.93)}`;
+  for (let i = 0; i < n; i++) d += `Q${p(((i + 0.5) / n) * 2 * Math.PI, r * 1.08)} ${p(((i + 1) / n) * 2 * Math.PI, r * 0.93)}`;
+  return `${d}Z`;
+}
+
+/** Hebrew in a book serif (Neria's gold name). */
+const HSERIF = "'Times New Roman', 'Noto Serif Hebrew', David, serif";
+
+/** Ybarra extra virgin 750 ml: bright green square bottle, gold cap, the embossed Y on the shoulder; cream label with a red edge: "שמן זית כתית / מעולה", the red wax seal with a navy Y on gold ribbons, navy "YBARRA", "EXTRA VIRGIN / OLIVE OIL", the red "CLÁSICO / AFRUTADO" band, an olive branch with black olives, "0.8% חמיצות מירבית", ACEITES YBARRA SEVILLA, "750 ml". */
+function ybarraOil() {
+  const NAVY = '#1f2552';
+  const RED = '#c8262c';
+  const INKY = '#222';
+  const y0 = 52.4;
+  const Y = (f: number) => fx2(y0 + f * 64);
+  const front = `<rect x="45.3" y="${y0}" width="25.4" height="64" fill="#f7f0dc"/>
+  <rect x="46" y="${y0 + 0.7}" width="24" height="62.6" fill="none" stroke="${RED}" stroke-width=".9"/>
+  ${T(58, Y(0.074), 3.6, INKY, 'שמן זית כתית', 19, { weight: 500 })}
+  ${T(58, Y(0.124), 3.6, INKY, 'מעולה', 9, { weight: 500 })}
+  ${T(58, Y(0.152), 1.4, '#444', 'כבישה קרה ראשונה', 9.6, { weight: 500 })}
+  <path d="M46.4 64.2L48.2 62.6L69.6 81.4V83.6ZM46.4 67.8V65.9L69.6 85.6V87.3Z" fill="#e6c98d"/>
+  <path d="M46.4 65.1L69.6 84.6" stroke="#c9a35a" stroke-width=".4"/>
+  <path d="${waxSeal(58, Y(0.29), 7, 15)}" fill="${RED}"/>
+  <circle cx="58" cy="${Y(0.29)}" r="5.5" fill="none" stroke="#9c1b22" stroke-width=".9"/>
+  <circle cx="58" cy="${Y(0.29)}" r="4.6" fill="#f7f0dc"/>
+  ${T(58, fx2(Y(0.29) + 2.9), 8, NAVY, 'Y', 6.2, { font: SERIF, weight: 700 })}
+  ${T(58, Y(0.5), 4.6, NAVY, 'YBARRA', 20.4, { weight: 900 })}
+  ${T(58, Y(0.553), 2.2, INKY, 'EXTRA VIRGIN', 14.6, { font: SERIF, weight: 400 })}
+  ${T(58, Y(0.589), 2, INKY, 'OLIVE OIL', 9.8, { font: SERIF, weight: 400 })}
+  <path d="M46 ${Y(0.622)}Q58 ${Y(0.598)} 70 ${Y(0.622)}V${Y(0.706)}Q58 ${Y(0.69)} 46 ${Y(0.706)}Z" fill="${RED}"/>
+  ${T(58, Y(0.66), 2.7, '#f8e7c6', 'CLÁSICO', 12, { font: SERIF, weight: 600 })}
+  ${T(58, Y(0.688), 1.2, '#f8e7c6', 'AFRUTADO', 7.4, { font: SERIF, weight: 600 })}
+  <path d="M50.6 ${Y(0.735)}Q56.4 ${Y(0.77)} 63.4 ${Y(0.83)}" stroke="#6b5b3a" stroke-width=".45" fill="none"/>
+  ${oliveLeaf(52.8, Y(0.75), 198, 7, '#86a184', '#5f7a60')}${oliveLeaf(52.4, Y(0.756), 150, 6.4, '#6e8c70')}
+  ${oliveLeaf(57.6, Y(0.778), -24, 8.4, '#86a184', '#5f7a60')}${oliveLeaf(61.4, Y(0.81), 18, 6.4, '#6e8c70')}
+  ${olive(54.6, Y(0.765), 1.7, 1.3, 25, '#6f7f2c')}
+  ${olive(60, Y(0.772), 1.85, 1.45, 0, '#1f1b2f')}${olive(57.2, Y(0.818), 1.85, 1.45, 15, '#1f1b2f')}${olive(61.4, Y(0.836), 1.75, 1.4, -10, '#1f1b2f')}
+  ${T(58, Y(0.875), 1.9, INKY, 'חמיצות מירבית 0.8%', 15, { weight: 500 })}
+  ${T(58, Y(0.905), 1.4, NAVY, 'ACEITES YBARRA', 9.4, { font: SERIF, weight: 700 })}
+  ${T(58, Y(0.926), 1.05, NAVY, 'SEVILLA ESPAÑA', 6.6, { font: SERIF, weight: 600 })}
+  ${T(58, Y(0.946), 1.05, RED, 'Spanish Origin', 6.6, { weight: 500 })}
+  ${T(59.8, Y(0.973), 1.6, INKY, '750 ml (25½ Fl. oz) ℮', 16.6, { weight: 500 })}${T(49.4, Y(0.973), 1.6, INKY, 'מ״ל', 2.6, { weight: 500 })}`;
+  const shoulder = `<circle cx="57.6" cy="43.6" r="3" fill="none" stroke="#0a4413" stroke-width=".8" opacity=".5"/><circle cx="57.4" cy="43.3" r="3" fill="none" stroke="#7be08a" stroke-width=".5" opacity=".6"/>
+  <path d="M56 41.8L57.4 43.6L58.8 41.8M57.4 43.6V45.2" stroke="#7be08a" stroke-width=".55" fill="none" opacity=".7"/>`;
+  return squareBottle({
+    id: 'ybo',
+    glass: ['#0c5c19', '#25a63a', '#0e6a1d'],
+    glassSide: ['#0b5317', '#073c10'],
+    neck: ['#0d6a1c', '#3cc154'],
+    front,
+    shoulder,
+    cap: { side: '#d1ad55', top: '#ecd593', ridge: '#8a6a1e' },
+    shine: 0.5,
+  });
+}
+
+/** Neria extra virgin 750 ml (Shufersal): dark glass, black cap; a tall dark green label in a thin gold frame: gold "שמן / זית / נריה" in a book serif, white "שמן זית / כתית מעולה", a gold line, "חמיצות מרבית 0.8%", a gold line drawing of an oil cruet with an olive sprig, the green mark (הסימון הירוק), "750 מ״ל". */
+function neriaOil() {
+  const GOLD = '#d2a94f';
+  const y0 = 53;
+  const Y = (f: number) => fx2(y0 + f * 66);
+  const g = `stroke="${GOLD}" stroke-width=".42" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  const cruet = `<ellipse cx="61" cy="89.4" rx="1.05" ry=".95" ${g}/><path d="M59.9 90.6H62.1V91.3H59.9Z" ${g}/>
+  <path d="M60.3 91.3V93.4C60.3 95.4 56.5 96.6 56.5 99.6C56.5 101.7 58.4 102.6 61 102.6C63.6 102.6 65.5 101.7 65.5 99.6C65.5 96.6 61.7 95.4 61.7 93.4V91.3" ${g}/>
+  <path d="M60.3 91.6Q59 91.2 58.5 90.5" ${g}/><path d="M61.7 91.9C64.4 91.6 65.9 92.6 65.4 94.5C65 95.9 64.3 96.6 64.1 97.3" ${g}/>
+  <path d="M56.9 98.4Q61 99.2 65.1 98.4" ${g}/><path d="M57 99.4C57.2 101.4 58.8 102.2 61 102.2C63.2 102.2 64.8 101.4 65 99.4" fill="${GOLD}" opacity=".22"/>
+  <path d="M58.2 102.7H63.8" ${g}/>
+  <path d="M49.8 101.6Q52.6 100.4 56 101.4" ${g}/><path d="M52.2 101L49.2 100Q50.6 99.3 52.2 101Z" ${g}/><path d="M53.4 101.1L55.6 99.3Q55.4 100.7 53.4 101.1Z" ${g}/>
+  <ellipse cx="51.6" cy="102.4" rx="1.1" ry=".8" ${g}/><ellipse cx="53.6" cy="102.6" rx="1.1" ry=".8" ${g}/>`;
+  const front = `<rect x="46.4" y="${y0}" width="23.2" height="66" fill="#132d27"/>
+  <rect x="47.3" y="${y0 + 0.9}" width="21.4" height="64.2" fill="none" stroke="${GOLD}" stroke-width=".45"/>
+  ${T(58, Y(0.122), 7.2, GOLD, 'שמן', 14, { font: HSERIF, weight: 700 })}
+  ${T(58, Y(0.222), 7.2, GOLD, 'זית', 9.8, { font: HSERIF, weight: 700 })}
+  ${T(58, Y(0.362), 7.2, GOLD, 'נריה', 14, { font: HSERIF, weight: 700 })}
+  ${T(59.4, Y(0.433), 3.2, '#fff', 'שמן זית', 9, { weight: 500 })}
+  ${T(59.4, Y(0.474), 3.2, '#fff', 'כתית מעולה', 10.6, { weight: 500 })}
+  <path d="M53.6 ${Y(0.49)}H65.2" stroke="${GOLD}" stroke-width=".3"/>
+  ${T(58.8, Y(0.523), 2, '#fff', 'חמיצות מרבית 0.8%', 14.6, { weight: 500 })}
+  ${cruet}
+  ${greenMark(58.4, Y(0.84), 4.8)}
+  ${T(60.1, Y(0.952), 2.3, '#fff', '750', 3.9, { weight: 500 })}${T(64.1, Y(0.952), 2.3, '#fff', 'מ״ל', 3.2, { weight: 500 })}`;
+  return squareBottle({
+    id: 'nro',
+    glass: ['#1b1c12', '#3f402b', '#19190f'],
+    glassSide: ['#16160d', '#0d0d07'],
+    neck: ['#1d1d13', '#4b4b35'],
+    front,
+    cap: { side: '#232323', top: '#3a3a3a', ridge: '#000' },
+    shine: 0.32,
+  });
+}
+
+/** Taaman extra virgin 750 ml: dark olive glass, tall black cap; a label with round corners: royal blue top with the red-and-yellow "טעמן" oval and thin white "שמן / זית", "כתית מעולה" | "בכבישה קרה"; cream bottom with three olives and leaves, a dark green "טעם קלאסי" box with 2 of 3 drops, "חמיצות מירבית 0.7%", "750 מ״ל", kashrut stamp, the green mark. */
+function taamanOil() {
+  const BLUE = '#1f3c8c';
+  const DG = '#2c6a3a';
+  const y0 = 52.5;
+  const Y = (f: number) => fx2(y0 + f * 64);
+  const drop = (x: number, y: number, fill: string) => `<path d="M${x} ${fx2(y - 1.2)}Q${fx2(x + 0.75)} ${fx2(y - 0.15)} ${fx2(x + 0.7)} ${fx2(y + 0.15)}A.7 .7 0 0 1 ${fx2(x - 0.7)} ${fx2(y + 0.15)}Q${fx2(x - 0.75)} ${fx2(y - 0.15)} ${x} ${fx2(y - 1.2)}Z" fill="${fill}" stroke="#fff" stroke-width=".3"/>`;
+  const front = `<path d="${rbox(45.2, y0, 25.6, 64, 2.4)}" fill="#efe8d2"/>
+  <path d="M45.2 ${Y(0.36)}C52 ${Y(0.35)} 60 ${Y(0.37)} 70.8 ${Y(0.355)}" stroke="#e2d9bd" stroke-width="3" opacity=".7"/>
+  <path d="${rbox(45.2, y0, 25.6, fx2(64 * 0.395), 2.4)}" fill="${BLUE}"/>
+  <ellipse cx="58" cy="${Y(0.05)}" rx="7.7" ry="2.5" fill="#fff"/><ellipse cx="58" cy="${Y(0.05)}" rx="7.1" ry="2.05" fill="#f4c21a"/><ellipse cx="58" cy="${Y(0.05)}" rx="6.5" ry="1.65" fill="#e0262a"/>
+  ${T(58, fx2(Y(0.05) + 1), 2.7, '#fff', 'טעמן', 7.6, { weight: 900 })}
+  ${T(61.4, Y(0.183), 6.4, '#fff', 'שמן', 13.6, { weight: 300 })}
+  ${T(62.2, Y(0.272), 6.4, '#fff', 'זית', 10, { weight: 300 })}
+  ${T(60.8, Y(0.314), 2.3, '#fff', 'כתית מעולה', 14.4, { weight: 400 })}
+  <path d="M50.4 ${Y(0.325)}H69" stroke="#fff" stroke-width=".25" opacity=".8"/>
+  ${T(60.8, Y(0.356), 2.3, '#b9cbf2', 'בכבישה קרה', 14.2, { weight: 400 })}
+  ${oliveLeaf(45, Y(0.402), -3, 25, '#4b6b2c', '#9aae84')}
+  <path d="M53.4 ${Y(0.47)}Q58 ${Y(0.44)} 64.6 ${Y(0.41)}M56.6 ${Y(0.455)}Q55.6 ${Y(0.5)} 53.2 ${Y(0.53)}M59.6 ${Y(0.44)}Q60.6 ${Y(0.5)} 61 ${Y(0.53)}" stroke="#b9b49a" stroke-width=".5" fill="none"/>
+  ${oliveLeaf(64.8, Y(0.43), 72, 11, '#3f5d26', '#8fa37a')}
+  ${olive(56.4, Y(0.445), 4.3, 3.1, -6, '#8c9a2c')}${olive(51.9, Y(0.55), 4.2, 3.3, 4, '#7e8d24')}${olive(61.1, Y(0.545), 4, 3.2, -4, '#8c9a2c')}
+  <path d="M45.2 ${Y(0.652)}H65.8Q67.4 ${Y(0.652)} 67.4 ${Y(0.677)}V${Y(0.742)}Q67.4 ${Y(0.767)} 65.8 ${Y(0.767)}H45.2Z" fill="${DG}"/>
+  ${T(56.2, Y(0.698), 2.9, '#fff', 'טעם קלאסי', 15, { weight: 500 })}
+  ${drop(54.4, Y(0.748), '#fff')}${drop(56.6, Y(0.748), '#fff')}${drop(58.8, Y(0.748), DG)}
+  ${T(56.4, Y(0.795), 1.8, '#2a2a2a', 'חמיצות מירבית 0.7%', 13.4, { weight: 700 })}
+  ${T(48.9, Y(0.84), 2.6, '#2a2a2a', '750', 4.6, { weight: 500 })}${T(53, Y(0.84), 1.8, '#2a2a2a', 'מ״ל', 2.6, { weight: 500 })}
+  ${stamp(50.6, Y(0.885), 8, 3.4, '#444')}
+  ${greenMark(62.6, Y(0.876), 4.5)}
+  <path d="M47.6 ${Y(0.957)}H68.4M49 ${Y(0.981)}H67" stroke="#3a3a3a" stroke-width=".5" stroke-dasharray="1.3 .4" opacity=".75"/>`;
+  return squareBottle({
+    id: 'tmo',
+    glass: ['#2b380b', '#62731f', '#273208'],
+    glassSide: ['#222d08', '#171f05'],
+    neck: ['#2a360b', '#6f8128'],
+    front,
+    cap: { side: '#1e1e1e', top: '#383838', ridge: '#000' },
+    shine: 0.42,
+  });
+}
+
+/** Shufersal extra virgin 750 ml: clear glass full of yellow-green oil, black cap; printed on the glass: the green "שופרסל" tab, dark green "שמן זית / כתית מעולה", "0.8% חמיצות מרבית", "בכבישה קרה", "Olive Oil" in white script up the side, an olive branch with two big light olives, "תכולה 750 מ״ל"; the back label shows faintly through the oil. */
+function shufersalOil() {
+  const G = '#4b8b3b';
+  const DG = '#2b6a2f';
+  const MG = '#5f8a5a';
+  const inside = `<path d="M57 17H69V24.6Q63 25.6 57 24.6Z" fill="#e4ecd8"/><path d="M58 24.6Q63 25.6 68 24.6" stroke="#8e9a3a" stroke-width=".6" fill="none"/>
+  <rect x="47.4" y="56.4" width="21.2" height="22" rx="1" fill="#fbf7cf" opacity=".32"/>
+  <path d="M50 60.6H66M51 63.4H65M50 66.2H66M52 69H64" stroke="#7f9a4a" stroke-width=".5" opacity=".35"/>
+  <path d="M44 114H82V123H44Z" fill="#8a9122" opacity=".35"/>`;
+  const front = `<path d="M50.2 59.8H68.6V62.6H50.2Q49.2 61.2 50.2 59.8Z" fill="${G}"/>
+  ${T(64.4, 62, 2.3, '#fff', 'שופרסל', 7.6, { weight: 900 })}<path d="M61.4 60.5Q64.4 59.9 67.4 60.5" stroke="#fff" stroke-width=".3" fill="none"/>
+  ${T(62.6, 65.9, 3.3, DG, 'שמן זית', 10.4, { weight: 500 })}
+  ${T(61, 69.2, 3.3, DG, 'כתית מעולה', 14.4, { weight: 500 })}
+  ${T(60.4, 72.2, 2.2, MG, 'חמיצות מרבית 0.8%', 15.4, { weight: 500 })}
+  ${T(62.6, 74.8, 2, MG, 'בכבישה קרה', 9.8, { weight: 500 })}
+  <g transform="translate(55.6 87.6) rotate(-90)">${T(0, 0, 5.2, '#fff', 'Olive Oil', 19, { font: SCRIPT, weight: 400 })}</g>
+  <path d="M46.4 106.6Q53 102.6 59.4 100.4" stroke="#7a7d3a" stroke-width=".55" fill="none"/>
+  ${oliveLeaf(57.4, 100.2, -58, 20, '#3d6b2d', '#7da05a')}${oliveLeaf(58.6, 100, -32, 12.6, '#4f7f36', '#8aab66')}
+  ${oliveLeaf(55.6, 101.4, 207, 9.4, '#3d6b2d', '#7da05a')}${oliveLeaf(59.4, 100.6, 4, 11.4, '#8fae68', '#c4d49e')}
+  ${olive(55.2, 104.4, 4.2, 3.3, 6, '#b7c24c', 0.6)}${olive(61.4, 102.9, 4.1, 3.3, -6, '#c3cd5c', 0.6)}
+  <rect x="61.1" y="107.4" width="6.2" height="2" rx=".5" fill="${G}"/>${T(64.2, 109, 1.5, '#fff', 'תכולה', 4.2, { weight: 700 })}
+  <rect x="60.2" y="109.3" width="8" height="3.1" rx=".8" fill="#fff"/>${T(63.1, 111.6, 2.4, '#1f1f1f', '750', 4.4, { weight: 900 })}${T(66.5, 111.6, 1.6, '#1f1f1f', 'מ״ל', 2.4, { weight: 500 })}
+  <path d="M48.6 114.4H68.6M50.4 116.2H67" stroke="${DG}" stroke-width=".5" stroke-dasharray="1.3 .4" opacity=".8"/>`;
+  return squareBottle({
+    id: 'sfo',
+    glass: ['#8f9623', '#d6d660', '#9ca22c'],
+    glassSide: ['#8a8f26', '#6c7019'],
+    neck: ['#9aa22f', '#dede78'],
+    front,
+    inside,
+    cap: { side: '#1d1d1d', top: '#353535', ridge: '#000' },
+    shine: 0.6,
+  });
+}
+
+/**
+ * Jahshan extra virgin 1 L: a tall square tin in 3/4 view (front 48 x 92, the
+ * right side 16 deep, a silver top with a rolled rim and a small screw cap).
+ * Front: olive branches on soft green, the gold QR tag; the navy oval with
+ * the olive press, "ג'השאן" on a navy band and the red "מאז 1863" pill;
+ * white "שמן זית", the Arabic "زيت زيتون", "כתית מעולה", "כבישה קרה
+ * ראשונה"; a plate with za'atar pita, tomato, labneh balls and basil, a glass
+ * jug pouring oil; "גלילי מעודן 0.5%", "תכולה: 1 ליטר"; the navy strip
+ * "דורות של איכות - מאז 1863". The side is plain green (no photo shows it).
+ */
+function jahshanOil() {
+  const NAVY = '#1c2c78';
+  const x0 = 26;
+  const x1 = 74;
+  const yT = 30;
+  const yB = 122;
+  const dx = 16;
+  const dy = 6;
+  const frontD = `M${x0} ${yB - 2}V${yT}H${x1}V${yB}H${x0 + 2}Q${x0} ${yB} ${x0} ${yB - 2}Z`;
+  const sideD = `M${x1} ${yB}V${yT}L${x1 + dx} ${yT - dy}V${yB - dy - 2}Q${x1 + dx} ${yB - dy} ${x1 + dx - 2} ${yB - dy + 0.8}Z`;
+  const topD = `M${x0} ${yT}L${x0 + dx} ${yT - dy}H${x1 + dx}L${x1} ${yT}Z`;
+  const leaf = (x: number, y: number, a: number, l: number, c: string) => oliveLeaf(x, y, a, l, c, '#cfe0a8');
+  const plate = `<ellipse cx="50.4" cy="103.6" rx="16.4" ry="4.8" fill="#000" opacity=".18"/><ellipse cx="50" cy="102.6" rx="16.2" ry="4.6" fill="#fbfbf6"/><ellipse cx="51" cy="102.8" rx="12" ry="3.2" fill="#f1e9b8" opacity=".7"/>
+  <ellipse cx="40.6" cy="100.8" rx="6.4" ry="2.1" fill="#f4f1e8"/><ellipse cx="40.6" cy="100" rx="5.9" ry="1.8" fill="#c99a5a"/><ellipse cx="40.6" cy="99.2" rx="5.9" ry="1.8" fill="#6d6b34"/>
+  ${grains(26, [35.6, 97.8, 10, 2.6], 0.6, 0.4, ['#3f4a1c', '#8a8a44'], 41, (x, y) => ((x - 40.6) / 5.6) ** 2 + ((y - 99.2) / 1.6) ** 2 < 1)}
+  <path d="M42.8 103.6A3.6 2.3 0 0 1 49.6 102.8L46.6 104.6Z" fill="#e2352b"/><path d="M43.6 103.6A2.6 1.5 0 0 1 48.6 102.9" stroke="#ffd2c4" stroke-width=".4" fill="none"/>
+  <ellipse cx="53.4" cy="102.4" rx="2.6" ry="1.7" fill="#fff"/><ellipse cx="57.4" cy="103.2" rx="2.7" ry="1.6" fill="#fff"/><ellipse cx="56.4" cy="100.9" rx="2.2" ry="1.4" fill="#fff"/>
+  <path d="M52 103.2l.4-.3M54.2 101.8l.4-.2M57 102.6l.4.2M58.4 103.6l.3-.3M55.6 100.6l.4-.1" stroke="#5a6a2a" stroke-width=".45"/>
+  ${oliveLeaf(51.8, 100.4, -150, 2.8, '#3e8a34')}${oliveLeaf(52.4, 100, -60, 2.6, '#4e9a3c')}${oliveLeaf(55.2, 99.6, -30, 2.4, '#3e8a34')}${oliveLeaf(50.6, 101.6, 160, 2.4, '#4e9a3c')}`;
+  const jug = `<g transform="translate(64.6 92.4) rotate(-28)"><path d="M-3.4 -2.4H3.2V1.6Q3.2 4.2 0 4.2Q-3.4 4.2 -3.4 1.6Z" fill="#e9eef0" opacity=".85" stroke="#9aa4a8" stroke-width=".35"/><path d="M-3.4 .4H3.2V1.6Q3.2 4.2 0 4.2Q-3.4 4.2 -3.4 1.6Z" fill="#d7b33c"/><path d="M3.2 -1.6Q5.2 -1.2 4.6 1.4" stroke="#9aa4a8" stroke-width=".6" fill="none"/></g>
+  <path d="M60.8 92.6Q60 96 59.6 100.4" stroke="#e3be3e" stroke-width=".7" fill="none"/>`;
+  const front = `<defs>${grad('jhb', [[0, '#c9df93'], [0.3, '#93bb5a'], [0.62, '#4f8433'], [1, '#2b5422']], true)}</defs>
+  <rect x="${x0}" y="${yT}" width="48" height="92" fill="url(#jhb)"/>
+  ${leaf(24, 37.6, -16, 20, '#6f9c46')}${leaf(44, 33.6, 8, 24, '#527f36')}${leaf(52, 40.6, 26, 18, '#7fa954')}${leaf(30, 47, 32, 12, '#4f7a34')}${leaf(58, 31, -10, 16, '#93b867')}
+  <path d="M25 41Q40 38 54 35.4M37 41.6Q36 45 35.6 47.4" stroke="#6b6a3a" stroke-width=".6" fill="none"/>
+  ${olive(33.4, 37.6, 4, 3.6, -20, '#7fae3c', 0.4)}${olive(36.4, 48.4, 3.8, 3.7, 10, '#6e9e34', 0.4)}
+  <circle cx="75.6" cy="44.4" r="7.6" fill="#c9a43c"/><rect x="67.6" y="40.6" width="5.6" height="5.6" fill="#fff"/>
+  <path d="M68.2 41.2h1.6v1.6h-1.6zM71 41.2h1.6v1.6h-1.6zM68.2 44h1.6v1.6h-1.6zM70.4 43.2h.8v.8h-.8zM71.4 44.4h.8v1h-.8z" fill="#222"/>
+  <ellipse cx="50" cy="63.4" rx="17" ry="11" fill="${NAVY}"/><ellipse cx="50" cy="63.4" rx="15.6" ry="9.8" fill="#e6cf86"/><ellipse cx="50" cy="63.4" rx="15" ry="9.3" fill="#f6eed6"/>
+  <path d="M46.6 58.8H53.4V57.2H46.6Z" fill="#b89a74" stroke="#7a5a3a" stroke-width=".3"/><path d="M47.2 58H52.8M48.6 57.2V58.8M51.2 57.2V58.8" stroke="#7a5a3a" stroke-width=".25"/>
+  <circle cx="50.6" cy="55.4" r="1.9" fill="#d9c6a6" stroke="#7a5a3a" stroke-width=".35"/><circle cx="50.6" cy="55.4" r=".7" fill="#7a5a3a"/>
+  <path d="M38.8 58.6Q42 57.4 45.4 58.4M54.6 58.4Q58 57.4 61.2 58.6" stroke="#8a6a3a" stroke-width=".3" fill="none"/>
+  ${oliveLeaf(40.4, 58.2, -40, 1.8, '#4f8a3a')}${oliveLeaf(42.6, 57.9, -60, 1.8, '#4f8a3a')}${oliveLeaf(57.4, 57.9, -120, 1.8, '#4f8a3a')}${oliveLeaf(59.6, 58.2, -140, 1.8, '#4f8a3a')}
+  <path d="M38.2 60.6H61.8A3.2 3.2 0 0 1 61.8 67H38.2A3.2 3.2 0 0 1 38.2 60.6Z" fill="${NAVY}"/>
+  ${T(50, 66, 5.4, '#fff', 'ג׳השאן', 19, { weight: 900 })}
+  <rect x="42.6" y="67.6" width="14.8" height="3.2" rx="1.3" fill="#d6312e" stroke="${NAVY}" stroke-width=".35"/>
+  ${T(50, 70.1, 2.4, '#fff', 'מאז 1863', 10.6, { weight: 800 })}
+  <path d="M42 72Q46 71 50 72.4Q54 71 58 72" stroke="#8a6a3a" stroke-width=".3" fill="none"/>${olive(49.4, 72.6, 0.8, 0.6, 30, '#3f7a2e', 0.3)}${olive(50.6, 72.6, 0.8, 0.6, -30, '#3f7a2e', 0.3)}
+  ${T(50, 81, 6.2, '#fff', 'שמן זית', 23, { weight: 900 })}
+  ${T(50, 86.2, 4.6, '#fff', 'زيت زيتون', 19.6, { weight: 700 })}
+  ${T(50, 90, 2.6, '#fff', 'כתית מעולה', 12.4, { weight: 700 })}
+  ${T(50, 92.5, 1.8, '#fff', 'כבישה קרה ראשונה', 12.4, { weight: 500 })}
+  ${plate}${jug}
+  ${T(32.6, 111.2, 2.6, '#fff', 'גלילי', 7, { weight: 900 })}${T(32.6, 113.8, 2.6, '#fff', 'מעודן', 7.4, { weight: 900 })}${T(32.4, 115.8, 1.4, '#fff', '0.5%', 3.4, { weight: 700 })}
+  ${T(63.6, 111.4, 1.6, '#fff', 'תכולה: 1 ליטר', 12, { weight: 700 })}<path d="M50 113.4H72" stroke="#fff" stroke-width=".4" stroke-dasharray="1.2 .4" opacity=".75"/>
+  <rect x="${x0}" y="117.4" width="48" height="4.6" fill="${NAVY}"/>
+  ${T(50, 120.6, 1.9, '#fff', 'דורות של איכות - מאז 1863', 30, { weight: 700 })}`;
+  const side = `<path d="${sideD}" fill="url(#jhs)"/>
+  <path d="M${x1 + 3} ${yT + 8}L${x1 + 13} ${yT + 4}M${x1 + 3} ${yT + 12}L${x1 + 13} ${yT + 8}M${x1 + 3} ${yT + 16}L${x1 + 11} ${yT + 12.8}" stroke="#fff" stroke-width=".45" stroke-dasharray="1.1 .4" opacity=".45"/>
+  <path d="M${x1 + 1.4} ${yB - 1}V${yT + 1}" stroke="#fff" stroke-width="1.2" opacity=".28"/>`;
+  return `<defs>${grad('jhs', [[0, '#3f6b2c'], [1, '#22451a']])}${grad('jht', [[0, '#e9e9e2'], [0.5, '#c9c9c0'], [1, '#a9a9a0']])}<clipPath id="jhf"><path d="${frontD}"/></clipPath></defs>
+  ${side}
+  <path d="${topD}" fill="url(#jht)"/>
+  <path d="M${x0 + 2.4} ${yT - 0.9}L${x0 + dx + 1.4} ${yT - dy + 0.9}H${x1 + dx - 2.4}L${x1 - 1.4} ${yT - 0.9}Z" fill="none" stroke="#8d8d84" stroke-width=".6"/>
+  <path d="${topD}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  ${screwCap(58, 23.4, 4, 3.4, { side: '#d8d8d0', top: '#f1f1ec', ridge: '#7a7a72' }, 1.3)}
+  <g clip-path="url(#jhf)">${front}</g>
+  <path d="M${x0 + 1.4} ${yB - 3}V${yT + 2}" stroke="#fff" stroke-width="1.1" opacity=".22"/>
+  <path d="${sideD}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${frontD}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -2644,6 +2942,11 @@ const PICS: Record<string, () => string> = {
   'ramilevy-tuna': ramiLevyTuna,
   'duet-bread-ww': duetBread,
   'lachmenu-bread-ww': lachmenuBread,
+  'jahshan-olive-oil': jahshanOil,
+  'ybarra-olive-oil': ybarraOil,
+  'taaman-olive-oil': taamanOil,
+  'shufersal-olive-oil': shufersalOil,
+  'neria-olive-oil': neriaOil,
 };
 
 /** True when the product has its own drawing. */

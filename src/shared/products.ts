@@ -104,7 +104,9 @@ export function factsFor(i: Pick<Ingredient, 'id' | 'group'>, p?: Pick<Product, 
   const drink = !!p?.perMl && (i.id === 'milk' || i.id === 'soy-drink');
   const fat = i.group === 'fat' || i.group === 'nut';
   const cheese = i.group === 'dairy' && !['milk', 'yogurt', 'yogurt-0', 'sour-cream'].includes(i.id);
-  const plant = i.group === 'veg' || i.group === 'fruit' || ['chickpeas-cooked', 'white-beans-cooked', 'kidney-beans'].includes(i.id);
+  // Olive, canola (rapeseed) and walnut oils count as fruit / vegetables too (Nutri-Score rule,
+  // the same as for the Ministry of Health foods in nutrition.ts): olive oil = B, not C.
+  const plant = i.group === 'veg' || i.group === 'fruit' || ['chickpeas-cooked', 'white-beans-cooked', 'kidney-beans', 'olive-oil', 'canola-oil', 'walnut-oil'].includes(i.id);
   // Plain milk carries no red label (its sugar is the milk's own lactose; none
   // of the milk packs shows one), the same rule as plain milk in nutrition.ts.
   return { kind: drink ? 'drink' : fat ? 'fat' : 'food', fvl: p?.fvl ?? (plant ? 100 : 0), cheese, liquid: drink, single: i.id === 'milk' };
