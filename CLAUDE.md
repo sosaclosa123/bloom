@@ -471,6 +471,14 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   it: all 25 qa/ scripts (browser + desktop) on that exact build, unit
   tests, test exe + APK (run 85). Olive oil (eeb11c1) came after: NOT in it.
   Ask the owner how the Wallet month looks on their PC + phone.
+  RELEASED Dec 15 (owner: "release now"): commit 3702418 = olive oil
+  brands + week view as an agenda list + day title the size of holidays.
+  Checked: unit tests, week / phone / phone-menus / clip-check / calendar3
+  / phone-fps / texts / brands (browser). Ask how the new week view feels.
+  OPEN QUESTION (owner skipped it Dec 15): the rest of phase 6 (rice,
+  pasta, oats, couscous, bulgur, canola oil, canned tomatoes, chickpeas…)
+  has a readable OFF label for one brand only: skip to phase 7 / owner
+  sends label photos / show single brands. Ask again before more brands.
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
         window per reminder, test); yearly countdown 29 Feb = same day as the
         calendar (`countdownTarget` in schedule.ts, test); ALLERGIES complete

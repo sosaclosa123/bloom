@@ -66,6 +66,23 @@ up to date when something important changes.
   sticker + ⓘ + ⋯ (Swap for… / Never suggest) per ingredient, my note,
   "Cooked N×", ♥ · Plan · I ate it · Cook it (Cook mode: big steps +
   timers, logs to Food). Own recipes also show in Food > My meals.
+- **Kitchen brands** (phase 6, Dec 2026; `src/shared/products.ts`, data
+  `src/data/products.ts`, drawings `src/data/productPics.ts`, window
+  `KitchenProducts.tsx`): ⓘ on a branded ingredient = the product used in
+  the recipe + every main Israeli brand (tile with its drawn pack and "meal
+  N (±x)"), the tapped brand's label, ★ Healthier + the reason, "Use it"
+  (saved per account, changes every dish total / shopping / search).
+  Done: cottage, white cheese, labneh, feta, yogurt, milk, yellow cheese,
+  mozzarella, tahini, silan, hummus, peanut butter, cornflakes, white pita,
+  flour, tuna, whole wheat bread, olive oil (18 ingredients, 53 products).
+  Numbers = EXACTLY as printed on the pack (read from the label photos on
+  Open Food Facts, never OFF's typed numbers: they had mistakes); a value
+  the label leaves out shows "—" and is never a reason. Healthier pick =
+  Nutri-Score points + additives, only with a real label difference
+  (`healthierThan`, `whyBetter`; fairness rules in CLAUDE.md). Recipes
+  search: Dishes | Products. Rest (rice, pasta, oats, canned tomatoes,
+  canola oil…): OFF has a readable label for one brand only; waits for the
+  owner (label photos or skip).
 - **Reminders** (`electron/scheduler.ts`, `popup.tsx`, `AlertCards.tsx`):
   popup never takes focus + Windows toast. Game mode (`electron/gameMode.ts`):
   D3D full-screen/presentation, or a non-maximized window covering the
@@ -162,6 +179,10 @@ up to date when something important changes.
   word); desktop `kitchen-electron.cjs` (cook + log, EN/HE).
   `node qa/dish-sheet.cjs [from] [to] [height]` (PICK=…, DARK=1) = contact
   sheet of the dish pictures for drawing new ones.
+- Brands: `brands.cjs` (every branded ingredient's window: numbers, badges,
+  ★ pick, Use it saved + back, Escape, search; PC + phone, EN/HE, light/
+  dark); `ONLY=ids node qa/product-sheet.cjs [h] [out]` (PHOTOS=dir, DARK=1,
+  SMALL=1) = contact sheet of the pack drawings next to the photos.
 
 ## Timeline (short)
 v0.1-0.2.x: core calendar, reminders + game mode, sync, auto-update, journal
