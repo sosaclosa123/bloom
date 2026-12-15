@@ -2803,8 +2803,11 @@ input {
 .headline-input {
   font-family: var(--font-hand) !important;
   font-weight: 600 !important;
-  font-size: 1.2em !important;
   letter-spacing: 0.01em;
+}
+/* Day title on the calendar = the same size as holiday names (owner, Dec 2026). */
+.headline {
+  font-size: var(--fs-xs);
 }
 .headline-input {
   font-size: calc(22px * var(--fs-scale, 1)) !important;
