@@ -372,6 +372,7 @@ export function App() {
                 onOpenEvent={openEvent}
                 onOpenReminder={openReminder}
                 onCreateAt={(d, time) => createEvent(d, time)}
+                phone={isPhone}
                 onOpenNotes={openNotes}
               />
             )}

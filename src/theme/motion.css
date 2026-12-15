@@ -123,9 +123,6 @@
 [dir='rtl'] .pill:hover {
   transform: translateX(-2px);
 }
-.week-event {
-  animation: rise-in var(--dur) var(--ease) both;
-}
 
 /* ------------------------------------------------------------ day panel */
 .add-tile {

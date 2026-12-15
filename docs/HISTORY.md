@@ -26,6 +26,9 @@ up to date when something important changes.
   Fit logic folds events into "+N more" and tightens in 3 levels so text is
   never cut (re-measures after fonts load). Year view: month color menu
   (wheel, pastel-only, hex). Clock pill (time · date) in top bar.
+  Week view (Dec 2026) = agenda list, not an hour grid (owner chose; the
+  grid's 7 narrow columns cut names on the phone): PC 7 day columns, phone
+  one day per row. Check: `qa/run.sh week.cjs`.
 - **Events** (`editors.tsx`): title, color, all-day, start/end, notify
   (number 1-60 + unit up to months, up to 20), sound (collapsed), shared
   toggle, repeat none/daily/weekly/monthly/yearly/Hebrew-yearly + "every N".
@@ -136,6 +139,8 @@ up to date when something important changes.
 - `clip-check.cjs`: every screen x EN/HE x sizes x 125/150% scaling with slow
   fonts; reports cut/hidden text (pill-title "…" is by design).
 - `sticker-buttons.cjs` (QUICK=1 for one size): hover buttons clickable.
+- `week.cjs` (QUICK=1 = medium text only): week agenda on PC + phone, EN/HE,
+  light/dark, text sizes; rows + order, cut text, clicks.
 - Desktop (after `npm run build`, run with `xvfb-run -a node qa/<file>`):
   `window-buttons.cjs` (buttons left/right x EN/HE), `reminder-fires.cjs`,
   `reminder-in-game.cjs`, `startup-window.cjs`.

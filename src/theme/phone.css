@@ -431,48 +431,62 @@
   order: 5;
 }
 
-/* ------------------------------------------------------------ Week */
-.phone .week {
-  --gutter: 36px;
-}
-.phone .week-head {
-  padding-inline-end: 0;
-}
-.phone .week-day-head {
-  min-width: 0;
-  padding: 4px 1px;
-  overflow: hidden;
-}
-.phone .week-day-head .wd-row {
+/* ------------------------------------------------------------ Week
+   Agenda list: one day per row, date on the side, items in full width. */
+.phone .wk-agenda {
+  display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0;
-}
-.phone .week-day-head .wd-name {
-  font-size: calc(9px * var(--fs-scale, 1));
-}
-.phone .week-day-head .hebdate {
-  display: none;
-}
-.phone .week-day-head .holiday-label,
-.phone .week-day-head .countdown-label,
-.phone .week-day-head .headline {
-  font-size: calc(8.5px * var(--fs-scale, 1));
-  line-height: 1.2;
-}
-.phone .week-allday .gutter,
-.phone .hour-label {
-  font-size: calc(9px * var(--fs-scale, 1));
-}
-.phone .week-scroll {
+  gap: 6px;
+  padding: 6px 6px 80px; /* room for the + button */
+  overflow-y: auto;
   scrollbar-width: none;
 }
-.phone .week-event {
-  font-size: calc(9px * var(--fs-scale, 1));
-  padding: 1px 2px;
+.phone .wk-day {
+  flex: none;
+  flex-direction: row;
+  gap: 8px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 12px;
+  overflow: visible;
 }
-.phone .week-event .we-time {
-  display: none;
+.phone .wk-date {
+  flex: none;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: calc(38px * var(--fs-scale, 1));
+  gap: 1px;
+}
+.phone .wk-date .wd-name {
+  font-size: calc(10px * var(--fs-scale, 1));
+  letter-spacing: 0.02em;
+}
+.phone .wk-date .wd-num {
+  min-width: calc(28px * var(--fs-scale, 1));
+  height: calc(28px * var(--fs-scale, 1));
+}
+.phone .wk-date .status-dot {
+  margin: 2px 0 0;
+}
+.phone .wk-body {
+  flex: 1;
+  gap: 4px;
+  justify-content: center;
+}
+.phone .wk-ev {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 7px;
+  padding: 5px 8px;
+  font-size: calc(12.5px * var(--fs-scale, 1));
+}
+.phone .wk-time {
+  font-size: calc(11px * var(--fs-scale, 1));
+}
+.phone .wk-free {
+  align-self: flex-start;
+  padding-top: 6px;
 }
 
 /* ------------------------------------------------------------ Year */
@@ -514,10 +528,6 @@
 .phone .settings-body {
   padding: var(--space-4);
   gap: var(--space-4);
-}
-/* To-do / note chips don't fit the narrow week columns (they show in the day panel). */
-.phone .week-day-head .day-chips {
-  display: none;
 }
 
 /* ------------------------------------------------------------ never wider / taller than the phone

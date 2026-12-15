@@ -11,239 +11,221 @@ import { DayChips } from './DayChips';
 import { useAlive, useBloom } from './store';
 import { CountdownIcon } from './Stickers';
 
-const HOUR_H = 52;
-
 interface Props {
   anchor: Date;
   selected: ISODate | null;
   onOpenDay: (date: ISODate) => void;
   onOpenEvent: (occ: EventOccurrence) => void;
   onOpenReminder: (r: ReminderOccurrence) => void;
-  onCreateAt: (date: ISODate, time: string) => void;
+  onCreateAt: (date: ISODate, time?: string) => void;
   onOpenNotes: (date: ISODate, anchor: HTMLElement, mode: 'view' | 'new' | 'todos') => void;
+  phone?: boolean;
 }
 
-interface Placed {
-  occ: EventOccurrence;
-  top: number;
-  height: number;
-  col: number;
-  cols: number;
-}
+type Row =
+  | { kind: 'event'; key: string; at: number; occ: EventOccurrence; time: string }
+  | { kind: 'reminder'; key: string; at: number; rem: ReminderOccurrence; time: string };
 
-/** Lays out overlapping timed events side by side. */
-function layoutDay(occs: EventOccurrence[], day: Date): Placed[] {
-  const dayStart = startOfDay(day).getTime();
-  const dayEnd = dayStart + 86400000;
-  const items = occs
-    .filter((o) => !o.event.allDay)
-    .map((o) => {
-      const s = Math.max(o.start.getTime(), dayStart);
-      const e = Math.min(Math.max(o.end.getTime(), s + 20 * 60000), dayEnd);
-      return { occ: o, s, e };
-    })
-    .sort((a, b) => a.s - b.s || b.e - a.e);
-
-  const placed: Placed[] = [];
-  let cluster: { item: (typeof items)[number]; col: number }[] = [];
-  let clusterEnd = 0;
-  const flush = () => {
-    const cols = Math.max(1, ...cluster.map((c) => c.col + 1));
-    for (const c of cluster)
-      placed.push({
-        occ: c.item.occ,
-        top: ((c.item.s - dayStart) / 3600000) * HOUR_H,
-        height: Math.max(22, ((c.item.e - c.item.s) / 3600000) * HOUR_H - 2),
-        col: c.col,
-        cols,
-      });
-    cluster = [];
-  };
-  for (const it of items) {
-    if (cluster.length && it.s >= clusterEnd) flush();
-    const used = new Set(cluster.filter((c) => c.item.e > it.s).map((c) => c.col));
-    let col = 0;
-    while (used.has(col)) col++;
-    cluster.push({ item: it, col });
-    clusterEnd = Math.max(clusterEnd, it.e);
-  }
-  flush();
-  return placed;
-}
-
-export function WeekView({ anchor, selected, onOpenDay, onOpenEvent, onOpenReminder, onCreateAt, onOpenNotes }: Props) {
+/**
+ * Week = agenda list (owner, Dec 2026, demo A): each day lists its items with
+ * their times, so every name is readable. Phone: one day per row; PC: the
+ * same day lists as 7 columns.
+ */
+export function WeekView({ anchor, selected, onOpenDay, onOpenEvent, onOpenReminder, onCreateAt, onOpenNotes, phone }: Props) {
   const { settings, locale, t, save } = useBloom();
   const start = useMemo(() => startOfWeek(anchor, settings.weekStart), [anchor, settings.weekStart]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const data = useRangeData(start, addDays(start, 7));
   const countdowns = useAlive('countdowns');
-  const scroller = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(id);
   }, []);
-  // Scroll so the week's first event is in view (or 7:30 if there are none
-  // earlier), so nothing starts out hidden above the visible area.
-  const firstHour = useMemo(() => {
-    let min = 7.5;
-    for (const occs of data.eventsByDay.values())
-      for (const o of occs) if (!o.event.allDay) min = Math.min(min, o.start.getHours() + o.start.getMinutes() / 60 - 0.5);
-    return Math.max(0, min);
-  }, [data.eventsByDay]);
+  // Phone: open the week at today (when today is in it). Again once fonts and
+  // text size have settled, so the rows above can't push it down.
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = HOUR_H * firstHour;
+    const box = list.current;
+    if (!box || !phone) return;
+    const go = () => {
+      const today = box.querySelector<HTMLElement>('.wk-day.today');
+      box.scrollTop = today ? box.scrollTop + today.getBoundingClientRect().top - box.getBoundingClientRect().top - 6 : 0;
+    };
+    go();
+    let alive = true;
+    const stop = () => (alive = false); // the person scrolls: leave it there
+    box.addEventListener('touchstart', stop, { passive: true });
+    box.addEventListener('wheel', stop, { passive: true });
+    const id = setTimeout(() => alive && go(), 350);
+    document.fonts?.ready.then(() => alive && go());
+    return () => {
+      alive = false;
+      clearTimeout(id);
+      box.removeEventListener('touchstart', stop);
+      box.removeEventListener('wheel', stop);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start.getTime()]);
+  }, [start.getTime(), phone]);
 
-  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const rowsOf = (d: Date, iso: ISODate): { allDay: EventOccurrence[]; rows: Row[] } => {
+    const occs = data.eventsByDay.get(iso) ?? [];
+    const dayStart = startOfDay(d).getTime();
+    const dayEnd = dayStart + 86400000;
+    const allDay: EventOccurrence[] = [];
+    const rows: Row[] = [];
+    for (const o of occs) {
+      const s = o.start.getTime();
+      const e = o.end.getTime();
+      const startsToday = s >= dayStart;
+      const endsToday = e <= dayEnd;
+      // All-day events, and timed ones that cover this whole day (middle of a trip).
+      if (o.event.allDay || (!startsToday && !endsToday)) {
+        allDay.push(o);
+        continue;
+      }
+      const time = startsToday && endsToday
+        ? `${formatTime(o.start, locale)}–${formatTime(o.end, locale)}`
+        : startsToday
+          ? t('wkFrom', { t: formatTime(o.start, locale) })
+          : t('wkUntil', { t: formatTime(o.end, locale) });
+      rows.push({ kind: 'event', key: o.key, at: startsToday ? s : dayStart, occ: o, time });
+    }
+    for (const r of data.remindersByDay.get(iso) ?? [])
+      rows.push({ kind: 'reminder', key: r.reminder.id + r.at.getTime(), at: r.at.getTime(), rem: r, time: formatTime(r.at, locale) });
+    rows.sort((a, b) => a.at - b.at || (a.kind === 'event' && b.kind === 'event' ? b.occ.end.getTime() - a.occ.end.getTime() : 0));
+    return { allDay, rows };
+  };
 
   return (
-    <div className="week calendar-light">
-      <div className="week-head">
-        <div className="gutter" />
-        {days.map((d) => {
-          const iso = toISODate(d);
-          const entry = data.days.get(iso);
-          const hol = data.holidays.get(iso) ?? [];
-          return (
+    <div className="week wk-agenda calendar-light" ref={list}>
+      {days.map((d) => {
+        const iso = toISODate(d);
+        const entry = data.days.get(iso);
+        const hol = data.holidays.get(iso) ?? [];
+        const cds = countdownsOn(countdowns, iso);
+        const { allDay, rows } = rowsOf(d, iso);
+        const isToday = sameDay(d, now);
+        const tags = (settings.showHebrewDate ? 1 : 0) + hol.length + cds.length + (entry?.headline ? 1 : 0);
+        return (
+          <section
+            key={iso}
+            data-date={iso}
+            style={{ ['--cell-bg' as string]: dayColor(d), ['--day-ink' as string]: inkOf(monthColor(d.getMonth()), 'strong'), ['--heb-ink' as string]: inkOf(monthColor(d.getMonth()), 'medium') }}
+            className={`wk-day ${isToday ? 'today' : ''} ${selected === iso ? 'selected' : ''} ${entry?.status ? `status-${entry.status}` : ''}`}
+            onClick={() => onOpenDay(iso)}
+          >
             <div
-              key={iso}
-              style={{ ['--cell-bg' as string]: dayColor(d), ['--day-ink' as string]: inkOf(monthColor(d.getMonth()), 'strong'), ['--heb-ink' as string]: inkOf(monthColor(d.getMonth()), 'medium') }}
-              className={`week-day-head ${sameDay(d, now) ? 'today' : ''} ${selected === iso ? 'selected' : ''} ${entry?.status ? `status-${entry.status}` : ''}`}
+              className="wk-date"
               role="button"
               tabIndex={0}
-              onClick={() => onOpenDay(iso)}
+              aria-label={d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}
               onKeyDown={(e) => e.key === 'Enter' && onOpenDay(iso)}
             >
-              <div className="wd-row">
-                <span className="wd-name">{d.toLocaleDateString(locale, { weekday: 'short' })}</span>
-                <span className="wd-num">{d.getDate()}</span>
+              <span className="wd-name">{d.toLocaleDateString(locale, { weekday: 'short' })}</span>
+              <span className="wd-num">{d.getDate()}</span>
+              <button
+                type="button"
+                className={`status-dot ${entry?.status ?? 'none'}`}
+                aria-label={t('status')}
+                title={t('status')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const base = entry ?? newDayEntry(iso);
+                  save('days', { ...base, status: nextStatus(base.status) });
+                }}
+              />
+              {!phone && (
                 <button
                   type="button"
-                  className={`status-dot ${entry?.status ?? 'none'}`}
-                  aria-label={t('status')}
-                  title={t('status')}
+                  className="wk-add"
+                  aria-label={t('newEvent')}
+                  title={t('newEvent')}
                   onClick={(e) => {
                     e.stopPropagation();
-                    const base = entry ?? newDayEntry(iso);
-                    save('days', { ...base, status: nextStatus(base.status) });
+                    onCreateAt(iso);
                   }}
-                />
-              </div>
-              {settings.showHebrewDate && <div className="hebdate">{hebrewDateLabel(d, settings.language)}</div>}
-              {hol[0] && <div className="holiday-label">{hol[0].name}</div>}
-              {countdownsOn(countdowns, iso).map((c) => (
-                <div key={c.id} className="countdown-label" dir="auto" title={c.title}>
-                  <CountdownIcon value={c.emoji} size={18} /> {c.title || '—'}
-                </div>
-              ))}
-              {entry?.headline && <div className="headline" dir="auto">{entry.headline}</div>}
-              <DayChips compact entry={entry} onOpenNotes={(el) => onOpenNotes(iso, el, 'view')} onOpenTodos={(el) => onOpenNotes(iso, el, 'todos')} />
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="week-allday">
-        <div className="gutter">{t('allDay')}</div>
-        {days.map((d) => {
-          const iso = toISODate(d);
-          const all = (data.eventsByDay.get(iso) ?? []).filter((o) => o.event.allDay);
-          return (
-            <div key={iso} className="allday-cell" style={{ ['--cell-bg' as string]: dayColor(d) }}>
-              {all.map((o) => (
-                <button type="button" key={o.key} className={`pill allday ev-${o.event.color} ${o.event.visibility === 'shared' ? 'is-shared' : 'is-private'}`} onClick={() => onOpenEvent(o)}>
-                  <span className="pill-title" dir="auto">{o.event.title || '—'}</span>
-                  {o.event.visibility === 'shared' && <Icon name="people" size={11} className="pill-shared" />}
+                >
+                  <Icon name="plus" size={14} />
                 </button>
-              ))}
+              )}
             </div>
-          );
-        })}
-      </div>
-
-      <div className="week-scroll" ref={scroller}>
-        <div className="week-grid" style={{ height: HOUR_H * 24 }}>
-          <div className="gutter hours">
-            {hours.map((h) => (
-              <div key={h} className="hour-label" style={{ top: h * HOUR_H }}>
-                {h === 0 ? '' : `${String(h).padStart(2, '0')}:00`}
-              </div>
-            ))}
-          </div>
-          {days.map((d) => {
-            const iso = toISODate(d);
-            const placed = layoutDay(data.eventsByDay.get(iso) ?? [], d);
-            const rems = data.remindersByDay.get(iso) ?? [];
-            const isToday = sameDay(d, now);
-            return (
-              <div
-                key={iso}
-                className={`day-col ${isToday ? 'today' : ''}`}
-                style={{ ['--cell-bg' as string]: dayColor(d) }}
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const mins = Math.floor(((e.clientY - rect.top) / HOUR_H) * 2) * 30;
-                  const h = Math.min(23, Math.floor(mins / 60));
-                  onCreateAt(iso, `${String(h).padStart(2, '0')}:${mins % 60 === 30 ? '30' : '00'}`);
-                }}
-              >
-                {hours.map((h) => (
-                  <div key={h} className="hour-line" style={{ top: h * HOUR_H }} />
-                ))}
-                {placed.map((p) => (
-                  <button
-                    type="button"
-                    key={p.occ.key}
-                    className={`week-event ev-${p.occ.event.color} ${p.occ.event.visibility === 'shared' ? 'is-shared' : 'is-private'}`}
-                    style={{
-                      top: p.top,
-                      height: p.height,
-                      insetInlineStart: `calc(${(p.col / p.cols) * 100}% + 2px)`,
-                      width: `calc(${100 / p.cols}% - 4px)`,
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenEvent(p.occ);
-                    }}
-                  >
-                    <span className="we-title" dir="auto">
-                      {p.occ.event.visibility === 'shared' && <Icon name="people" size={11} className="pill-shared" />}
-                      {p.occ.event.title || '—'}
+            <div className="wk-body">
+              {(tags > 0 || entry) && (
+                <div className="wk-tags">
+                  {settings.showHebrewDate && <span className="hebdate">{hebrewDateLabel(d, settings.language)}</span>}
+                  {hol.map((h) => (
+                    <span key={h.name} className={`holiday-label ${h.major ? 'major' : ''}`}>{h.name}</span>
+                  ))}
+                  {cds.map((c) => (
+                    <span key={c.id} className="countdown-label" dir="auto">
+                      <CountdownIcon value={c.emoji} size={16} /> {c.title || '—'}
                     </span>
-                    {p.height > 34 && (
-                      <span className="we-time">
-                        {`\u2066${formatTime(p.occ.start, locale)}–${formatTime(p.occ.end, locale)}\u2069`}
-                      </span>
-                    )}
-                  </button>
-                ))}
-                {rems.map((r) => (
+                  ))}
+                  {entry?.headline && <span className="headline" dir="auto">{entry.headline}</span>}
+                  <DayChips compact entry={entry} onOpenNotes={(el) => onOpenNotes(iso, el, 'view')} onOpenTodos={(el) => onOpenNotes(iso, el, 'todos')} />
+                </div>
+              )}
+              <div className="wk-items">
+                {allDay.map((o) => (
                   <button
                     type="button"
-                    key={r.reminder.id + r.at.getTime()}
-                    className="week-reminder"
-                    style={{ top: ((r.at.getHours() * 60 + r.at.getMinutes()) / 60) * HOUR_H - 10 }}
+                    key={o.key}
+                    className={`wk-ev ev-${o.event.color}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onOpenReminder(r);
+                      onOpenEvent(o);
                     }}
-                    title={r.reminder.title}
                   >
-                    <Icon name="bell" size={12} />
-                    <span>{r.reminder.title || '—'}</span>
+                    <span className="wk-time">{t('allDay')}</span>
+                    <span className="wk-title" dir="auto">
+                      {o.event.title || '—'}
+                      {o.event.visibility === 'shared' && <Icon name="people" size={12} className="wk-shared" />}
+                    </span>
                   </button>
                 ))}
-                {isToday && (
-                  <div className="now-line" style={{ top: ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_H }} />
+                {rows.map((r) =>
+                  r.kind === 'event' ? (
+                    <button
+                      type="button"
+                      key={r.key}
+                      className={`wk-ev ev-${r.occ.event.color} ${isToday && r.occ.end.getTime() <= now.getTime() ? 'done' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenEvent(r.occ);
+                      }}
+                    >
+                      <span className="wk-time"><bdi>{r.time}</bdi></span>
+                      <span className="wk-title" dir="auto">
+                        {r.occ.event.title || '—'}
+                        {r.occ.event.visibility === 'shared' && <Icon name="people" size={12} className="wk-shared" />}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      key={r.key}
+                      className="wk-ev wk-rem"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenReminder(r.rem);
+                      }}
+                    >
+                      <span className="wk-time"><bdi>{r.time}</bdi></span>
+                      <span className="wk-title" dir="auto">
+                        <Icon name="bell" size={12} className="wk-bell" />
+                        {r.rem.reminder.title || '—'}
+                      </span>
+                    </button>
+                  ),
                 )}
+                {allDay.length + rows.length === 0 && <span className="wk-free">{t('wkFree')}</span>}
               </div>
-            );
-          })}
-        </div>
-      </div>
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

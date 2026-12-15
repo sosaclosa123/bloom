@@ -126,6 +126,16 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   record per date (`personalDays`). Never edit a shared day record.
 - **Window buttons can be on either side**: Hebrew Windows puts them top-LEFT.
   `src/ui/windowControls.ts` measures them live; never assume a side.
+- **Week view = agenda list** (owner chose demo A, Dec 15 2026; the hour
+  grid was unreadable on the phone: names cut to "W."): each day lists
+  all-day items, then events + bell reminders by time ("09:00–13:00",
+  "from 22:00" / "until 10:00" for multi-day, past ones today dimmed),
+  "Nothing planned" when empty; holiday / Hebrew date / countdown / day
+  title / to-do chips on top. PC = 7 day columns (each scrolls, hover + =
+  new event); phone = one day per row (date on the side), opens at today.
+  Day title in the calendar = the same size as holiday names (owner, Dec 15).
+  QA `qa/run.sh week.cjs` (PC 1093-1536 + phone 320-412, EN/HE, light/dark,
+  3 text sizes; rows, order, cut text, clicks).
 - **Calendar look is identical in light and dark**; day lines are a slightly
   darker shade of each day's own color.
 - Month colors: "Earth & clay" palette, 3–4 day blend between months, custom

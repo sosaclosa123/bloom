@@ -921,7 +921,7 @@ button.status-dot:hover {
   font-variant-numeric: tabular-nums;
 }
 .cell.today .daynum,
-.week-day-head.today .wd-num {
+.wk-day.today .wd-num {
   background: var(--accent);
   color: var(--text-on-accent);
 }
@@ -1034,55 +1034,67 @@ button.status-dot:hover {
   font-weight: 600;
 }
 
-/* ------------------------------------------------------------ week view */
+/* ------------------------------------------------------------ week view
+   Agenda list (owner, Dec 2026, demo A): each day lists its items with their
+   times. PC = 7 day columns that scroll on their own; phone = one day per row
+   (phone.css). */
 .week {
   flex: 1;
-  display: flex;
-  flex-direction: column;
   min-height: 0;
   background: var(--surface);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
-  --gutter: 56px;
 }
-.week-head,
-.week-allday,
-.week-grid {
+.wk-agenda {
   display: grid;
-  grid-template-columns: var(--gutter) repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
-.week-head {
-  border-bottom: 1px solid var(--border);
-  padding-inline-end: 10px; /* scrollbar */
-}
-.week-day-head {
-  padding: 8px 10px;
-  cursor: pointer;
-  border-inline-start: 1px solid var(--border);
+.wk-day {
+  --cell-fill: var(--cell-bg, var(--surface));
+  --line: color-mix(in oklab, var(--cell-fill) 89%, black);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
-  transition: background var(--dur-fast);
+  min-height: 0;
+  padding: 8px 8px 14px;
+  background: var(--cell-bg, transparent);
+  border-inline-start: 1px solid var(--line);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  cursor: pointer;
 }
-.week-day-head:hover {
-  filter: brightness(0.985);
+.wk-day:first-child {
+  border-inline-start: none;
 }
-.week-day-head.status-free {
+.wk-day.status-free {
+  --cell-fill: var(--status-free-bg);
   background: var(--status-free-bg);
 }
-.week-day-head.status-some {
+.wk-day.status-some {
+  --cell-fill: var(--status-some-bg);
   background: var(--status-some-bg);
 }
-.week-day-head.status-packed {
+.wk-day.status-packed {
+  --cell-fill: var(--status-packed-bg);
   background: var(--status-packed-bg);
 }
-.week-day-head.selected {
-  box-shadow: inset 0 -2px 0 var(--accent);
+.wk-day.today {
+  background-image: linear-gradient(color-mix(in srgb, var(--accent-soft) 45%, transparent), color-mix(in srgb, var(--accent-soft) 45%, transparent));
 }
-.wd-row {
+.wk-day.selected {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.wk-date {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+.wk-date .status-dot {
+  margin-inline-start: auto;
 }
 .wd-name {
   font-size: var(--fs-xs);
@@ -1100,139 +1112,106 @@ button.status-dot:hover {
   place-items: center;
   border-radius: 50%;
 }
-.wd-row .status-dot {
-  margin-inline-start: auto;
+.wk-add {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cell-fill) 70%, white);
+  color: var(--text-muted);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--dur-fast);
 }
-.week-allday {
-  border-bottom: 1px solid var(--border);
-  padding-inline-end: 10px;
-  min-height: 30px;
+.wk-day:hover .wk-add,
+.wk-add:focus-visible {
+  opacity: 1;
 }
-.gutter {
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-  padding: 6px 8px;
-  text-align: end;
+.wk-add:hover {
+  color: var(--accent-text);
 }
-.allday-cell {
-  border-inline-start: 1px solid var(--border);
-  padding: 3px;
+.wk-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
-.week-scroll {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
+.wk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 4px;
+  min-width: 0;
 }
-.week-grid {
-  position: relative;
+.wk-tags:empty {
+  display: none;
 }
-.gutter.hours {
-  position: relative;
-  padding: 0;
+.wk-tags .day-chips {
+  margin: 0;
 }
-.hour-label {
-  position: absolute;
-  inset-inline-end: 8px;
-  transform: translateY(-50%);
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
+.wk-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
-.day-col {
-  position: relative;
-  border-inline-start: 1px solid var(--border);
-  cursor: cell;
-}
-.day-col {
-  background: var(--cell-bg, transparent);
-}
-.day-col.today {
-  background-image: linear-gradient(color-mix(in srgb, var(--accent-soft) 45%, transparent), color-mix(in srgb, var(--accent-soft) 45%, transparent));
-}
-.week-day-head {
-  background: var(--cell-bg, transparent);
-}
-.hour-line {
-  position: absolute;
-  inset-inline: 0;
-  border-top: 1px solid var(--border);
-  pointer-events: none;
-}
-.hour-line:first-child {
-  border-top: none;
-}
-.week-event {
-  position: absolute;
+.wk-ev {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
   border: none;
   border-radius: 8px;
   background: var(--ev-bg);
   border-inline-start: 3px solid var(--ev);
-  padding: 3px 7px;
-  text-align: start;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  font-size: var(--fs-xs);
+  padding: 4px 7px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  cursor: pointer;
   transition: box-shadow var(--dur-fast);
-  z-index: 1;
 }
-.week-event:hover {
+.wk-ev:hover {
   box-shadow: var(--shadow-md);
-  z-index: 2;
 }
-.we-title {
-  font-weight: 600;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.25;
+.wk-ev.done {
+  opacity: 0.6;
 }
-.we-time {
+.wk-time {
+  font-size: var(--fs-xs);
   color: var(--text-muted);
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
-.week-reminder {
-  position: absolute;
-  inset-inline-start: 2px;
-  max-width: calc(100% - 4px);
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius-pill);
-  padding: 0 8px;
+.wk-title {
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.wk-shared {
+  color: var(--ev);
+  margin-inline-start: 4px;
+  vertical-align: -2px;
+}
+.wk-rem {
+  --ev-bg: color-mix(in srgb, var(--cell-fill) 55%, white);
+  --ev: color-mix(in oklab, var(--cell-fill) 60%, black);
+}
+.wk-bell {
+  color: var(--text-muted);
+  margin-inline-end: 4px;
+  vertical-align: -2px;
+}
+.wk-free {
   font-size: var(--fs-xs);
-  font-weight: 550;
-  box-shadow: var(--shadow-sm);
-  z-index: 3;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.now-line {
-  position: absolute;
-  inset-inline: 0;
-  height: 2px;
-  background: var(--danger);
-  z-index: 4;
-  pointer-events: none;
-}
-.now-line::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: -5px;
-  top: -4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--danger);
+  color: var(--text-faint);
 }
 
 /* ------------------------------------------------------------ day drawer */
@@ -3624,17 +3603,17 @@ button.chip-note:hover {
 
 /* ------------------------------------------------------------ day inks + holiday labels */
 .cell .daynum,
-.week-day-head .wd-num {
+.wk-day .wd-num {
   color: var(--day-ink, var(--text));
   font-weight: 700;
 }
 .cell.today .daynum,
-.week-day-head.today .wd-num {
+.wk-day.today .wd-num {
   background: var(--day-ink, var(--accent));
   color: #fff;
 }
 .cell .hebdate,
-.week-day-head .hebdate {
+.wk-day .hebdate {
   color: var(--heb-ink, var(--text-muted));
   font-weight: 600;
 }
@@ -3643,7 +3622,7 @@ button.chip-note:hover {
 }
 /* Holiday name on a slightly deeper tint of the day's own color. */
 .cell .holiday-label,
-.week-day-head .holiday-label {
+.wk-day .holiday-label {
   align-self: flex-start;
   max-width: 100%;
   background: color-mix(in srgb, var(--cell-bg) 82%, var(--day-ink, #6f6655) 18%);
@@ -3876,14 +3855,6 @@ button.chip-note:hover {
   flex: none;
   color: var(--ev);
   margin-inline-start: auto;
-}
-.week-event.is-shared {
-  border-inline-start-style: dashed;
-  opacity: 0.85;
-}
-.week-event .pill-shared {
-  vertical-align: -1px;
-  margin-inline-end: 3px;
 }
 .shared-ico {
   color: var(--accent-text);
@@ -4218,7 +4189,7 @@ button.chip-note:hover {
   min-width: 0;
 }
 .cell .holiday-label,
-.week-day-head .holiday-label {
+.wk-day .holiday-label {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
@@ -4268,36 +4239,22 @@ input[type='time'] {
 
 /* Day lines: a slightly darker shade of each day's own color, so they follow
    the month colors and fades. Dark mode shows the calendar exactly like light. */
-.cell,
-.week-day-head,
-.day-col,
-.allday-cell {
+.cell {
   --cell-fill: var(--cell-bg, var(--surface));
   --line: color-mix(in oklab, var(--cell-fill) 89%, black);
 }
-.cell.status-free,
-.week-day-head.status-free {
+.cell.status-free {
   --cell-fill: var(--status-free-bg);
 }
-.cell.status-some,
-.week-day-head.status-some {
+.cell.status-some {
   --cell-fill: var(--status-some-bg);
 }
-.cell.status-packed,
-.week-day-head.status-packed {
+.cell.status-packed {
   --cell-fill: var(--status-packed-bg);
 }
 .cell {
   border-inline-end-color: var(--line);
   border-bottom-color: var(--line);
-}
-.week-day-head,
-.day-col,
-.allday-cell {
-  border-inline-start-color: var(--line);
-}
-.day-col .hour-line {
-  border-top-color: color-mix(in oklab, var(--cell-fill) 93%, black);
 }
 /* Hebrew handwriting has one weight: show it as drawn, not fake-bolded. */
 .headline,
