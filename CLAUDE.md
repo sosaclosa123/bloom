@@ -475,10 +475,38 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   brands + week view as an agenda list + day title the size of holidays.
   Checked: unit tests, week / phone / phone-menus / clip-check / calendar3
   / phone-fps / texts / brands (browser). Ask how the new week view feels.
-  OPEN QUESTION (owner skipped it Dec 15): the rest of phase 6 (rice,
-  pasta, oats, couscous, bulgur, canola oil, canned tomatoes, chickpeas…)
-  has a readable OFF label for one brand only: skip to phase 7 / owner
-  sends label photos / show single brands. Ask again before more brands.
+  OWNER DECIDED (Dec 15) for the rest of phase 6 (rice, pasta, oats,
+  couscous, bulgur, canola oil, canned tomatoes, chickpeas…): "search the
+  web for other brands in Israel; if no information exists don't use it,
+  or show the product design but with NO INFO".
+  NEW SOURCE (Dec 15): Victory online supermarket = official GS1 Israel
+  photos: 40-frame 360° spin per pack at 2560 px (front + back label
+  readable). Allowed hosts added to the environment: www.victoryonline.co.il,
+  dlv1nnscfbvda.cloudfront.net (images), also www.foodsdictionary.co.il
+  (JS page, no numbers in the HTML), www.shufersal.co.il (maintenance
+  page), www.rami-levy.co.il (403). Tool (scratchpad webtools/vic.py, run
+  with python3 -I): `cat <out> <category>` (e.g. קטניות-ואורז, אורז-פסטה-
+  ומזון-יבש-להכנה, סולת-וקמח, פסטה-ניוקי-ולזניה; list in web/raw/cats.txt)
+  -> product slugs; `prod <out> <slug>…` -> barcode + typed text (the
+  typed text is often OLD/wrong: Sugat site 347 vs pack 336; never use
+  it); `imgs <out> <code> 1,11,21,31` -> spin frames; `webtools/crop.py
+  img out x0 y0 x1 y1 [W]` to read the label. Downloads in scratchpad
+  web/v/p/<barcode>/.
+  Rice labels READ (per 100 g DRY, from the pack photos):
+  Sugat "אורז פרסי קלאסי" 1 kg 7290000211442: 336 kcal, protein 6.9,
+  carbs 78.6 "of which" fiber 3.0, fat 0.6, sodium 9.0; no sugars / sat
+  fat line; "אורז לבן ארוך" (adds up with fiber at 0 kcal; black bag,
+  frame 31). Daawat Persian 1 kg 7290108509700 (Willifood import, India):
+  350 / fat 0.5 / Na 6.75 / carbs 78 / sugars 0 / protein 8.7; no fiber /
+  sat fat; 100% long white rice; front has a real chef's photo -> draw a
+  plain round emblem instead. Sunwhite Calrose half-round 1 kg
+  7290002954460 (Australia, Shukha): 347 / protein 7.0 / carbs 78.5 /
+  fibre 0.5 / fat 0.6 / Na 1; no sugars / sat fat. Shkedia Plus jasmine
+  1 kg 7290117907740 (Thailand): 358 / fat 0 / Na 0 / carbs 78.4 / sugars
+  0 / protein 8.5 (adds up to 348: check the label-sum test tolerance).
+  NEXT: default = closest to the MoH white rice; drawings (bags); data +
+  tests + brands.cjs; then pasta / oats / couscous / bulgur / canola /
+  canned tomatoes / chickpeas the same way.
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
         window per reminder, test); yearly countdown 29 Feb = same day as the
         calendar (`countdownTarget` in schedule.ts, test); ALLERGIES complete
