@@ -74,15 +74,17 @@ up to date when something important changes.
   (saved per account, changes every dish total / shopping / search).
   Done: cottage, white cheese, labneh, feta, yogurt, milk, yellow cheese,
   mozzarella, tahini, silan, hummus, peanut butter, cornflakes, white pita,
-  flour, tuna, whole wheat bread, olive oil (18 ingredients, 53 products).
+  flour, tuna, whole wheat bread, olive oil, rice, pasta, crushed tomatoes,
+  whole wheat couscous (22 ingredients, 64 products).
   Numbers = EXACTLY as printed on the pack (read from the label photos on
-  Open Food Facts, never OFF's typed numbers: they had mistakes); a value
+  Open Food Facts or the official GS1 Israel 360° photos on Victory's
+  site, never anyone's typed numbers: they had mistakes); a value
   the label leaves out shows "—" and is never a reason. Healthier pick =
   Nutri-Score points + additives, only with a real label difference
   (`healthierThan`, `whyBetter`; fairness rules in CLAUDE.md). Recipes
-  search: Dishes | Products. Rest (rice, pasta, oats, canned tomatoes,
-  canola oil…): OFF has a readable label for one brand only; waits for the
-  owner (label photos or skip).
+  search: Dishes | Products. Owner's rule (Dec 15): only brands with a real
+  readable label; no info = not used. Not possible so far: oats, tomato
+  paste, bulgur (one sane label only).
 - **Reminders** (`electron/scheduler.ts`, `popup.tsx`, `AlertCards.tsx`):
   popup never takes focus + Windows toast. Game mode (`electron/gameMode.ts`):
   D3D full-screen/presentation, or a non-maximized window covering the

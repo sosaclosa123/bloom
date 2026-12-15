@@ -2893,6 +2893,624 @@ function jahshanOil() {
   <path d="${frontD}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
 }
 
+// ---------------------------------------------------------------- white rice (1 kg bags)
+// The flour bag (front + side gusset) with a flat heat-sealed top. Places on
+// the front are measured on the GS1 pack photos as parts of the front (fx, fy).
+
+const RX = (fx: number) => +(FX0 + (FX1 - FX0) * fx).toFixed(2);
+const RY = (fy: number) => +(FYT + (FYB - FYT) * fy).toFixed(2);
+
+/** A flat sealed top (crimp lines) over the front and the side gusset. */
+function sealTop(fill: string, side: string, h = 4.5) {
+  const y = FYT - h;
+  const crimp = Array.from({ length: 21 }, (_, i) => `M${FX0 + 2 + i * 2} ${+(y + 0.9).toFixed(1)}V${FYT - 0.9}`).join('');
+  return `<path d="M${FX0} ${FYT}V${y}H${FX1}L${FX1 + FDX} ${y - FDY}V${FYT - FDY}L${FX1} ${FYT}Z" fill="${fill}"/>
+  <path d="M${FX1} ${y}L${FX1 + FDX} ${y - FDY}V${FYT - FDY}L${FX1} ${FYT}Z" fill="${side}"/>
+  <path d="${crimp}" stroke="#fff" stroke-width=".35" opacity=".28"/>
+  <path d="M${FX1} ${y}V${FYT}" stroke="${INK}" stroke-width="1"/>
+  <path d="M${FX0} ${FYT}V${y}H${FX1}L${FX1 + FDX} ${y - FDY}V${FYT - FDY}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** Raw long rice grains over a box (white, cream, a little shade). */
+const rawRice = (n: number, box: [number, number, number, number], seed: number, keep?: (x: number, y: number) => boolean, len = 2.8) =>
+  grains(n, box, len, 0.85, ['#fffbf2', '#eee3c6', '#d8c79f'], seed, keep);
+
+/** Cooked rice heap (soft white grains) inside an ellipse. */
+const cookedRice = (cx: number, cy: number, rx: number, ry: number, seed: number, extra: string[] = []) =>
+  `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#f6f1e2"/>` +
+  grains(Math.round(rx * ry * 2.2), [cx - rx, cy - ry, 2 * rx, 2 * ry], 2.2, 0.9, ['#ffffff', '#ece3cb', ...extra], seed, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.92);
+
+/**
+ * Sugat "אורז פרסי קלאסי" 1 kg (photos: GS1 spin): clear strip on the left
+ * showing the rice, black bag fading to brown-gold at the bottom, red Sugat
+ * box with a gold swoosh, white "אורז / פרסי / קלאסי", gold "Classic Persian
+ * Rice", a silver spoon of rice with red pepper and parsley, "1kg ק״ג".
+ */
+function sugatRice() {
+  const red = '#d8261f';
+  const gold = '#c9a050';
+  const cut = RX(0.31);
+  const front = `<rect x="${FX0}" y="${FYT}" width="${cut - FX0 + 0.5}" height="92" fill="#efe5cb"/>
+  ${rawRice(150, [FX0 - 1, FYT, cut - FX0 + 2, 92], 11)}
+  <path d="M${cut} ${FYT}H${FX1}V${FYB}H${cut}Z" fill="url(#sgb)"/>
+  <path d="M${cut} ${FYT}V${FYB}" stroke="#000" stroke-width=".5" opacity=".5"/>
+  <rect x="${RX(0.4)}" y="${RY(0.022)}" width="${+(RX(0.6) - RX(0.4)).toFixed(2)}" height="2.2" rx=".3" fill="${red}"/>
+  <path d="M${RX(0.66)} ${RY(0.03)}H${RX(0.97)}M${RX(0.66)} ${RY(0.045)}H${RX(0.9)}" stroke="#fff" stroke-width=".45" stroke-dasharray="1 .4" opacity=".6"/>
+  <path d="M${RX(0.37)} ${RY(0.135)}H${RX(0.955)}V${RY(0.268)}Q${RX(0.66)} ${RY(0.292)} ${RX(0.37)} ${RY(0.272)}Z" fill="${red}"/>
+  ${T(RX(0.665), RY(0.243), 9.4, '#fff', 'סוגת', 21.5, { weight: 900 })}
+  <path d="M${RX(0.43)} ${RY(0.318)}C${RX(0.6)} ${RY(0.296)} ${RX(0.82)} ${RY(0.298)} ${RX(1)} ${RY(0.284)}" fill="none" stroke="${gold}" stroke-width=".9"/>
+  ${T(RX(0.7), RY(0.378), 3.6, '#fff', 'אורז', 8, { weight: 600 })}
+  ${T(RX(0.665), RY(0.468), 7.4, '#fff', 'פרסי', 17.5, { weight: 600 })}
+  ${T(RX(0.655), RY(0.562), 7.4, '#fff', 'קלאסי', 23, { weight: 600 })}
+  ${T(RX(0.68), RY(0.628), 2.6, gold, 'Classic Persian Rice', 24.5, { weight: 600, font: SERIF })}
+  <path d="M${RX(1.02)} ${RY(0.6)}C${RX(0.92)} ${RY(0.68)} ${RX(0.84)} ${RY(0.75)} ${RX(0.74)} ${RY(0.8)}" fill="none" stroke="#7d8287" stroke-width="2" stroke-linecap="round"/>
+  <path d="M${RX(1.02)} ${RY(0.6)}C${RX(0.92)} ${RY(0.68)} ${RX(0.84)} ${RY(0.75)} ${RX(0.74)} ${RY(0.8)}" fill="none" stroke="#e4e7ea" stroke-width=".9" stroke-linecap="round"/>
+  <ellipse cx="${RX(0.6)}" cy="${RY(0.82)}" rx="9" ry="4.6" transform="rotate(-18 ${RX(0.6)} ${RY(0.82)})" fill="#aeb3b8" stroke="#e4e7ea" stroke-width=".5"/>
+  ${cookedRice(RX(0.6), RY(0.8), 8, 4.4, 5)}
+  <path d="M${RX(0.5)} ${RY(0.79)}c1.2 -1.6 3 -1.4 3.4 .2c-1 .9 -2.4 1 -3.4 -.2zM${RX(0.66)} ${RY(0.815)}c1 -1 2.4 -.8 2.6 .4c-.9 .6 -2 .5 -2.6 -.4zM${RX(0.56)} ${RY(0.835)}c.8 -.8 2 -.6 2.1 .3c-.7 .5 -1.6 .4 -2.1 -.3z" fill="#c8321e"/>
+  <path d="M${RX(0.62)} ${RY(0.765)}c-1.6 -1.4 -1.2 -3 .4 -2.8c.4 -1.6 2.2 -1.2 1.8 .3c1.4 .2 1.2 1.8 -.2 2zM${RX(0.47)} ${RY(0.815)}c-.8 -.9 -.4 -1.9 .5 -1.6c.4 -.8 1.4 -.4 1 .4z" fill="#3f8a2a"/>
+  <circle cx="${RX(0.7)}" cy="${RY(0.795)}" r=".55" fill="#3a2a1e"/><circle cx="${RX(0.54)}" cy="${RY(0.805)}" r=".5" fill="#3a2a1e"/>
+  <path d="M${RX(0.8)} ${RY(0.885)}l1.6 -1.7l1.6 1.7l-1.6 1.7zM${RX(0.88)} ${RY(0.885)}l1.6 -1.7l1.6 1.7l-1.6 1.7z" fill="${red}" stroke="#fff" stroke-width=".3"/>
+  ${T(RX(0.84), RY(0.894), 1.6, '#fff', '1', 0.8)}${T(RX(0.92), RY(0.894), 1.6, '#fff', '1', 0.8)}
+  ${T(RX(0.6), RY(0.952), 2.8, '#fff', '1kg ק״ג', 9.4)}
+  <path d="M${RX(0.36)} ${RY(0.985)}H${RX(0.96)}" stroke="#fff" stroke-width=".5" stroke-dasharray="1.2 .4" opacity=".55"/>`;
+  const side = `${sidePrint([FX1 + 4, FX1 + 7, FX1 + 10, FX1 + 13], FYT + 26, FYT + 58, '#d9d4c8')}
+  <rect x="${FX1 + 3}" y="${FYT + 64}" width="11" height="6" fill="#fff" opacity=".85"/><path d="M${FX1 + 4} ${FYT + 65}V${FYT + 69}M${FX1 + 5.5} ${FYT + 65}V${FYT + 69}M${FX1 + 7.5} ${FYT + 65}V${FYT + 69}M${FX1 + 9} ${FYT + 65}V${FYT + 69}M${FX1 + 11.5} ${FYT + 65}V${FYT + 69}" stroke="#222" stroke-width=".7"/>`;
+  const defs = grad('sgb', [[0, '#1d1a17'], [0.58, '#1d1a17'], [0.74, '#4f2f10'], [1, '#c48628']], true);
+  return flourBag({ front, frontFill: '#1d1a17', side, sideFill: 'url(#sgb)', top: sealTop('#1d1a17', '#141210'), defs });
+}
+
+/**
+ * Daawat "אורז פרסי" Persian Rice 1 kg (Willi-Food import; photos: GS1
+ * spin): silver bag with black top and bottom bands and gold lines, the red
+ * Willi-Food oval, the blue DAAWAT plaque, cream name panel, a gold-ringed
+ * medallion (on the pack a chef's photo: a plain rice-plant emblem here), a
+ * black plate of rice with peas, cashews and mint, the small plaque again in
+ * the bottom band.
+ */
+function daawatRice() {
+  const blue = '#1f2f88';
+  const gold = '#c9a24a';
+  const cream = '#f2e9cf';
+  const plate = `<circle cx="${RX(0.5)}" cy="${RY(0.715)}" r="18" fill="#26282c"/>
+  <circle cx="${RX(0.5)}" cy="${RY(0.715)}" r="17" fill="none" stroke="#4b4f55" stroke-width=".8"/>
+  ${cookedRice(RX(0.5), RY(0.715), 13.6, 11.4, 21, ['#f3d36a', '#f6e39b'])}
+  <g fill="#4caa3c"><circle cx="${RX(0.3)}" cy="${RY(0.7)}" r=".9"/><circle cx="${RX(0.72)}" cy="${RY(0.66)}" r=".9"/><circle cx="${RX(0.62)}" cy="${RY(0.78)}" r=".9"/><circle cx="${RX(0.38)}" cy="${RY(0.79)}" r=".8"/></g>
+  <g fill="#d49a52"><path d="M${RX(0.42)} ${RY(0.66)}c1.4 -.8 2.8 0 2.6 1.2c-.6 -.4 -1.6 -.6 -2.6 -1.2z"/><path d="M${RX(0.7)} ${RY(0.74)}c1.4 -.8 2.8 0 2.6 1.2c-.6 -.4 -1.6 -.6 -2.6 -1.2z"/><path d="M${RX(0.26)} ${RY(0.75)}c1.2 -.7 2.4 0 2.2 1c-.5 -.3 -1.4 -.5 -2.2 -1z"/></g>
+  <g fill="#3f8f3a" stroke="#2b6a28" stroke-width=".25"><path d="M${RX(0.5)} ${RY(0.735)}c-3.6 -.2 -5 -2.6 -4 -3.6c1.6 .2 3.6 1.4 4 3.6z"/><path d="M${RX(0.5)} ${RY(0.735)}c3.6 -.2 5 -2.6 4 -3.6c-1.6 .2 -3.6 1.4 -4 3.6z"/><path d="M${RX(0.5)} ${RY(0.735)}c-1.6 -2.6 -.8 -5 .4 -5.2c.8 1.4 .6 3.6 -.4 5.2z"/></g>`;
+  const front = `<path d="M${FX0} ${RY(0.075)}C${RX(0.3)} ${RY(0.2)} ${RX(0.1)} ${RY(0.35)} ${RX(0.25)} ${RY(0.5)}M${FX1} ${RY(0.075)}C${RX(0.7)} ${RY(0.2)} ${RX(0.9)} ${RY(0.35)} ${RX(0.75)} ${RY(0.5)}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".3"/>
+  <rect x="${FX0}" y="${FYT}" width="44" height="${+(RY(0.065) - FYT).toFixed(2)}" fill="#151515"/>
+  <path d="M${FX0} ${RY(0.068)}H${FX1}" stroke="${gold}" stroke-width=".6"/>
+  <ellipse cx="${RX(0.5)}" cy="${RY(0.105)}" rx="5.2" ry="1.7" fill="#d62a2a" stroke="#fff" stroke-width=".4"/>
+  ${T(RX(0.5), RY(0.11), 1.6, '#fff', 'וילי פוד', 7)}
+  <path d="M${RX(0.17)} ${RY(0.3)}H${RX(0.83)}V${RY(0.47)}Q${RX(0.83)} ${RY(0.56)} ${RX(0.5)} ${RY(0.56)}Q${RX(0.17)} ${RY(0.56)} ${RX(0.17)} ${RY(0.47)}Z" fill="#2c2621" stroke="${gold}" stroke-width=".5"/>
+  <path d="M${RX(0.05)} ${RY(0.15)}H${RX(0.95)}V${RY(0.25)}L${RX(0.5)} ${RY(0.268)}L${RX(0.05)} ${RY(0.25)}Z" fill="${blue}" stroke="${gold}" stroke-width=".7" stroke-linejoin="round"/>
+  ${T(RX(0.5), RY(0.235), 7.4, '#fff', 'DAAWAT', 34, { weight: 800, font: SERIF })}
+  <rect x="${RX(0.2)}" y="${RY(0.27)}" width="${+(RX(0.8) - RX(0.2)).toFixed(2)}" height="${+(RY(0.375) - RY(0.27)).toFixed(2)}" fill="${cream}"/>
+  ${T(RX(0.5), RY(0.318), 4.4, '#1d1a16', 'אורז פרסי', 21, { weight: 800 })}
+  ${T(RX(0.5), RY(0.36), 3.1, '#1d1a16', 'PERSIAN RICE', 22, { weight: 600, font: SERIF })}
+  <path d="M${RX(0.07)} ${RY(0.42)}c2 -2 4 -1 4 1c0 1.6 -2 2 -2.6 .6M${RX(0.07)} ${RY(0.42)}c2 1.4 4 1.6 5.6 0M${RX(0.93)} ${RY(0.42)}c-2 -2 -4 -1 -4 1c0 1.6 2 2 2.6 .6M${RX(0.93)} ${RY(0.42)}c-2 1.4 -4 1.6 -5.6 0" fill="none" stroke="#e6e7e9" stroke-width=".6" stroke-linecap="round"/>
+  <circle cx="${RX(0.5)}" cy="${RY(0.455)}" r="7" fill="#3a2e24" stroke="${gold}" stroke-width=".9"/>
+  <g stroke="${cream}" stroke-width=".45" fill="none" stroke-linecap="round"><path d="M${RX(0.5)} ${RY(0.51)}V${RY(0.41)}M${RX(0.5)} ${RY(0.5)}C${RX(0.42)} ${RY(0.47)} ${RX(0.38)} ${RY(0.43)} ${RX(0.39)} ${RY(0.405)}M${RX(0.5)} ${RY(0.5)}C${RX(0.58)} ${RY(0.47)} ${RX(0.62)} ${RY(0.43)} ${RX(0.61)} ${RY(0.405)}"/></g>
+  <g fill="${cream}">${[0.415, 0.43, 0.445, 0.46, 0.475].map((fy, i) => `<ellipse cx="${RX(0.5 - 0.025 - i * 0.005)}" cy="${RY(fy)}" rx=".42" ry=".9" transform="rotate(-30 ${RX(0.5 - 0.025 - i * 0.005)} ${RY(fy)})"/><ellipse cx="${RX(0.5 + 0.025 + i * 0.005)}" cy="${RY(fy)}" rx=".42" ry=".9" transform="rotate(30 ${RX(0.5 + 0.025 + i * 0.005)} ${RY(fy)})"/>`).join('')}<ellipse cx="${RX(0.5)}" cy="${RY(0.405)}" rx=".42" ry=".9"/></g>
+  ${plate}
+  <path d="M${FX0} ${RY(0.86)}H${FX1}V${FYB}H${FX0}Z" fill="#151515"/>
+  <path d="M${FX0} ${RY(0.857)}H${FX1}" stroke="${gold}" stroke-width=".6"/>
+  <path d="M${RX(0.2)} ${RY(0.875)}H${RX(0.8)}V${RY(0.925)}H${RX(0.2)}Z" fill="${blue}" stroke="${gold}" stroke-width=".5"/>
+  ${T(RX(0.5), RY(0.915), 3.6, '#fff', 'DAAWAT', 17, { weight: 800, font: SERIF })}
+  <rect x="${RX(0.22)}" y="${RY(0.928)}" width="${+(RX(0.78) - RX(0.22)).toFixed(2)}" height="3.4" fill="${cream}"/>
+  ${T(RX(0.5), RY(0.955), 2.4, '#1d1a16', 'אורז פרסי', 12, { weight: 800 })}
+  ${T(RX(0.04), RY(0.838), 1.5, '#333', 'NET WT. 1kg', 7.4, { anchor: 'start', weight: 700 })}
+  ${T(RX(0.96), RY(0.838), 1.5, '#333', 'תכולה: 1 ק״ג', 7.4, { anchor: 'end', weight: 700 })}`;
+  const side = `<rect x="${FX1}" y="${FYT}" width="20" height="${+(RY(0.065) - FYT).toFixed(2)}" fill="#151515"/>
+  <rect x="${FX1}" y="${RY(0.86)}" width="20" height="${+(FYB - RY(0.86)).toFixed(2)}" fill="#151515"/>
+  ${sidePrint([FX1 + 4, FX1 + 7, FX1 + 10, FX1 + 13, FX1 + 16], RY(0.12), RY(0.42), '#55585c')}
+  ${sidePrint([FX1 + 4, FX1 + 7, FX1 + 10], RY(0.5), RY(0.78), '#55585c')}`;
+  const defs = grad('dwb', [[0, '#9a9ea4'], [0.45, '#e4e6e9'], [1, '#a2a6ab']]);
+  return flourBag({ front, frontFill: 'url(#dwb)', side, sideFill: '#b3b7bc', top: sealTop('#151515', '#0d0d0d'), defs });
+}
+
+/**
+ * Sunwhite Calrose Rice 1 kg (Australia; Shukha import; photos: GS1 spin):
+ * clear bag printed blue, "Sunwhite" repeated in white along the top seal, a
+ * red / yellow / blue racetrack frame round the window of rice, barcode and
+ * label at its top, "Sunwhite" in red script up the window with "CALROSE
+ * RICE", the red-rayed yellow sun at the bottom, "1 kg NET".
+ */
+function sunwhiteRice() {
+  const blue = '#1e5cc4';
+  const red = '#e0281e';
+  const yellow = '#ffd21f';
+  const track = (i: number) => {
+    const x0 = RX(0.13 + i * 0.022);
+    const x1 = RX(0.87 - i * 0.022);
+    const y0 = RY(0.115 + i * 0.008);
+    const y1 = RY(0.94 - i * 0.008);
+    const r = (x1 - x0) / 2.2;
+    return `M${x0} ${y0}H${x1}V${+(y1 - r).toFixed(2)}Q${x1} ${y1} ${+(x1 - r).toFixed(2)} ${y1}H${+(x0 + r).toFixed(2)}Q${x0} ${y1} ${x0} ${+(y1 - r).toFixed(2)}Z`;
+  };
+  const sunC: [number, number] = [RX(0.44), RY(0.72)];
+  const rays = Array.from({ length: 20 }, (_, i) => {
+    const a = (i * Math.PI) / 10;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    return `M${+(sunC[0] + c * 2.6).toFixed(2)} ${+(sunC[1] + s * 2.6).toFixed(2)}L${+(sunC[0] + c * 9.4).toFixed(2)} ${+(sunC[1] + s * 9.4).toFixed(2)}`;
+  }).join('');
+  const sun = `<circle cx="${sunC[0]}" cy="${sunC[1]}" r="11" fill="#f39a1e"/><circle cx="${sunC[0]}" cy="${sunC[1]}" r="9.8" fill="${yellow}"/>
+  <path d="${rays}" stroke="${red}" stroke-width="1.1"/>
+  <circle cx="${sunC[0]}" cy="${sunC[1]}" r="6.2" fill="none" stroke="${red}" stroke-width=".5" stroke-dasharray="1.2 1"/>
+  <circle cx="${sunC[0]}" cy="${sunC[1]}" r="2.6" fill="${yellow}" stroke="${red}" stroke-width=".6"/>`;
+  const name = (fill: string, extra: string) =>
+    T(0, 0, 9.4, fill, 'Sunwhite', 56, { weight: 800, font: "'Arial Black', Arial, 'Noto Sans', sans-serif" }).replace('<text ', `<text font-style="italic" ${extra}`);
+  const front = `<path d="${track(0)}" fill="${red}"/><path d="${track(1)}" fill="${yellow}"/><path d="${track(2)}" fill="#163f9a"/><path d="${track(2.6)}" fill="#efe5cb"/>
+  <g clip-path="url(#swin)">${rawRice(220, [RX(0.16), RY(0.13), 32, 76], 31, undefined, 2.2)}</g>
+  <rect x="${RX(0.24)}" y="${RY(0.135)}" width="10" height="5.6" fill="#fff"/>
+  <path d="M${RX(0.26)} ${RY(0.145)}V${RY(0.185)}M${RX(0.28)} ${RY(0.145)}V${RY(0.185)}M${RX(0.31)} ${RY(0.145)}V${RY(0.185)}M${RX(0.33)} ${RY(0.145)}V${RY(0.185)}M${RX(0.36)} ${RY(0.145)}V${RY(0.185)}M${RX(0.39)} ${RY(0.145)}V${RY(0.185)}M${RX(0.42)} ${RY(0.145)}V${RY(0.185)}" stroke="#222" stroke-width=".55"/>
+  <rect x="${RX(0.5)}" y="${RY(0.135)}" width="12" height="10" fill="#cfe2f7" opacity=".8"/>
+  ${sidePrint([RX(0.53), RX(0.58), RX(0.63), RX(0.68), RX(0.73)], RY(0.145), RY(0.235), '#2a5ab0')}
+  ${sun}
+  <g transform="translate(${RX(0.47)} ${RY(0.6)}) rotate(-90)">${name('#fff', 'stroke="#fff" stroke-width="1.6" stroke-linejoin="round" ')}${name(red, '')}</g>
+  <g transform="translate(${RX(0.66)} ${RY(0.47)}) rotate(-90)">${T(0, 0, 3, '#1a2a55', 'CALROSE RICE', 20, { weight: 800 })}</g>
+  <g transform="translate(${RX(0.77)} ${RY(0.3)}) rotate(-90)">${T(0, 0, 2.2, '#1a2a55', '1 kg NET', 9, { weight: 800 })}</g>
+  <path d="M${RX(0.2)} ${RY(0.3)}C${RX(0.22)} ${RY(0.5)} ${RX(0.2)} ${RY(0.7)} ${RX(0.24)} ${RY(0.85)}" fill="none" stroke="#fff" stroke-width="1.4" opacity=".45" stroke-linecap="round"/>
+  <rect x="${FX0}" y="${FYT}" width="44" height="5" fill="#3b7fe0"/>
+  ${[0, 1, 2].map((i) => T(RX(0.17 + i * 0.33), RY(0.037), 2.3, '#fff', 'Sunwhite', 11, { weight: 700 }).replace('<text ', '<text font-style="italic" ')).join('')}
+  <path d="M${FX0} ${RY(0.058)}H${FX1}" stroke="#fff" stroke-width=".5" opacity=".7"/>`;
+  const side = `${[0, 1, 2, 3].map((i) => `<path d="M${FX1 + 3 + i * 4} ${RY(0.2)}V${RY(0.9)}" stroke="#2a66cc" stroke-width="1.4" opacity=".5"/>`).join('')}
+  <g transform="translate(${FX1 + 11} ${RY(0.55)}) rotate(-90)">${T(0, 0, 5, '#fff', 'SHUKHA', 26, { weight: 800 })}</g>`;
+  const defs = `${grad('swb', [[0, '#1b55b8'], [0.5, '#2f74dc'], [1, '#1a52b2']])}<clipPath id="swin"><path d="${track(2.6)}"/></clipPath>`;
+  return flourBag({ front, frontFill: 'url(#swb)', side, sideFill: blue, top: sealTop('#3b7fe0', '#2a66c8', 3.4), defs });
+}
+
+/**
+ * Shkedia Plus "אורז יסמין" 1 kg (Thailand; photos: GS1 spin): royal blue
+ * bag with a darker damask print, the round Shkedia logo (a tree), the
+ * lime "פלוס+" pill, an open window with wooden shutters looking out on
+ * green hills and fields, a gold bowl of white rice, the gold band with
+ * "אורז יסמין" and "תכולה: 1 ק״ג" under it.
+ */
+function shkediaRice() {
+  const navy = '#1b2f6b';
+  // Damask: mirrored scrolls round a small lily, a shade darker than the bag.
+  const motif = `<g fill="none" stroke="#1f63bb" stroke-width=".75" stroke-linecap="round" opacity=".85"><path d="M9 3C7.6 4.6 7.6 6.4 9 7.6C10.4 6.4 10.4 4.6 9 3ZM9 7.6V10.6M9 9C7 7.6 4.4 7.8 3.6 9.8C3 11.6 4.8 12.8 6 11.8C6.8 11 6.2 9.8 5.2 10.2M9 9C11 7.6 13.6 7.8 14.4 9.8C15 11.6 13.2 12.8 12 11.8C11.2 11 11.8 9.8 12.8 10.2M9 10.6C7.8 13 5 14.6 1.6 14.2M9 10.6C10.2 13 13 14.6 16.4 14.2M0 4C2 3 3.4 1.4 3.4 0M18 4C16 3 14.6 1.4 14.6 0"/></g>`;
+  const wx0 = RX(0.25);
+  const wx1 = RX(0.75);
+  const wy0 = RY(0.345);
+  const wy1 = RY(0.72);
+  const slats = (x0: number, x1: number) =>
+    Array.from({ length: 13 }, (_, i) => `M${x0} ${+(wy0 + 1.4 + i * 2.5).toFixed(2)}H${x1}`).join('');
+  const rows = Array.from({ length: 9 }, (_, i) => `M${+(RX(0.5) - 1 + i * 0.4).toFixed(2)} ${RY(0.55)}L${+(RX(0.29) + i * 2.4).toFixed(2)} ${RY(0.68)}`).join('');
+  const front = `<rect x="${FX0}" y="${FYT}" width="44" height="92" fill="url(#skd)"/>
+  <circle cx="${RX(0.5)}" cy="${RY(0.27)}" r="5" fill="#fff" stroke="#333" stroke-width=".4"/>
+  <circle cx="${RX(0.5)}" cy="${RY(0.27)}" r="4.2" fill="none" stroke="#333" stroke-width=".25"/>
+  <path d="M${RX(0.5)} ${RY(0.29)}V${RY(0.273)}M${RX(0.5)} ${RY(0.28)}l-.8 -.7M${RX(0.5)} ${RY(0.279)}l.8 -.7" stroke="#3a2a1a" stroke-width=".45"/>
+  <ellipse cx="${RX(0.5)}" cy="${RY(0.262)}" rx="2.3" ry="1.5" fill="#2e5a2a"/>
+  ${T(RX(0.5), RY(0.245), 0.9, '#333', 'שקדיה', 3)}${T(RX(0.5), RY(0.302), 0.8, '#333', 'SHKEDIA', 3.4)}
+  <rect x="${RX(0.39)}" y="${RY(0.312)}" width="9.6" height="3" rx="1.5" fill="#dfe83a" stroke="#fff" stroke-width=".3"/>
+  ${T(RX(0.5), RY(0.335), 2.2, '#2f8a2c', 'פלוס+', 6)}
+  <rect x="${wx0}" y="${wy0}" width="${+(wx1 - wx0).toFixed(2)}" height="${+(wy1 - wy0).toFixed(2)}" fill="#a98458"/>
+  <path d="M${RX(0.33)} ${wy0 + 1.6}H${RX(0.67)}V${wy1}H${RX(0.33)}Z" fill="url(#sks)"/>
+  <path d="M${RX(0.33)} ${RY(0.5)}C${RX(0.42)} ${RY(0.47)} ${RX(0.5)} ${RY(0.5)} ${RX(0.58)} ${RY(0.47)}C${RX(0.62)} ${RY(0.46)} ${RX(0.65)} ${RY(0.47)} ${RX(0.67)} ${RY(0.48)}V${wy1}H${RX(0.33)}Z" fill="#6f9a8c"/>
+  <path d="M${RX(0.33)} ${RY(0.55)}C${RX(0.45)} ${RY(0.52)} ${RX(0.56)} ${RY(0.54)} ${RX(0.67)} ${RY(0.52)}V${wy1}H${RX(0.33)}Z" fill="#7fae4a"/>
+  <path d="${rows}" stroke="#5f8d2e" stroke-width=".45"/>
+  <path d="M${RX(0.33)} ${RY(0.53)}c1.4 -1 2.6 -.6 3.2 .4c.8 -.8 2 -.6 2.4 .2" fill="#3f6e2c"/>
+  <path d="M${RX(0.2)} ${wy0}H${RX(0.33)}V${wy1}H${RX(0.2)}Z" fill="#c9ab7e" stroke="#7a5a36" stroke-width=".4"/>
+  <path d="M${RX(0.67)} ${wy0}H${RX(0.8)}V${wy1}H${RX(0.67)}Z" fill="#c9ab7e" stroke="#7a5a36" stroke-width=".4"/>
+  <path d="${slats(RX(0.215), RX(0.315))}${slats(RX(0.685), RX(0.785))}" stroke="#8a6a44" stroke-width=".55"/>
+  <path d="M${wx0} ${wy0}H${wx1}" stroke="#7a5a36" stroke-width="1.2"/>
+  ${cookedRice(RX(0.5), RY(0.705), 15, 5.6, 41)}
+  <path d="M${RX(0.15)} ${RY(0.72)}H${RX(0.85)}C${RX(0.8)} ${RY(0.8)} ${RX(0.2)} ${RY(0.8)} ${RX(0.15)} ${RY(0.72)}Z" fill="url(#skg)" stroke="#8a6420" stroke-width=".4"/>
+  <ellipse cx="${RX(0.5)}" cy="${RY(0.72)}" rx="${+(RX(0.85) - RX(0.5)).toFixed(2)}" ry="1.2" fill="none" stroke="#f2d78e" stroke-width=".7"/>
+  <rect x="${FX0}" y="${RY(0.8)}" width="44" height="${+(RY(0.885) - RY(0.8)).toFixed(2)}" fill="url(#skg)"/>
+  <path d="M${FX0} ${RY(0.8)}H${FX1}M${FX0} ${RY(0.885)}H${FX1}" stroke="#8a6420" stroke-width=".4"/>
+  ${T(RX(0.5), RY(0.868), 6.6, navy, 'אורז יסמין', 33, { weight: 900 })}
+  ${T(RX(0.5), RY(0.94), 2.6, '#fff', 'תכולה: 1 ק״ג', 16, { weight: 800 })}`;
+  const side = `<rect x="${FX1}" y="${FYT}" width="20" height="92" fill="url(#skd)"/>
+  <rect x="${FX1 + 4}" y="${RY(0.12)}" width="12" height="16" fill="#fff"/>
+  ${sidePrint([FX1 + 6, FX1 + 9, FX1 + 12, FX1 + 14.5], RY(0.14), RY(0.27), '#555')}
+  <rect x="${FX1}" y="${RY(0.8)}" width="20" height="${+(RY(0.885) - RY(0.8)).toFixed(2)}" fill="url(#skg)"/>`;
+  const defs = `${grad('skb', [[0, '#1d61b8'], [0.5, '#3f93e4'], [1, '#1d60b4']])}
+  <pattern id="skd" width="18" height="16" patternUnits="userSpaceOnUse" x="${FX0 - 2}" y="${FYT}"><rect width="18" height="16" fill="#3083dc"/>${motif}</pattern>
+  ${grad('sks', [[0, '#e9f4fb'], [1, '#a9d3f0']], true)}${grad('skg', [[0, '#b3832c'], [0.5, '#f0d48c'], [1, '#b3832c']])}`;
+  return flourBag({ front, frontFill: 'url(#skb)', side, sideFill: '#2a73c8', top: sealTop('#2a74cc', '#1d5fae'), defs });
+}
+
+// ---------------------------------------------------------------- dry pasta
+
+/** One penne (a ridged tube cut on the slant), centred at x,y, turned by `a`. */
+const penne = (x: number, y: number, a: number, s = 1) =>
+  `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path d="M-4.6 -1.3L3.4 -1.3L4.6 1.3L-3.4 1.3Z" fill="#f8d257" stroke="#a8700f" stroke-width=".4" stroke-linejoin="round"/><path d="M-3.4 -.45H3.6M-3 .45H4" stroke="#d29a26" stroke-width=".28"/><ellipse cx="4" cy="0" rx=".55" ry="1.25" transform="rotate(-24 4 0)" fill="#b9821c"/></g>`;
+
+/** A heap of penne over a box (seeded). */
+function pennePile(n: number, box: [number, number, number, number], seed: number, k = 1) {
+  const r = rng(seed);
+  let out = '';
+  for (let i = 0; i < n; i++) out += penne(+(box[0] + r() * box[2]).toFixed(1), +(box[1] + r() * box[3]).toFixed(1), Math.round(r() * 180), +(k * (0.85 + r() * 0.3)).toFixed(2));
+  return out;
+}
+
+/**
+ * Osem "פסטה צינורות" 500 g (photos: GS1 spin): red / yellow / orange
+ * gingham bag with a window full of penne, the yellow name card with the red
+ * Osem oval, "100% חיטת דורום", the 11-minute clock and "500 גרם".
+ */
+function osemPasta() {
+  const red = '#e2261b';
+  const brown = '#6b3a12';
+  const win: [number, number, number, number] = [FX0, RY(0.2), 44, +(RY(0.64) - RY(0.2)).toFixed(2)];
+  const front = `${gingham(FX0, FYT, 44, 92, 4.4, '#f6c51c', red)}
+  <rect x="${FX0}" y="${FYT}" width="44" height="92" fill="#f39a1e" opacity=".18"/>
+  <rect x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}" fill="#e9b93a"/>
+  <g clip-path="url(#oswin)">${pennePile(70, [win[0] - 3, win[1] - 2, 50, win[3] + 4], 5, 1.45)}</g>
+  <path d="M${FX0} ${win[1]}H${FX1}M${FX0} ${win[1] + win[3]}H${FX1}" stroke="#c4901f" stroke-width=".4"/>
+  <path d="M${RX(0.2)} ${RY(0.1)}H${RX(0.97)}V${RY(0.36)}Q${RX(0.97)} ${RY(0.38)} ${RX(0.94)} ${RY(0.38)}H${RX(0.23)}Q${RX(0.2)} ${RY(0.38)} ${RX(0.2)} ${RY(0.36)}Z" fill="#f9d64a"/>
+  <path d="M${RX(0.2)} ${RY(0.1)}H${RX(0.97)}V${RY(0.13)}H${RX(0.2)}Z" fill="#f4a21e" opacity=".7"/>
+  <ellipse cx="${RX(0.58)}" cy="${RY(0.18)}" rx="10.5" ry="3.4" fill="${red}"/>
+  <ellipse cx="${RX(0.58)}" cy="${RY(0.18)}" rx="9.2" ry="2.6" fill="#fff"/>
+  <ellipse cx="${RX(0.58)}" cy="${RY(0.18)}" rx="8.6" ry="2.2" fill="${red}"/>
+  ${T(RX(0.62), RY(0.191), 3.2, '#fff', 'אסם', 8.6, { weight: 900 })}
+  <path d="M${RX(0.42)} ${RY(0.196)}c-.2 -1.4 .4 -2.4 1 -2.8c.4 1 .1 2 -1 2.8z" fill="#fff"/>
+  ${T(RX(0.6), RY(0.278), 4.8, brown, 'פסטה', 13, { weight: 900 })}
+  ${T(RX(0.6), RY(0.345), 3.4, brown, 'צינורות', 13, { weight: 700 })}
+  <rect x="${RX(0.47)}" y="${RY(0.665)}" width="15" height="7.4" rx="1" fill="#f9d64a" opacity=".92"/>
+  ${T(RX(0.64), RY(0.69), 2.6, brown, '100%', 6.2, { weight: 900 })}
+  ${T(RX(0.64), RY(0.72), 2.2, brown, 'חיטת דורום', 11, { weight: 800 })}
+  <circle cx="${RX(0.64)}" cy="${RY(0.775)}" r="2.7" fill="#f9d64a" stroke="${brown}" stroke-width=".5"/>
+  ${T(RX(0.64), RY(0.785), 2.1, brown, '11', 2.4, { weight: 900 })}
+  <rect x="${RX(0.47)}" y="${RY(0.84)}" width="15" height="3.8" rx="1" fill="#f9d64a" stroke="${brown}" stroke-width=".35"/>
+  ${T(RX(0.64), RY(0.872), 2.4, brown, '500 גרם', 10, { weight: 900 })}
+  <rect x="${RX(0.04)}" y="${RY(0.7)}" width="9" height="4.4" fill="#fff"/><path d="M${RX(0.07)} ${RY(0.72)}H${RX(0.22)}M${RX(0.07)} ${RY(0.74)}H${RX(0.2)}" stroke="#555" stroke-width=".5"/>
+  <path d="M${RX(0.1)} ${RY(0.24)}C${RX(0.12)} ${RY(0.36)} ${RX(0.1)} ${RY(0.5)} ${RX(0.13)} ${RY(0.6)}" fill="none" stroke="#fff" stroke-width="1.3" opacity=".45" stroke-linecap="round"/>`;
+  const side = `${gingham(FX1, FYT, 20, 92, 4.4, '#f6c51c', red)}<rect x="${FX1 + 3}" y="${RY(0.25)}" width="12" height="30" fill="#f9d64a" opacity=".9"/>
+  ${sidePrint([FX1 + 5, FX1 + 8, FX1 + 11, FX1 + 13.5], RY(0.27), RY(0.55), brown)}`;
+  const defs = `<clipPath id="oswin"><rect x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}"/></clipPath>`;
+  return flourBag({ front, frontFill: '#f6c51c', side, sideFill: '#f6c51c', top: sealTop('#e85b1e', '#c8461a'), defs });
+}
+
+/**
+ * Barilla Spaghetti n.5 500 g (photos: GS1 spin): the long navy box, drawn
+ * lying across the picture in a 3/4 view: "BARILLA CLASSIC" in red,
+ * "SPAGHETTI N°5" in thin white capitals, the red oval with "DAL 1877" and
+ * the white Barilla name, a fan of spaghetti behind it, "AL DENTE 10 MIN.",
+ * "500g".
+ */
+function barillaPasta() {
+  const navy = '#1f2f66';
+  const red = '#e4314b';
+  const W = 112;
+  const H = 26;
+  const D = 7;
+  const x0 = -W / 2;
+  const y0 = -H / 2;
+  const front = `M${x0} ${y0}H${x0 + W}V${y0 + H}H${x0}Z`;
+  const top = `M${x0} ${y0}L${x0 + D} ${y0 - D * 0.7}H${x0 + W + D}L${x0 + W} ${y0}Z`;
+  const end = `M${x0 + W} ${y0}L${x0 + W + D} ${y0 - D * 0.7}V${y0 + H - D * 0.7}L${x0 + W} ${y0 + H}Z`;
+  const strands = Array.from({ length: 22 }, (_, i) => {
+    const bx = -6 + i * 0.9;
+    const tx = -10 + i * 2.4;
+    const c = ['#f2c94c', '#e9b53a', '#f6d66a', '#d99f2a'][i % 4];
+    return `<path d="M${bx} ${y0 + H + 2}L${tx + 12} ${y0 - 2 + (i % 3)}" stroke="${c}" stroke-width="1.05" stroke-linecap="round"/>`;
+  }).join('');
+  const print = `${strands}
+  <ellipse cx="2" cy="2" rx="16" ry="8.4" fill="${red}"/>
+  ${T(2, -2.6, 1.9, '#fff', 'DAL 1877', 11, { weight: 700 })}
+  ${T(2, 4.6, 7.6, '#fff', 'Barilla', 24, { weight: 900 }).replace('<text ', '<text font-style="italic" ')}
+  ${T(x0 + 18, y0 + 8.6, 1.8, red, 'BARILLA CLASSIC', 21, { weight: 800 })}
+  ${T(x0 + 18, y0 + 14.4, 4.4, '#fff', 'SPAGHETTI', 28, { weight: 300 })}
+  ${T(x0 + 18, y0 + 20.4, 4.4, '#fff', 'N°5', 10, { weight: 300 })}
+  ${T(x0 + W - 18, y0 + 11.6, 2.2, red, 'AL DENTE 10 MIN.', 24, { weight: 800 })}
+  ${T(x0 + W - 12, y0 + 20.6, 2.6, '#fff', '500g', 7.4, { weight: 500 })}`;
+  return `<defs><clipPath id="baf"><path d="${front}"/></clipPath>${grad('bat', [[0, '#2b3c78'], [1, '#18264f']])}</defs>
+  <g transform="translate(60 68) rotate(-32)">
+  <path d="${top}" fill="url(#bat)"/>
+  <path d="${end}" fill="#141f45"/>
+  ${sidePrint([x0 + W + 2.4, x0 + W + 4.6], y0 - 1, y0 + H - 6, '#c9cfe0')}
+  <path d="${front}" fill="${navy}"/>
+  <g clip-path="url(#baf)">${print}</g>
+  <path d="M${x0 + 2} ${y0 + 1.6}H${x0 + W - 2}" stroke="#fff" stroke-width=".7" opacity=".18"/>
+  <path d="${top}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${end}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  </g>`;
+}
+
+/**
+ * La Molisana Spaghetti No. 15 500 g (photos: GS1 spin): tall white bag with
+ * a soft grey field engraving, the red round 1912 crest, "la Molisana" in a
+ * brown script, the grey "TRAFILATA AL BRONZO" seal, a long window of
+ * spaghetti with the red round badge, the Hebrew name line and "500 גרם".
+ */
+function molisanaPasta() {
+  const x0 = 46;
+  const x1 = 80;
+  const yT = 14;
+  const yB = 118;
+  const dx = 7;
+  const dy = 3.4;
+  const brown = '#4a2c1c';
+  const red = '#c4202a';
+  const X = (f: number) => +(x0 + (x1 - x0) * f).toFixed(2);
+  const Y = (f: number) => +(yT + (yB - yT) * f).toFixed(2);
+  const front = `M${x0} ${yT}H${x1}V${yB}H${x0}Z`;
+  const side = `M${x1} ${yT}L${x1 + dx} ${yT - dy}V${yB - dy}L${x1} ${yB}Z`;
+  const sealT = `M${x0} ${yT}V${yT - 5}H${x1}L${x1 + dx} ${yT - 5 - dy}V${yT - dy}L${x1} ${yT}Z`;
+  const sealB = `M${x0} ${yB}V${yB + 4}H${x1}L${x1 + dx} ${yB + 4 - dy}V${yB - dy}L${x1} ${yB}Z`;
+  const strands = Array.from({ length: 30 }, (_, i) => `<path d="M${+(X(0.07) + i * 1 + ((i * 7) % 3) * 0.15).toFixed(2)} ${+(Y(0.48) + ((i * 5) % 4) * 0.5).toFixed(2)}V${Y(0.885)}" stroke="${['#e8cf86', '#d9b964', '#f3e0a6', '#cfae57'][i % 4]}" stroke-width=".72"/>`).join('');
+  const print = `<path d="M${x0} ${Y(0.3)}C${X(0.3)} ${Y(0.27)} ${X(0.6)} ${Y(0.33)} ${x1} ${Y(0.29)}M${x0} ${Y(0.36)}C${X(0.4)} ${Y(0.33)} ${X(0.7)} ${Y(0.38)} ${x1} ${Y(0.35)}M${X(0.1)} ${Y(0.42)}c3 -3 6 -3 8 0M${X(0.62)} ${Y(0.4)}c3 -2.6 6 -2.6 8 0" fill="none" stroke="#bdbab4" stroke-width=".6" opacity=".7"/>
+  <circle cx="${X(0.5)}" cy="${Y(0.12)}" r="5" fill="${red}"/><circle cx="${X(0.5)}" cy="${Y(0.12)}" r="3.3" fill="#fff"/><circle cx="${X(0.5)}" cy="${Y(0.12)}" r="2.6" fill="${red}"/>
+  <path d="M${X(0.45)} ${Y(0.125)}V${Y(0.1)}H${X(0.55)}V${Y(0.125)}Q${X(0.5)} ${Y(0.142)} ${X(0.45)} ${Y(0.125)}Z" fill="#fff"/>
+  ${T(X(0.5), Y(0.18), 1.2, red, '1912', 3)}
+  ${T(X(0.18), Y(0.225), 2.6, brown, 'la', 2.6, { weight: 700, font: SCRIPT })}
+  ${T(X(0.55), Y(0.255), 7.2, brown, 'Molisana', 28, { weight: 700, font: SCRIPT })}
+  <circle cx="${X(0.5)}" cy="${Y(0.385)}" r="10.4" fill="#f3f2ef" stroke="#b9b6b0" stroke-width=".5"/>
+  <circle cx="${X(0.5)}" cy="${Y(0.385)}" r="8.6" fill="none" stroke="#d2cfc9" stroke-width=".4"/>
+  ${T(X(0.5), Y(0.35), 1.4, '#55524c', 'GRANO SELEZIONATO', 13)}
+  ${T(X(0.5), Y(0.378), 1.3, '#55524c', 'PASTA', 4.4)}
+  ${T(X(0.5), Y(0.398), 2.2, '#3d3a35', 'TRAFILATA AL BRONZO', 19, { weight: 600, font: SERIF })}
+  ${T(X(0.5), Y(0.415), 1.2, '#55524c', 'MADE IN ITALY', 9)}
+  ${T(X(0.5), Y(0.437), 1.2, '#55524c', 'DECORTICATO A PIETRA', 13)}
+  <rect x="${X(0.06)}" y="${Y(0.48)}" width="${+(X(0.94) - X(0.06)).toFixed(2)}" height="${+(Y(0.885) - Y(0.48)).toFixed(2)}" fill="#f7efd6"/>
+  ${strands}
+  <circle cx="${X(0.5)}" cy="${Y(0.815)}" r="4.2" fill="${red}"/><rect x="${X(0.5) - 2}" y="${Y(0.815) - 2}" width="4" height="4" fill="#fff"/>
+  <path d="M${X(0.5) - 1.4} ${Y(0.815) - 1.4}h1v1h-1zM${X(0.5) + 0.4} ${Y(0.815) - 1.4}h1v1h-1zM${X(0.5) - 1.4} ${Y(0.815) + 0.4}h1v1h-1zM${X(0.5) + 0.2} ${Y(0.815) + 0.2}h.6v.6h-.6z" fill="#222"/>
+  ${T(X(0.5), Y(0.915), 1.8, '#2a2622', 'ספגטי №15 - פסטה מקמח דורום', 27, { weight: 800 })}
+  ${T(X(0.5), Y(0.945), 1.7, '#2a2622', '500 גרם', 6.4, { weight: 700 })}
+  ${T(X(0.5), Y(0.98), 1.9, brown, 'Molisana', 7, { weight: 700, font: SCRIPT })}`;
+  return `<defs><clipPath id="mlf"><path d="${front}"/></clipPath>${shade('mlh', 0.06, 0.12)}</defs>
+  <path d="${sealT}" fill="#efeeea"/><path d="${sealB}" fill="#efeeea"/>
+  <path d="M${x0 + 2} ${yT - 4}V${yT - 1}M${x0 + 4} ${yT - 4}V${yT - 1}M${x0 + 6} ${yT - 4}V${yT - 1}M${x1 - 6} ${yT - 4}V${yT - 1}M${x1 - 4} ${yT - 4}V${yT - 1}M${x1 - 2} ${yT - 4}V${yT - 1}" stroke="#c9c6bf" stroke-width=".4"/>
+  <path d="${side}" fill="#dcdad5"/>
+  <path d="M${x1 + 2.4} ${yT + 4}L${x1 + 2.4} ${yB - 6}M${x1 + 4.6} ${yT + 3}V${yB - 7}" stroke="#9c9890" stroke-width=".6" stroke-dasharray="2 .8" opacity=".6"/>
+  <path d="${front}" fill="#f6f5f2"/>
+  <g clip-path="url(#mlf)">${print}</g>
+  <path d="${front}" fill="url(#mlh)"/>
+  <path d="${sealT}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${sealB}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+// ---------------------------------------------------------------- canned crushed tomatoes
+
+/** A tomato (round, a few shine marks, a green star on top), r = radius. */
+const tomato = (x: number, y: number, r: number, c = '#e0301e', stem = true) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#9a1a10" stroke-width="${+(r * 0.06).toFixed(2)}"/><ellipse cx="${+(x - r * 0.35).toFixed(2)}" cy="${+(y - r * 0.4).toFixed(2)}" rx="${+(r * 0.28).toFixed(2)}" ry="${+(r * 0.16).toFixed(2)}" fill="#fff" opacity=".45"/>` +
+  (stem ? `<path d="M${x} ${+(y - r * 0.95).toFixed(2)}l${+(r * 0.35).toFixed(2)} ${+(-r * 0.12).toFixed(2)}l${+(-r * 0.2).toFixed(2)} ${+(r * 0.22).toFixed(2)}l${+(r * 0.15).toFixed(2)} ${+(r * 0.28).toFixed(2)}l${+(-r * 0.3).toFixed(2)} ${+(-r * 0.15).toFixed(2)}l${+(-r * 0.3).toFixed(2)} ${+(r * 0.15).toFixed(2)}l${+(r * 0.15).toFixed(2)} ${+(-r * 0.28).toFixed(2)}l${+(-r * 0.2).toFixed(2)} ${+(-r * 0.22).toFixed(2)}z" fill="#3d8a2c"/>` : '');
+
+/**
+ * Pri-Nir "עגבניות מרוסקות" 800 g (photos: GS1 spin): tall can with a gold
+ * ring-pull lid; white label with a torn red brush band at the top, the green
+ * tomato-leaf star, the red "פרי ניר" name on a white tag, tomatoes in an
+ * orange colander, the dark red "עגבניות מרוסקות" card, the green "no
+ * preservatives" tag and "תכולה: 800 גרם".
+ */
+function priNirCrushed() {
+  const cx = 64;
+  const rx = 38;
+  const ry = 10;
+  const top = 30;
+  const bot = 108;
+  const L = cx - rx;
+  const R = cx + rx;
+  const body = `M${L} ${top}V${bot}A${rx} ${ry} 0 0 0 ${R} ${bot}V${top}A${rx} ${ry} 0 0 1 ${L} ${top}Z`;
+  const red = '#d92a1f';
+  const star = `<g transform="translate(40 55) scale(1.25) translate(-53 -50)"><path d="M44 52L50.5 47.2L49.2 39.6L55.2 44.8L62 41.6L58.6 48.4L64 53.2L56.8 52.6L53.4 59.6L51.6 52.2Z" fill="#2f9a3e" stroke="#16602a" stroke-width=".7" stroke-linejoin="round"/>
+  <path d="M51.6 52.2L50.6 49M55.2 44.8L54 49" stroke="#9fd38f" stroke-width=".6"/></g>`;
+  const colander = `<path d="M52 94H96L92 103Q74 108 56 103Z" fill="#e8722a" stroke="#a9481a" stroke-width=".6"/>
+  <ellipse cx="74" cy="94" rx="22" ry="3.2" fill="#f08a3e" stroke="#a9481a" stroke-width=".6"/>
+  <g fill="#9a3a14">${[58, 63, 68, 73, 78, 83, 88].map((x, i) => `<circle cx="${x}" cy="${97.6 + (i % 2) * 2.2}" r=".7"/>`).join('')}</g>`;
+  const print = `<rect x="${L}" y="${top - 12}" width="${2 * rx}" height="${bot - top + 24}" fill="#f4f1ea"/>
+  <path d="M${L + 16} ${top}V${bot + 10}M${L + 40} ${top}V${bot + 10}M${L + 62} ${top}V${bot + 10}" stroke="#ddd8cc" stroke-width=".6"/>
+  <path d="M${L} ${top - 4}H${R}V${top + 22}C${R - 10} ${top + 24} ${R - 18} ${top + 20} ${R - 28} ${top + 25}C${R - 38} ${top + 30} ${R - 46} ${top + 24} ${R - 56} ${top + 31}C${R - 64} ${top + 35} ${R - 70} ${top + 30} ${L} ${top + 34}Z" fill="${red}"/>
+  <path d="M${L + 26} ${top + 12}L${R - 3} ${top + 8}L${R - 2} ${top + 22}L${L + 28} ${top + 26}Z" fill="#fff"/>
+  ${T(cx + 13, top + 21.6, 10, red, 'פריניר', 38, { weight: 900 }).replace('<text ', '<text font-style="italic" ')}
+  ${star}
+  ${colander}
+  ${tomato(66, 87, 7.4)}${tomato(80, 86, 7.8)}${tomato(91, 80, 6.6)}${tomato(73, 76, 7)}${tomato(87, 92, 6, '#e63a22', false)}
+  <g transform="rotate(-6 46 79)"><rect x="29" y="70" width="34" height="19" fill="#8e1b1f"/>
+  ${T(46, 78.2, 5.4, '#fff', 'עגבניות', 22, { weight: 700, font: SCRIPT })}${T(46, 85.6, 5.4, '#fff', 'מרוסקות', 23, { weight: 700, font: SCRIPT })}</g>
+  <path d="M60 105H96L94.6 111H58.6Z" fill="#2f9a3e"/>
+  ${T(77, 109.4, 3.2, '#fff', 'ללא חומרים משמרים', 32, { weight: 800 })}
+  ${T(44, 103.6, 2.4, '#3a3a3a', 'תכולה: 800 גרם', 15, { weight: 800 })}`;
+  const lid = `<ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="url(#pnl)"/>
+  <ellipse cx="${cx}" cy="${top}" rx="${rx - 2.8}" ry="${ry - 1.8}" fill="none" stroke="#9c8236" stroke-width=".8"/>
+  <ellipse cx="${cx}" cy="${top}" rx="${rx - 8}" ry="${ry - 3.4}" fill="none" stroke="#c9b066" stroke-width=".6"/>
+  <ellipse cx="${cx}" cy="${top}" rx="${rx - 16}" ry="${ry - 5.4}" fill="none" stroke="#c9b066" stroke-width=".5"/>
+  <path d="M${cx - 22} ${top - 4}Q${cx - 17} ${top - 9} ${cx - 8} ${top - 8}Q${cx} ${top - 7} ${cx - 2} ${top - 3}Q${cx - 10} ${top - 0.6} ${cx - 22} ${top - 4}Z" fill="#e3e3df" stroke="#8a8a84" stroke-width=".6"/>
+  <ellipse cx="${cx - 11}" cy="${top - 5}" rx="4" ry="1.6" fill="#c9b066" stroke="#8a8a84" stroke-width=".5"/>`;
+  return `<defs><clipPath id="pnb"><path d="${body}"/></clipPath>${shade('pnh', 0.28, 0.36)}${grad('pnl', [[0, '#a8893a'], [0.35, '#f1dc96'], [0.7, '#cdb064'], [1, '#9a7c2e']])}${grad('pnr', [[0, '#9c7d30'], [0.3, '#e6cf86'], [1, '#8a6c24']])}</defs>
+  <path d="${body}" fill="#f4f1ea"/>
+  <g clip-path="url(#pnb)">${print}
+  <path d="M${L} ${top}A${rx} ${ry} 0 0 0 ${R} ${top}V${top + 2.6}A${rx} ${ry} 0 0 1 ${L} ${top + 2.6}Z" fill="url(#pnr)"/>
+  <path d="M${L} ${bot - 2.6}A${rx} ${ry} 0 0 0 ${R} ${bot - 2.6}V${bot + ry}H${L}Z" fill="url(#pnr)"/>
+  <path d="${body}" fill="url(#pnh)"/></g>
+  <path d="${body}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  ${lid}
+  <ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="none" stroke="${INK}" stroke-width="2"/>`;
+}
+
+/**
+ * Mutti Polpa 3 x 400 g (photos: GS1 spin): the card sleeve round three cans
+ * in a 3/4 view: blue round seal with "POLPA / FINELY CHOPPED TOMATOES" and
+ * the Hebrew "עגבניות חתוכות דק" on a white-to-blue front, a red Mutti can
+ * full of tomato pulp with "F. Mutti" over it, "MUTTI" and gold "PARMA",
+ * a fresh tomato; the top shows the three gold lids through round cut-outs.
+ */
+function muttiCrushed() {
+  const x0 = 10;
+  const x1 = 106;
+  const yT = 46;
+  const yB = 102;
+  const dx = 12;
+  const dy = 10;
+  const navy = '#1f2f6e';
+  const red = '#d8261c';
+  const front = `M${x0} ${yT}H${x1}V${yB}H${x0}Z`;
+  const topF = `M${x0} ${yT}L${x0 + dx} ${yT - dy}H${x1 + dx}L${x1} ${yT}Z`;
+  const end = `M${x1} ${yT}L${x1 + dx} ${yT - dy}V${yB - dy}L${x1} ${yB}Z`;
+  const lids = [0, 1, 2].map((i) => {
+    const cx = x0 + dx / 2 + 17 + i * 32;
+    const cy = yT - dy / 2;
+    return `<ellipse cx="${cx}" cy="${cy}" rx="12.6" ry="4" fill="#b99a4a"/><ellipse cx="${cx}" cy="${cy}" rx="10.6" ry="3.2" fill="url(#mtl)"/><ellipse cx="${cx}" cy="${cy}" rx="7" ry="2" fill="none" stroke="#a88a3e" stroke-width=".5"/>`;
+  }).join('');
+  const print = `<rect x="${x0}" y="${yT}" width="${x1 - x0}" height="${yB - yT}" fill="url(#mtb)"/>
+  <path d="M${x0 + 52} ${yT}C${x0 + 62} ${yT + 10} ${x0 + 70} ${yT + 4} ${x1} ${yT + 8}V${yT + 30}C${x0 + 80} ${yT + 24} ${x0 + 64} ${yT + 30} ${x0 + 52} ${yT + 20}Z" fill="#9cc77a" opacity=".55"/>
+  <circle cx="${x0 + 25}" cy="${yT + 28}" r="22" fill="#f4f8fc" stroke="${navy}" stroke-width="3.4"/>
+  <circle cx="${x0 + 25}" cy="${yT + 28}" r="18.6" fill="none" stroke="${navy}" stroke-width=".5"/>
+  ${T(x0 + 25, yT + 19.6, 2, '#333', 'עגבניות חתוכות דק', 15, { weight: 700 })}
+  ${T(x0 + 25, yT + 29.4, 8.6, navy, 'POLPA', 32, { weight: 800 })}
+  ${T(x0 + 25, yT + 33.8, 2.2, navy, 'FINELY CHOPPED TOMATOES', 30, { weight: 800 })}
+  <path d="M${x0 + 12} ${yT + 37}H${x0 + 38}M${x0 + 13} ${yT + 39.2}H${x0 + 37}M${x0 + 15} ${yT + 41.4}H${x0 + 35}" stroke="#555" stroke-width=".5" stroke-dasharray="1.4 .5"/>
+  <g transform="rotate(-14 ${x0 + 68} ${yT + 34})">
+    <path d="M${x0 + 50} ${yT + 16}V${yT + 60}H${x0 + 88}V${yT + 16}Z" fill="${red}"/>
+    <path d="M${x0 + 50} ${yT + 16}V${yT + 60}H${x0 + 88}V${yT + 16}Z" fill="url(#mts)"/>
+    ${T(x0 + 69, yT + 33, 3, '#fff', 'SOLO POMODORO', 20, { weight: 700 })}
+    ${T(x0 + 69, yT + 45, 11.4, '#fff', 'MUTTI', 34, { weight: 900 })}
+    <path d="M${x0 + 56} ${yT + 52}c2 -2 4 -2 6 0c-2 1 -4 1 -6 0zM${x0 + 76} ${yT + 52}c2 -2 4 -2 6 0c-2 1 -4 1 -6 0z" fill="#e2b43c"/>
+    ${T(x0 + 69, yT + 57.4, 3.2, '#e2b43c', 'PARMA', 11, { weight: 800 })}
+    <ellipse cx="${x0 + 69}" cy="${yT + 16}" rx="19" ry="7.4" fill="#c8a24a"/>
+    <ellipse cx="${x0 + 69}" cy="${yT + 16}" rx="17" ry="6.2" fill="#c42a1c"/>
+    ${grains(70, [x0 + 52, yT + 9.8, 34, 12.4], 1.6, 1.1, ['#e2402a', '#a81c12', '#f06a4a'], 13, (x, y) => ((x - x0 - 69) / 16.4) ** 2 + ((y - yT - 16) / 5.8) ** 2 < 1)}
+  </g>
+  ${T(x0 + 70, yT + 14.6, 5.4, '#fff', 'F. Mutti', 22, { weight: 700, font: SCRIPT })}
+  ${T(x1 - 4, yT + 21, 1.9, '#fff', 'משקל נקי: 3X400 גרם', 15, { weight: 800, anchor: 'end' })}
+  ${tomato(x1 - 6, yB - 8, 7.4)}`;
+  return `<defs><clipPath id="mtf"><path d="${front}"/></clipPath>${grad('mtb', [[0, '#eef3f8'], [0.55, '#dfeaf4'], [1, '#bfd6ea']])}<linearGradient id="mts" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".28" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+  ${grad('mtl', [[0, '#a8893a'], [0.4, '#f1dc96'], [1, '#a8893a']])}${grad('mtt', [[0, '#e8eef4'], [1, '#c7d8e8']])}</defs>
+  <path d="${topF}" fill="url(#mtt)"/>
+  ${lids}
+  ${T(x0 + dx / 2 + 17, yT - dy / 2 + 7.2, 1.6, navy, 'POLPA', 6)}
+  <path d="${end}" fill="#cfe0ee"/>
+  <path d="M${x1 + 2} ${yT + 2}L${x1 + 10} ${yT - 5}V${yB - 16}L${x1 + 2} ${yB - 9}Z" fill="${red}" opacity=".85"/>
+  ${T(x1 + 6, yT + 24, 2.6, '#fff', 'MUTTI', 7, { weight: 900 }).replace('<text ', `<text transform="rotate(-90 ${x1 + 6} ${yT + 24})" `)}
+  <path d="${front}" fill="#eef3f8"/>
+  <g clip-path="url(#mtf)">${print}</g>
+  <path d="${topF}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${end}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+// ---------------------------------------------------------------- whole wheat couscous (pillow bags)
+
+const PX0 = 26;
+const PX1 = 102;
+const PYT = 22;
+const PYB = 112;
+/** A flat pillow bag seen from the front: crimped seals top and bottom, the sides bulge a little. */
+const PILLOW = `M${PX0} ${PYT}H${PX1}Q${PX1 + 3} ${(PYT + PYB) / 2} ${PX1} ${PYB}H${PX0}Q${PX0 - 3} ${(PYT + PYB) / 2} ${PX0} ${PYT}Z`;
+function pillowBag(id: string, print: string, seal: string, defs = '') {
+  const crimp = (y0: number, y1: number) =>
+    Array.from({ length: 37 }, (_, i) => `M${PX0 + 2 + i * 2} ${y0}V${y1}`).join('');
+  return `<defs><clipPath id="${id}"><path d="${PILLOW}"/></clipPath>${shade(`${id}h`, 0.16, 0.24)}${defs}</defs>
+  <path d="M${PX0} ${PYT}V${PYT - 6}H${PX1}V${PYT}Z" fill="${seal}"/><path d="M${PX0} ${PYB}V${PYB + 6}H${PX1}V${PYB}Z" fill="${seal}"/>
+  <path d="${crimp(PYT - 5.4, PYT - 0.6)}${crimp(PYB + 0.6, PYB + 5.4)}" stroke="#000" stroke-width=".35" opacity=".22"/>
+  <path d="M${PX0} ${PYT}V${PYT - 6}H${PX1}V${PYT}M${PX0} ${PYB}V${PYB + 6}H${PX1}V${PYB}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${PILLOW}" fill="#fff"/>
+  <g clip-path="url(#${id})">${print}</g>
+  <path d="${PILLOW}" fill="url(#${id}h)"/>
+  <path d="M${PX0 + 5} ${PYT + 8}C${PX0 + 8} ${PYT + 30} ${PX0 + 6} ${PYB - 30} ${PX0 + 9} ${PYB - 10}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".35" stroke-linecap="round"/>
+  <path d="${PILLOW}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** Couscous grains (tan dots) over a box, clipped by `keep`. */
+/** Couscous: round grains = zero-length round-capped strokes (small SVG). */
+function couscousGrains(n: number, box: [number, number, number, number], seed: number, keep?: (x: number, y: number) => boolean) {
+  const [x, y, w, h] = box;
+  const r = rng(seed);
+  const colors = ['#d9b77c', '#c49a5c', '#ead2a0', '#a97f45'];
+  const d = colors.map(() => '');
+  for (let k = 0, made = 0; k < n * 5 && made < n; k++) {
+    const cx = x + r() * w;
+    const cy = y + r() * h;
+    const c = Math.floor(r() * colors.length);
+    if (keep && !keep(cx, cy)) continue;
+    d[c] += `M${cx.toFixed(1)} ${cy.toFixed(1)}h0`;
+    made++;
+  }
+  return d.map((p, i) => (p ? `<path d="${p}" stroke="${colors[i]}" stroke-width="1.05" stroke-linecap="round"/>` : '')).join('');
+}
+
+/**
+ * Sugat "קוסקוס מלא מהיר הכנה" 350 g (photos: GS1 spin): dark brown pillow
+ * bag, a gold and black damask strip down the left, the red Sugat box, the
+ * yellow round "להכנה מהירה" badge, white "קוסקוס מלא / מהיר הכנה", the
+ * script "Instant couscous - Whole wheat", a plate of couscous with roast
+ * pumpkin, chickpeas and cranberries, "350g".
+ */
+function sugatCouscous() {
+  const red = '#d8261f';
+  const gold = '#d6ae35';
+  const dam = `<path d="M5 0C2 2.4 2 5 5 6.4C8 5 8 2.4 5 0ZM5 6.4C1.6 7.6 .4 10.6 2.4 12.6C3.8 13.8 5 12.6 5 11.2C5 12.6 6.2 13.8 7.6 12.6C9.6 10.6 8.4 7.6 5 6.4ZM0 3.2C1.4 4.6 1.4 6 0 7M10 3.2C8.6 4.6 8.6 6 10 7" fill="none" stroke="#1b120c" stroke-width=".9"/>`;
+  const veg = `<ellipse cx="70" cy="97" rx="32" ry="11" fill="#5a3a22"/><ellipse cx="70" cy="96" rx="30" ry="9.6" fill="#c9a26a"/>${couscousGrains(320, [PX0 + 14, 86, 64, 22], 17, (x, y) => ((x - 70) / 29.5) ** 2 + ((y - 96) / 9.2) ** 2 < 1)}
+  <path d="M50 92C54 84 60 82 64 86C62 90 56 94 50 92Z" fill="#f08a1e" stroke="#a9530e" stroke-width=".5"/>
+  <path d="M60 94C66 85 74 84 78 88C75 93 67 96 60 94Z" fill="#f59a2a" stroke="#a9530e" stroke-width=".5"/>
+  <path d="M76 90C80 81 88 80 92 84C89 89 82 92 76 90Z" fill="#ec7a18" stroke="#a9530e" stroke-width=".5"/>
+  <path d="M66 99C72 92 80 93 83 97C79 101 72 102 66 99Z" fill="#f2a43a" stroke="#a9530e" stroke-width=".5"/>
+  <g fill="#e7c98c" stroke="#a98a4c" stroke-width=".3"><circle cx="58" cy="99" r="1.4"/><circle cx="86" cy="96" r="1.4"/><circle cx="72" cy="104" r="1.3"/><circle cx="90" cy="101" r="1.3"/></g>
+  <g fill="#6e1424"><circle cx="70" cy="90" r="1.4"/><circle cx="83" cy="93" r="1.2"/><circle cx="62" cy="103" r="1.2"/></g>
+  <path d="M74 86l1 -2l1 2zM56 96l1 -1.6l1 1.6zM88 90l1 -1.6l1 1.6z" fill="#3f8a2a"/>`;
+  const print = `<rect x="${PX0 - 4}" y="${PYT}" width="${PX1 - PX0 + 8}" height="${PYB - PYT}" fill="#2e1a12"/>
+  <rect x="${PX0 - 4}" y="${PYT}" width="25" height="${PYB - PYT}" fill="url(#sccd)"/>
+  <path d="M${PX0 + 21} ${PYT}V${PYB}" stroke="#1b120c" stroke-width="1"/>
+  <path d="M50 30H${PX1 + 2}V45Q76 48 50 45Z" fill="${red}"/>
+  <path d="M52 46.4Q76 49.4 ${PX1 + 2} 46.2" fill="none" stroke="${gold}" stroke-width=".9"/>
+  ${T(76, 42, 9.4, '#fff', 'סוגת', 24, { weight: 900 })}
+  <circle cx="40" cy="44" r="8" fill="#f2b51c" stroke="#b8820e" stroke-width=".6"/>
+  <circle cx="40" cy="44" r="6.6" fill="none" stroke="#fff" stroke-width=".4" stroke-dasharray="1 .8"/>
+  ${T(40, 43.2, 2.6, '#7a2a10', 'להכנה', 8.4, { weight: 900 })}${T(40, 46.8, 2.6, '#7a2a10', 'מהירה', 8.6, { weight: 900 })}
+  ${T(78, 59, 6.4, '#fff', 'קוסקוס מלא', 34, { weight: 800 })}
+  ${T(82, 66, 4.2, '#fff', 'מהיר הכנה', 19, { weight: 500 })}
+  ${T(77, 72, 2.8, '#e9dcc8', 'Instant couscous - Whole wheat', 40, { weight: 600, font: SCRIPT })}
+  ${veg}
+  ${T(56, 108, 2.6, '#fff', '350g גרם', 11, { weight: 800 })}`;
+  const defs = `<pattern id="sccd" width="10" height="13" patternUnits="userSpaceOnUse" x="${PX0 - 4}" y="${PYT}"><rect width="10" height="13" fill="${gold}"/>${dam}</pattern>`;
+  return pillowBag('scc', print, '#2e1a12', defs);
+}
+
+/**
+ * Couscous Mazon "קוסקוס מלא" Whole Wheat Couscous 350 g (photos: GS1
+ * spin): clear pillow bag full of brown couscous, a cream middle panel with
+ * dark red edges, the red-bordered "קוסקוס" logo with the red "זה משפחה
+ * חמה" ribbon, the names in Hebrew and English, a plate of couscous salad
+ * (tomato, almonds, rocket, red onion), the brown "good source of fiber"
+ * badge, the yellow "קוסקוס מזון" ribbon and "תכולה 350 גרם".
+ */
+function mazonCouscous() {
+  const dred = '#8e1a1a';
+  const red = '#c8202a';
+  const cream = '#efe6cf';
+  const print = `<rect x="${PX0 - 4}" y="${PYT}" width="${PX1 - PX0 + 8}" height="${PYB - PYT}" fill="#c9a26a"/>
+  ${couscousGrains(520, [PX0 - 3, PYT, PX1 - PX0 + 6, PYB - PYT], 23)}
+  <rect x="40" y="${PYT}" width="48" height="${PYB - PYT}" fill="${cream}" opacity=".93"/>
+  <path d="M40 ${PYT}V${PYB}M88 ${PYT}V${PYB}" stroke="${dred}" stroke-width="2"/>
+  <path d="M42.2 ${PYT}V${PYB}M85.8 ${PYT}V${PYB}" stroke="${dred}" stroke-width=".5" stroke-dasharray="1.6 1"/>
+  ${T(58, 28, 1.8, '#444', '070218', 8, { weight: 600 })}
+  <rect x="36" y="32" width="56" height="15" rx="1.2" fill="${cream}" stroke="${red}" stroke-width="1.6"/>
+  ${T(64, 44, 10, red, 'קוסקוס', 40, { weight: 900 })}
+  <path d="M42 47H86L84 51.4H44Z" fill="${red}"/>
+  ${T(64, 50.4, 2.6, '#fff', 'זה משפחה חמה', 20, { weight: 800 })}
+  ${T(64, 58, 5.2, dred, 'קוסקוס מלא', 32, { weight: 900 })}
+  ${T(64, 63.6, 3.6, dred, 'WHOLE WHEAT', 32, { weight: 700, font: SERIF })}
+  ${T(64, 68.4, 3.6, dred, 'COUSCOUS', 25, { weight: 700, font: SERIF })}
+  <ellipse cx="64" cy="88" rx="34" ry="15" fill="#7a3a1e"/>
+  <ellipse cx="64" cy="86.6" rx="31" ry="12.6" fill="#e7d3a6"/>
+  ${grains(160, [36, 76, 56, 22], 1.1, 0.95, ['#d9c08a', '#f3e6c2', '#c9ab6c'], 29, (x, y) => ((x - 64) / 29) ** 2 + ((y - 86) / 11.4) ** 2 < 1)}
+  <path d="M34 90c2 -6 8 -8 10 -4c-3 2 -6 4 -10 4zM86 82c4 -5 9 -4 10 0c-4 2 -7 2 -10 0z" fill="#4c9a32"/>
+  <g fill="#d8301c" stroke="#8e1a10" stroke-width=".4"><path d="M38 86a5 5 0 0 1 9 -2z"/><path d="M43 95a5 5 0 0 0 9 1z"/><path d="M80 96a5 5 0 0 0 9 -3z"/><path d="M62 98a4 4 0 0 0 7 0z"/></g>
+  <path d="M46 80q3 -3 6 0M72 93q3 2.6 6 0M84 84q-2 3 1 5" fill="none" stroke="#a8325c" stroke-width="1"/>
+  <path d="M54 92c2 -4 6 -4 7 -1c-2 1 -4 2 -7 1zM74 78c2 -4 6 -4 7 -1c-2 1 -4 2 -7 1z" fill="#5aa83a"/>
+  <g fill="#c4782e" stroke="#8a4e1a" stroke-width=".3">${[[52, 82, 20], [60, 79, -30], [68, 84, 50], [74, 80, -10], [58, 88, 70], [70, 90, 10]].map(([x, y, a]) => `<ellipse cx="${x}" cy="${y}" rx="1.9" ry="1" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>
+  <path d="M50 84l1.6 -1.6l1.4 1.6zM66 80l1.6 -1.6l1.4 1.6zM78 88l1.6 -1.6l1.4 1.6z" fill="#f2c230"/>
+  <rect x="73" y="71" width="22" height="16" rx="1.6" fill="#6b3a22" opacity=".95"/>
+  ${T(84, 75.4, 2, cream, 'מקור טוב', 9, { weight: 800 })}${T(84, 78.2, 2, cream, 'לסיבים תזונתיים', 17, { weight: 800 })}
+  <path d="M75 79.6H93" stroke="${cream}" stroke-width=".3"/>
+  ${T(84, 82.6, 2, cream, 'רכיבים טבעיים', 15, { weight: 800 })}${T(84, 85.4, 2, cream, 'בלבד', 5, { weight: 800 })}
+  <path d="M46 101H82L80 106H48Z" fill="#f2c230" stroke="#a8781a" stroke-width=".4"/>
+  ${T(64, 104.8, 3.4, dred, 'קוסקוס מזון', 22, { weight: 900 })}
+  ${T(64, 110, 2.4, '#3a2a1e', 'תכולה 350 גרם', 15, { weight: 800 })}`;
+  return pillowBag('mzc', print, '#e9e4d8');
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -2947,6 +3565,17 @@ const PICS: Record<string, () => string> = {
   'taaman-olive-oil': taamanOil,
   'shufersal-olive-oil': shufersalOil,
   'neria-olive-oil': neriaOil,
+  'sugat-rice': sugatRice,
+  'daawat-rice': daawatRice,
+  'sunwhite-rice': sunwhiteRice,
+  'shkedia-rice': shkediaRice,
+  'osem-pasta': osemPasta,
+  'barilla-pasta': barillaPasta,
+  'molisana-pasta': molisanaPasta,
+  'prinir-crushed': priNirCrushed,
+  'mutti-crushed': muttiCrushed,
+  'mazon-couscous-ww': mazonCouscous,
+  'sugat-couscous-ww': sugatCouscous,
 };
 
 /** True when the product has its own drawing. */

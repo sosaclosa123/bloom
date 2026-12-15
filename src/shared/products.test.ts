@@ -307,6 +307,81 @@ describe('healthier brand', () => {
     expect(DEFAULT_PRODUCT['olive-oil']).toBe('jahshan-olive-oil');
   });
 
+
+  it('rice: dry labels as printed, no red label; Daawat is the pick only for its protein (fiber is left out: two labels do not print it)', () => {
+    const ri = INGREDIENT.get('rice')!;
+    const list = productsOf(PRODUCTS, 'rice');
+    expect(list.map((p) => p.brand).sort()).toEqual(['daawat', 'shkedia', 'sugat', 'sunwhite']);
+    for (const p of list) {
+      expect(p.size, p.id).toBe('1 kg');
+      expect(p.notPrinted, p.id).toContain('satFat'); // none of the four prints it
+      expect(redOf(p, ri), p.id).toEqual([]);
+      expect(gradeOf(p, ri)?.grade, p.id).toBe('b');
+      expect(p.n.kcal, p.id).toBeGreaterThan(330); // per 100 g DRY (a cooked label is ~130)
+    }
+    const sg = P('sugat-rice');
+    // Sugat: carbs 78.6 "of which fiber 3.0", adds up with fiber at 0 kcal (the site's typed 347 is old).
+    expect(Math.abs(4 * sg.n.protein + 4 * (sg.n.carbs - sg.n.fiber) + 9 * sg.n.fat - sg.n.kcal)).toBeLessThanOrEqual(1);
+    expect(sg.n.kcal).toBe(336);
+    expect(DEFAULT_PRODUCT.rice).toBe('sugat-rice');
+    expect(healthierThan(list, sg, ri)?.id).toBe('daawat-rice');
+    expect(whyBetter(P('daawat-rice'), sg, ri)).toEqual([{ k: 'protein', a: 8.7, b: 6.9 }]);
+    expect(healthierThan(list, P('daawat-rice'), ri)).toBeNull();
+    expect(healthierThan(list, P('shkedia-rice'), ri)).toBeNull();
+  });
+
+  it('pasta: dry labels as printed (fiber at 2 kcal), named by the brand line, not the shape; Barilla = the default (closest to the MoH pasta)', () => {
+    const pa = INGREDIENT.get('pasta')!;
+    const list = productsOf(PRODUCTS, 'pasta');
+    expect(list.map((p) => p.brand).sort()).toEqual(['barilla', 'molisana', 'osem']);
+    for (const p of list) {
+      expect(p.en, p.id).toBe('Durum wheat pasta'); // a penne dish must not say "spaghetti"
+      expect(Math.abs(4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat + 2 * p.n.fiber - p.n.kcal), p.id).toBeLessThanOrEqual(2);
+      expect(redOf(p, pa), p.id).toEqual([]);
+      expect(gradeOf(p, pa)?.grade, p.id).toBe('a');
+      expect(p.n.kcal, p.id).toBeGreaterThan(340); // per 100 g DRY
+    }
+    expect(DEFAULT_PRODUCT.pasta).toBe('barilla-pasta');
+    expect(healthierThan(list, P('osem-pasta'), pa)?.id).toBe('barilla-pasta');
+    expect(whyBetter(P('barilla-pasta'), P('osem-pasta'), pa)).toEqual([{ k: 'protein', a: 13, b: 11 }]);
+    expect(healthierThan(list, P('barilla-pasta'), pa)).toBeNull();
+  });
+
+  it('crushed tomatoes: labels as printed; Mutti (tomatoes + salt) is the pick for Pri-Nir (less salt)', () => {
+    const ct = INGREDIENT.get('crushed-tomatoes')!;
+    const pn = P('prinir-crushed');
+    const mu = P('mutti-crushed');
+    for (const p of [pn, mu]) {
+      expect(redOf(p, ct), p.id).toEqual([]);
+      expect(p.notPrinted, p.id).toEqual(['satFat', 'fiber']);
+      // Small numbers, whole grams on the label: within 4 kcal of 4 x protein + 4 x carbs + 9 x fat.
+      expect(Math.abs(4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat - p.n.kcal), p.id).toBeLessThanOrEqual(4);
+    }
+    expect(pn.adds).toEqual(['E330']); // citric acid; sugar is on its list too
+    expect(mu.adds).toEqual([]);
+    expect(DEFAULT_PRODUCT['crushed-tomatoes']).toBe('prinir-crushed');
+    const list = productsOf(PRODUCTS, 'crushed-tomatoes');
+    expect(healthierThan(list, pn, ct)?.id).toBe('mutti-crushed');
+    expect(whyBetter(mu, pn, ct)).toEqual([{ k: 'salt', a: 120, b: 349 }]);
+    expect(healthierThan(list, mu, ct)).toBeNull();
+  });
+  it('whole wheat couscous: labels as printed; Mazon is the pick for Sugat (more fiber + protein, but more kcal)', () => {
+    const cc = INGREDIENT.get('couscous-ww')!;
+    const mz = P('mazon-couscous-ww');
+    const sg = P('sugat-couscous-ww');
+    for (const p of [mz, sg]) {
+      expect(redOf(p, cc), p.id).toEqual([]);
+      expect(p.notPrinted, p.id).toEqual(['satFat']);
+    }
+    // Mazon: carbs without fiber, fiber at 0 kcal (356); Sugat: fiber inside the carbs, also 0 kcal (338.1).
+    expect(Math.abs(4 * mz.n.protein + 4 * mz.n.carbs + 9 * mz.n.fat - mz.n.kcal)).toBeLessThanOrEqual(2);
+    expect(Math.abs(4 * sg.n.protein + 4 * (sg.n.carbs - sg.n.fiber) + 9 * sg.n.fat - sg.n.kcal)).toBeLessThanOrEqual(2);
+    expect(DEFAULT_PRODUCT['couscous-ww']).toBe('mazon-couscous-ww');
+    const list = productsOf(PRODUCTS, 'couscous-ww');
+    expect(healthierThan(list, sg, cc)?.id).toBe('mazon-couscous-ww');
+    expect(whyBetter(mz, sg, cc)).toEqual([{ k: 'fiber', a: 8.2, b: 6.7 }, { k: 'protein', a: 11.6, b: 10.1 }, { k: 'butKcal', a: 357, b: 338 }]);
+    expect(healthierThan(list, mz, cc)).toBeNull();
+  });
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');

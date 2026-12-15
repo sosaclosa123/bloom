@@ -50,6 +50,15 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   ybarra: { he: 'Ybarra', en: 'Ybarra' },
   taaman: { he: 'טעמן', en: 'Taaman' },
   neria: { he: 'נריה', en: 'Neria' },
+  daawat: { he: 'דאוואט', en: 'Daawat' },
+  sunwhite: { he: 'סאנוויט', en: 'Sunwhite' },
+  shkedia: { he: 'שקדיה', en: 'Shkedia' },
+  osem: { he: 'אסם', en: 'Osem' },
+  barilla: { he: 'ברילה', en: 'Barilla' },
+  molisana: { he: 'לה מוליסנה', en: 'La Molisana' },
+  prinir: { he: 'פריניר', en: 'Pri-Nir' },
+  mutti: { he: 'מוטי', en: 'Mutti' },
+  mazon: { he: 'קוסקוס מזון', en: 'Couscous Mazon' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -431,6 +440,96 @@ export const PRODUCTS: Product[] = [
     n: N(824, 0, 0, 0, 91.6, 14.6, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
     ingHe: 'שמן זית כתית מעולה', ingEn: 'Extra virgin olive oil', adds: [], checked: '2026-12-11',
   },
+  // ---- white rice (dry). Labels per 100 g UNCOOKED, read from the official GS1 Israel pack
+  //      photos (the 360° spin on Victory's online shop; the typed text there is old: Sugat's
+  //      says 347 kcal, the pack 336). Packs with only a cooked label (Daawat basmati, Shkedia's
+  //      other jasmine) are left out: the recipes weigh dry rice. One ingredient each, no red
+  //      label (sodium <= 9 mg), no sat-fat line on any of them (notPrinted).
+  {
+    // Sugat "אורז פרסי קלאסי" Classic Persian Rice, black bag with a clear strip (photos: the spin,
+    // label on frame 31). Carbs 78.6 "of which fiber 3.0"; adds up with fiber at 0 kcal. No sugars line.
+    id: 'sugat-rice', ing: 'rice', brand: 'sugat', he: 'אורז פרסי קלאסי', en: 'Classic Persian rice', size: '1 kg', code: '7290000211442',
+    n: N(336, 6.9, 78.6, 0.1, 0.6, 0.2, 9, 3), notPrinted: ['sugars', 'satFat'], red: [],
+    ingHe: 'אורז לבן ארוך', ingEn: 'Long white rice', adds: [], checked: '2026-12-15',
+  },
+  {
+    // Daawat Persian Rice (LT Foods, India; imported by Willi-Food): silver bag (label on frame 11,
+    // "uncooked"). No fiber or sat-fat line.
+    id: 'daawat-rice', ing: 'rice', brand: 'daawat', he: 'אורז פרסי', en: 'Persian rice', size: '1 kg', code: '7290108509700',
+    n: N(350, 8.7, 78, 0, 0.5, 0.2, 6.75, 1.3), notPrinted: ['satFat', 'fiber'], red: [],
+    ingHe: '100% אורז לבן ארוך', ingEn: '100% long white rice', adds: [], checked: '2026-12-15',
+  },
+  {
+    // Sunwhite Calrose (medium-grain, Australia; imported by George Shukha): clear pillow bag with a
+    // blue print (label on frame 21). Cholesterol < 2.5 mg. No sugars or sat-fat line.
+    id: 'sunwhite-rice', ing: 'rice', brand: 'sunwhite', he: 'אורז קלרוז', en: 'Calrose rice', size: '1 kg', code: '7290002954460',
+    n: N(347, 7, 78.5, 0.1, 0.6, 0.2, 1, 0.5), notPrinted: ['sugars', 'satFat'], red: [],
+    ingHe: 'אורז לבן', ingEn: 'White rice', adds: [], checked: '2026-12-15',
+  },
+  {
+    // Shkedia Plus "אורז יסמין" (Thailand): blue bag with a gold band (label on frame 21). Prints
+    // 358 kcal although its macros add up to 348 (fat 0). No fiber or sat-fat line.
+    id: 'shkedia-rice', ing: 'rice', brand: 'shkedia', he: 'אורז יסמין', en: 'Jasmine rice', size: '1 kg', code: '7290117907740',
+    n: N(358, 8.5, 78.4, 0, 0, 0, 0, 1.3), notPrinted: ['satFat', 'fiber'], red: [],
+    ingHe: '100% אורז לבן', ingEn: '100% white rice', adds: [], checked: '2026-12-15',
+  },
+  // ---- dry pasta (durum wheat). Labels per 100 g DRY ("per 100 g food" next to a cooked
+  //      column; the recipes weigh dry pasta), read from the GS1 pack photos. The shape does not
+  //      change the numbers, so the name is the brand's durum pasta, not the shape in the photo (a
+  //      recipe for penne must not say "spaghetti"). No sat-fat line on any of them (notPrinted).
+  {
+    // Osem "פסטה צינורות" (made in Italy for Osem): red / yellow gingham bag with a window
+    // (photos: the spin; label frame 21, ingredients frame 26). Adds up with fiber at 2 kcal.
+    id: 'osem-pasta', ing: 'pasta', brand: 'osem', he: 'פסטה מחיטת דורום', en: 'Durum wheat pasta', size: '500 g', code: '7290107871990',
+    n: N(349, 11, 71, 4, 1.5, 0.3, 0, 3.5), notPrinted: ['satFat'], red: [],
+    ingHe: 'קמח – סמולינה מחיטת דורום (מכיל גלוטן).', ingEn: 'Flour - durum wheat semolina (contains gluten).', adds: [], checked: '2026-12-15',
+  },
+  {
+    // Barilla Spaghetti n.5 (Italy): the long blue box; Hebrew sticker on its end (frame 36).
+    id: 'barilla-pasta', ing: 'pasta', brand: 'barilla', he: 'פסטה מחיטת דורום', en: 'Durum wheat pasta', size: '500 g', code: '8076800195057',
+    n: N(359, 13, 71, 3.5, 2, 0.3, 0, 3), notPrinted: ['satFat'], red: [],
+    ingHe: '100% סמולינה חיטת דורום (מכיל גלוטן).', ingEn: '100% durum wheat semolina (contains gluten).', adds: [], checked: '2026-12-15',
+  },
+  {
+    // La Molisana Spaghetti No. 15 (Campobasso, Italy), bronze-drawn: tall white bag with a
+    // window (label + ingredients on frame 21). Adds up with fiber at 2 kcal.
+    id: 'molisana-pasta', ing: 'pasta', brand: 'molisana', he: 'פסטה מחיטת דורום', en: 'Durum wheat pasta', size: '500 g', code: '8004690051573',
+    n: N(351, 14, 70, 4, 1, 0.3, 8, 3), notPrinted: ['satFat'], red: [],
+    ingHe: 'קמח דורום סמולינה (גלוטן).', ingEn: 'Durum wheat semolina (gluten).', adds: [], checked: '2026-12-15',
+  },
+  // ---- canned crushed / finely chopped tomatoes. Labels per 100 g as printed (GS1 pack photos).
+  //      Bella Italia "Polpa Fine" is left out: its label is hidden under the sleeve on every photo.
+  {
+    // Pri-Nir "עגבניות מרוסקות" 800 g can (label frame 31): diced tomatoes 91%, tomato concentrate
+    // 7%, sugar, salt, citric acid. No fiber or sat-fat line.
+    id: 'prinir-crushed', ing: 'crushed-tomatoes', brand: 'prinir', he: 'עגבניות מרוסקות', en: 'Crushed tomatoes', size: '800 g', code: '7290002019763',
+    n: N(27, 1.4, 4.7, 4, 0, 0, 349, 1.9), notPrinted: ['satFat', 'fiber'], red: [],
+    ingHe: 'קוביות עגבניות (91%), תרכיז עגבניות (7%), סוכר לבן, מלח שולחן, מווסת חומציות (חומצת לימון).',
+    ingEn: 'Diced tomatoes (91%), tomato concentrate (7%), white sugar, table salt, acidity regulator (citric acid).', adds: ['E330'], checked: '2026-12-15',
+  },
+  {
+    // Mutti Polpa (Parma, Italy) 3 x 400 g sleeve, Hebrew "עגבניות חתוכות דק" (label on the back of
+    // the sleeve, frame 21): tomatoes 99.8%, salt 0.2%. No fiber or sat-fat line.
+    id: 'mutti-crushed', ing: 'crushed-tomatoes', brand: 'mutti', he: 'עגבניות חתוכות דק', en: 'Finely chopped tomatoes', size: '1200 g', code: '8005110170300',
+    n: N(26, 1.2, 3.9, 2.8, 0.2, 0, 120, 1.9), notPrinted: ['satFat', 'fiber'], red: [],
+    ingHe: 'עגבניות (99.8%), מלח (0.2%).', ingEn: 'Tomatoes (99.8%), salt (0.2%).', adds: [], checked: '2026-12-15',
+  },
+  // ---- whole wheat couscous (dry). Labels per 100 g dry as printed (GS1 pack photos); one
+  //      ingredient each (whole wheat semolina), no sat-fat line (notPrinted).
+  {
+    // Couscous Mazon "קוסקוס מלא" Whole Wheat Couscous 350 g (label + ingredients frame 21). Adds up
+    // with fiber at 0 kcal. (An older label on Open Food Facts said 360 kcal: the GS1 photo wins.)
+    id: 'mazon-couscous-ww', ing: 'couscous-ww', brand: 'mazon', he: 'קוסקוס מלא', en: 'Whole wheat couscous', size: '350 g', code: '7290002040088',
+    n: N(357, 11.6, 73.8, 0, 1.6, 0, 5, 8.2), notPrinted: ['satFat'], red: [],
+    ingHe: 'סולת חיטה מלאה (מכיל גלוטן) 100%.', ingEn: 'Whole wheat semolina (contains gluten) 100%.', adds: [], checked: '2026-12-15',
+  },
+  {
+    // Sugat "קוסקוס מלא מהיר הכנה" Instant couscous, whole wheat 350 g (made by Asif; label frame
+    // 21). Carbs 77.3 "of which" fiber 6.7: adds up with fiber at 0 kcal inside the carbs.
+    id: 'sugat-couscous-ww', ing: 'couscous-ww', brand: 'sugat', he: 'קוסקוס מלא מהיר הכנה', en: 'Instant whole wheat couscous', size: '350 g', code: '7290100702284',
+    n: N(338, 10.1, 77.3, 1.6, 1.7, 0, 5, 6.7), notPrinted: ['satFat'], red: [],
+    ingHe: 'סולת חיטה מלאה - מכיל גלוטן.', ingEn: 'Whole wheat semolina - contains gluten.', adds: [], checked: '2026-12-15',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -459,4 +558,13 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'bread-ww': 'duet-bread-ww',
   // The one made in Israel; per 100 g its saturated fat (13 / 0.915 = 14.2) is the closest to the MoH olive oil's 13.8.
   'olive-oil': 'jahshan-olive-oil',
+  // The classic Israeli long-grain ("Persian") rice; the MoH white rice is long-grain too and
+  // Sugat is the closest in protein, fat and carbs (its kcal is lower: its 3 g fiber counts 0).
+  rice: 'sugat-rice',
+  // Closest to the Ministry of Health dry pasta (kcal, protein, fat, carbs) on every number.
+  pasta: 'barilla-pasta',
+  // Sold as "עגבניות מרוסקות" and closest to the MoH canned crushed tomatoes (kcal, sugars).
+  'crushed-tomatoes': 'prinir-crushed',
+  // Closest to the MoH whole wheat couscous in protein, carbs and fiber.
+  'couscous-ww': 'mazon-couscous-ww',
 };

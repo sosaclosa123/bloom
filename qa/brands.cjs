@@ -689,6 +689,139 @@ const RUNS = [
       await saved('bread back to Duet = the default', (k) => !k.brand?.['bread-ww']);
       await p.keyboard.press('Escape');
     }
+    // ---- rice (dry labels; 4 brands from the GS1 pack photos): Sugat = the default, no red label,
+    //      Nutri-Score B, no sat-fat line ("—"); the pick = Daawat, only for its protein (8.7 vs 6.9).
+    await openRecipe(he ? 'עוף ואורז בסיר אחד' : 'One-pot chicken & rice');
+    const riRow = p.locator('.kt-ing2 > li', { hasText: he ? 'אורז' : 'rice' });
+    if ((await riRow.count()) !== 1) bad(`chicken & rice: ${await riRow.count()} "rice" rows (want 1)`);
+    else {
+      if (!(he ? /סוגת/ : /Sugat/).test(await riRow.textContent())) bad('chicken & rice: the rice row is not Sugat');
+      await riRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 4) bad(`rice has ${n} brand tiles (want 4)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Sugat rice: no red label');
+      if ((await p.locator('.pr-cur .pr-ns.g-b').count()) !== 1) bad('Sugat rice: want Nutri-Score B');
+      const sl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sl.includes('336') || !sl.includes('78.6') || !sl.includes('—')) bad(`Sugat rice label: ${sl.slice(0, 260)}`);
+      const better = p.locator('.pr-better');
+      if (!(await better.count())) bad('rice: no "healthier" card (want Daawat, more protein)');
+      else {
+        const bt = (await better.textContent()).replace(/\s+/g, ' ');
+        if (!(he ? /דאוואט/ : /Daawat/).test(bt) || !bt.includes('8.7') || !bt.includes('6.9')) bad(`rice healthier card: ${bt.slice(0, 220)}`);
+      }
+      await shot('rice');
+      await cut('rice');
+      await reachable('rice');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'יסמין' : 'Jasmine' }).click();
+      await settle();
+      const jl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!jl.includes('358') || !jl.includes('8.5')) bad(`Shkedia rice label: ${jl.slice(0, 260)}`);
+      await cut('rice-shkedia');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'סוגת' : 'Sugat' }).click();
+      await settle();
+      await p.locator('.pr-better .btn').click();
+      await saved('brand = Daawat rice', (k) => k.brand?.rice === 'daawat-rice');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Daawat rice in use: a "healthier" card (want none)');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'סוגת' : 'Sugat' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('rice back to Sugat = the default', (k) => !k.brand?.rice);
+      await p.keyboard.press('Escape');
+    }
+    // ---- dry pasta (3 brands; named "durum wheat pasta", not the shape): Barilla = the default,
+    //      Nutri-Score A, no red label, no sat-fat line ("—"); no pick for Barilla, Barilla is the pick for Osem.
+    await openRecipe(he ? 'ספגטי בולונז' : 'Spaghetti bolognese');
+    const paRow = p.locator('.kt-ing2 > li', { hasText: he ? 'פסטה מחיטת דורום' : 'Durum wheat pasta' });
+    if ((await paRow.count()) !== 1) bad(`bolognese: ${await paRow.count()} "pasta" rows (want 1)`);
+    else {
+      if (!(he ? /ברילה/ : /Barilla/).test(await paRow.textContent())) bad('bolognese: the pasta row is not Barilla');
+      await paRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`pasta has ${n} brand tiles (want 3)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Barilla pasta: no red label');
+      if ((await p.locator('.pr-cur .pr-ns.g-a').count()) !== 1) bad('Barilla pasta: want Nutri-Score A');
+      if (await p.locator('.pr-better').count()) bad('Barilla pasta: a "healthier" card (want none)');
+      const bl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!bl.includes('359') || !bl.includes('13') || !bl.includes('—')) bad(`Barilla label: ${bl.slice(0, 260)}`);
+      await shot('pasta');
+      await cut('pasta');
+      await reachable('pasta');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'אסם' : 'Osem' }).click();
+      await settle();
+      const ol = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ol.includes('349') || !ol.includes('3.5')) bad(`Osem pasta label: ${ol.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Osem pasta', (k) => k.brand?.pasta === 'osem-pasta');
+      await p.waitForTimeout(200);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /ברילה/ : /Barilla/).test(bt) || !bt.includes('13') || !bt.includes('11')) bad(`Osem in use: healthier card should name Barilla (protein 13 vs 11): ${bt.slice(0, 200)}`);
+      await cut('pasta-osem');
+      await p.locator('.pr-better .btn').click();
+      await saved('pasta back to Barilla = the default', (k) => !k.brand?.pasta);
+      await p.keyboard.press('Escape');
+    }
+    // ---- crushed tomatoes (the same dish, 800 g): Pri-Nir = the default, Mutti = the pick (less salt)
+    const ctRow = p.locator('.kt-ing2 > li', { hasText: he ? 'פריניר' : 'Pri-Nir' });
+    if ((await ctRow.count()) !== 1) bad(`bolognese: ${await ctRow.count()} Pri-Nir tomato rows (want 1)`);
+    else {
+      await ctRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`crushed tomatoes has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Pri-Nir tomatoes: no red label');
+      const tl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!tl.includes('27') || !tl.includes('349')) bad(`Pri-Nir label: ${tl.slice(0, 260)}`);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /מוטי/ : /Mutti/).test(bt) || !bt.includes('120') || !bt.includes('349')) bad(`tomatoes healthier card: ${bt.slice(0, 220)}`);
+      await shot('tomatoes');
+      await cut('tomatoes');
+      await reachable('tomatoes');
+      await p.locator('.pr-better .btn').click();
+      await saved('brand = Mutti tomatoes', (k) => k.brand?.['crushed-tomatoes'] === 'mutti-crushed');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Mutti in use: a "healthier" card (want none)');
+      await cut('tomatoes-mutti');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'פריניר' : 'Pri-Nir' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('tomatoes back to Pri-Nir = the default', (k) => !k.brand?.['crushed-tomatoes']);
+      await p.keyboard.press('Escape');
+    }
+    // ---- whole wheat couscous (2 brands): Couscous Mazon = the default, no pick for it; Mazon is the pick for Sugat.
+    await openRecipe(he ? 'סלט קוסקוס צבעוני' : 'Colourful couscous salad');
+    const ccRow = p.locator('.kt-ing2 > li', { hasText: he ? 'קוסקוס מלא' : 'Whole wheat couscous' });
+    if ((await ccRow.count()) !== 1) bad(`couscous salad: ${await ccRow.count()} couscous rows (want 1)`);
+    else {
+      await ccRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`couscous has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Mazon couscous: no red label');
+      if (await p.locator('.pr-better').count()) bad('Mazon couscous: a "healthier" card (want none)');
+      const ml = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ml.includes('357') || !ml.includes('8.2') || !ml.includes('—')) bad(`Mazon label: ${ml.slice(0, 260)}`);
+      await shot('couscous');
+      await cut('couscous');
+      await reachable('couscous');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'סוגת' : 'Sugat' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Sugat couscous', (k) => k.brand?.['couscous-ww'] === 'sugat-couscous-ww');
+      await p.waitForTimeout(200);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /מזון/ : /Mazon/).test(bt) || !bt.includes('8.2') || !bt.includes('6.7')) bad(`Sugat in use: healthier card should name Mazon (fiber 8.2 vs 6.7): ${bt.slice(0, 220)}`);
+      await cut('couscous-sugat');
+      await p.locator('.pr-better .btn').click();
+      await saved('couscous back to Mazon = the default', (k) => !k.brand?.['couscous-ww']);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

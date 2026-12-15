@@ -492,21 +492,31 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   it); `imgs <out> <code> 1,11,21,31` -> spin frames; `webtools/crop.py
   img out x0 y0 x1 y1 [W]` to read the label. Downloads in scratchpad
   web/v/p/<barcode>/.
-  Rice labels READ (per 100 g DRY, from the pack photos):
-  Sugat "אורז פרסי קלאסי" 1 kg 7290000211442: 336 kcal, protein 6.9,
-  carbs 78.6 "of which" fiber 3.0, fat 0.6, sodium 9.0; no sugars / sat
-  fat line; "אורז לבן ארוך" (adds up with fiber at 0 kcal; black bag,
-  frame 31). Daawat Persian 1 kg 7290108509700 (Willifood import, India):
-  350 / fat 0.5 / Na 6.75 / carbs 78 / sugars 0 / protein 8.7; no fiber /
-  sat fat; 100% long white rice; front has a real chef's photo -> draw a
-  plain round emblem instead. Sunwhite Calrose half-round 1 kg
-  7290002954460 (Australia, Shukha): 347 / protein 7.0 / carbs 78.5 /
-  fibre 0.5 / fat 0.6 / Na 1; no sugars / sat fat. Shkedia Plus jasmine
-  1 kg 7290117907740 (Thailand): 358 / fat 0 / Na 0 / carbs 78.4 / sugars
-  0 / protein 8.5 (adds up to 348: check the label-sum test tolerance).
-  NEXT: default = closest to the MoH white rice; drawings (bags); data +
-  tests + brands.cjs; then pasta / oats / couscous / bulgur / canola /
-  canned tomatoes / chickpeas the same way.
+  DONE Dec 15 from the GS1 photos (data + drawings + tests + brands.cjs):
+  RICE (per 100 g dry): Sugat Persian 7290000211442 (default; 336, fiber
+  3.0 inside carbs, counts 0 kcal), Daawat Persian 7290108509700 (chef
+  photo -> plain rice-plant emblem), Sunwhite Calrose 7290002954460,
+  Shkedia jasmine 7290117907740 (prints 358, macros add to 348). Pick for
+  Sugat / Sunwhite = Daawat (protein only). PASTA (dry; names = "Durum
+  wheat pasta", NOT the shape: a penne dish must not say spaghetti): Barilla
+  n.5 8076800195057 (default, closest to MoH), Osem penne 7290107871990 (pick
+  for it = Barilla, protein), La Molisana n.15 8004690051573. CRUSHED
+  TOMATOES: Pri-Nir 800 g 7290002019763 (default; sugar + E330 on its list,
+  brand written פריניר as on the can), Mutti Polpa 3x400 8005110170300 (pick:
+  salt 120 vs 349). Size pill now also does "ml" (`sizeText`).
+  NOT POSSIBLE (no readable label on any photo): oats (HaOfe / Quaker /
+  Shkedia have no spin), tomato paste (only Bella Italia 7290016372373 has
+  photos; Yachin / HaOfe / Pri-Nir 22bx none), Bella Italia Polpa (label
+  hidden under the sleeve), bulgur (HaNamal 835811006985 prints 517 kcal /
+  fat 9 / protein 21: impossible for bulgur -> not used; only Sugat left).
+  WHOLE WHEAT COUSCOUS DONE: Couscous Mazon 7290002040088 (default; 357,
+  fiber 8.2 outside carbs at 0 kcal) + Sugat instant 7290100702284 (338,
+  fiber inside carbs); pick for Sugat = Mazon (fiber + protein, but kcal).
+  Couscous grains = round dots (`couscousGrains`, keeps drawings < 40 KB).
+  NEXT: ptitim (Osem 7290000060903 has frames) / chickpeas / canola /
+  olives on Victory (categories קוסקוס-פתיתים-ואטריות, קטניות-ואורז,
+  שימורי-זיתים, שימורים-בישול-ואפייה); GS1 photos exist only when the
+  product page shows "frames 40" (vic.py prod).
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
         window per reminder, test); yearly countdown 29 Feb = same day as the
         calendar (`countdownTarget` in schedule.ts, test); ALLERGIES complete

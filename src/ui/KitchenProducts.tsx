@@ -32,9 +32,9 @@ export function whyText(t: T, why: Why[], locale: string, drained = false): stri
 
 /** Pack size "1000 g" / "1 kg" / "1 L" in the reader's language ("1000 גרם"; a bare "1000 g" turned into "g 1000" in Hebrew). */
 export function sizeText(t: T, size: string): string {
-  const m = /^(\d+(?:\.\d+)?) (g|kg|L)$/.exec(size);
+  const m = /^(\d+(?:\.\d+)?) (g|kg|L|ml)$/.exec(size);
   if (!m) return size;
-  const unit = m[2] === 'g' ? t('hlUnitG') : m[2] === 'kg' ? t('hlUnitKg') : t('prUnitL');
+  const unit = m[2] === 'g' ? t('hlUnitG') : m[2] === 'kg' ? t('hlUnitKg') : m[2] === 'ml' ? t('hlUnitMl') : t('prUnitL');
   return `${m[1]} ${unit}`; // the number as printed on the pack ("1000", not "1,000")
 }
 
