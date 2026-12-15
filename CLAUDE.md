@@ -513,8 +513,11 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   fiber 8.2 outside carbs at 0 kcal) + Sugat instant 7290100702284 (338,
   fiber inside carbs); pick for Sugat = Mazon (fiber + protein, but kcal).
   Couscous grains = round dots (`couscousGrains`, keeps drawings < 40 KB).
-  NEXT: ptitim (Osem 7290000060903 has frames) / chickpeas / canola /
-  olives on Victory (categories קוסקוס-פתיתים-ואטריות, קטניות-ואורז,
+  Ptitim: only Osem has photos (HaOfe none) -> one brand, skipped.
+  Olives: green-olive cans with label photos = Beit HaShita 7290113192324,
+  Motola pitted 7290002317081, Pri-Nir 7290013284112 (frames in web/v/p/);
+  recipes say just "olives" (Greek salad = Kalamata) -> asked the owner.
+  NEXT: chickpeas / canola / olives on Victory (categories קוסקוס-פתיתים-ואטריות, קטניות-ואורז,
   שימורי-זיתים, שימורים-בישול-ואפייה); GS1 photos exist only when the
   product page shows "frames 40" (vic.py prod).
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
