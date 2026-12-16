@@ -990,6 +990,41 @@ const RUNS = [
       await saved('breadcrumbs back to Osem = the default', (k) => !k.brand?.breadcrumbs);
       await p.keyboard.press('Escape');
     }
+    // ---- butter (3 bricks): Tnuva = the default (red sat-fat label on its front), Valio = the
+    //      healthier pick for Tnuva + Euro (less saturated fat; no red label on its pack).
+    await openRecipe(he ? 'פנקייק' : 'Pancakes');
+    const buRow = p.locator('.kt-ing2 > li', { hasText: he ? 'חמאה' : 'Butter' });
+    if ((await buRow.count()) !== 1) bad(`pancakes: ${await buRow.count()} butter rows (want 1)`);
+    else {
+      await buRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`butter has ${n} brand tiles (want 3)`);
+      if ((await p.locator('.pr-label .hl-red').count()) !== 1) bad('Tnuva butter: want 1 red label (sat fat)');
+      const tl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!tl.includes('734') || !tl.includes('52.7')) bad(`Tnuva butter label: ${tl.slice(0, 260)}`);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /ואליו/ : /Valio/).test(bt) || !bt.includes('48') || !bt.includes('52.7')) bad(`Tnuva butter: healthier card should name Valio (sat fat 48 vs 52.7): ${bt.slice(0, 220)}`);
+      await shot('butter');
+      await cut('butter');
+      await reachable('butter');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'ואליו' : 'Valio' }).click();
+      await settle();
+      const vl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!vl.includes('731') || !vl.includes('48') || !vl.includes('—')) bad(`Valio butter label: ${vl.slice(0, 260)}`);
+      if (await p.locator('.pr-label .hl-red').count()) bad('Valio butter: no red label on its pack');
+      await cut('butter-valio');
+      await p.locator('.pr-better .btn').click();
+      await saved('brand = Valio butter', (k) => k.brand?.butter === 'valio-butter');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Valio in use: a "healthier" card (want none)');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'תנובה' : 'Tnuva' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('butter back to Tnuva = the default', (k) => !k.brand?.butter);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

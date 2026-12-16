@@ -474,6 +474,27 @@ describe('healthier brand', () => {
     expect(healthierThan(list, P('masterchef-breadcrumbs'), bc)?.id).toBe('osem-breadcrumbs');
     expect(DEFAULT_PRODUCT.breadcrumbs).toBe('osem-breadcrumbs');
   });
+  it('butter: Tnuva = the default (closest to the MoH butter), Valio = the pick (less saturated fat)', () => {
+    const bu = INGREDIENT.get('butter')!;
+    const list = productsOf(PRODUCTS, 'butter');
+    expect(list.map((p) => p.id).sort()).toEqual(['euro-butter', 'tnuva-butter', 'valio-butter']);
+    for (const p of list) {
+      // Energy within 2% of the sum (Valio prints 731 for 743.6: rounded fat).
+      const sum = 4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat;
+      expect(Math.abs(sum - p.n.kcal) / p.n.kcal, p.id).toBeLessThanOrEqual(0.02);
+      expect(p.adds, p.id).toEqual([]);
+    }
+    // Red labels as printed: Tnuva + Euro carry the sat-fat one, Valio's pack has none.
+    expect(P('tnuva-butter').red).toEqual(['satFat']);
+    expect(P('euro-butter').red).toEqual(['satFat']);
+    expect(P('valio-butter').red).toEqual([]);
+    expect(healthierThan(list, P('valio-butter'), bu)).toBeNull();
+    for (const id of ['tnuva-butter', 'euro-butter']) {
+      expect(healthierThan(list, P(id), bu)?.id, id).toBe('valio-butter');
+      expect(whyBetter(P('valio-butter'), P(id), bu).map((w) => w.k), id).toEqual(['sat']);
+    }
+    expect(DEFAULT_PRODUCT.butter).toBe('tnuva-butter');
+  });
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');

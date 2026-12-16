@@ -4074,6 +4074,132 @@ function masterChefBreadcrumbs() {
   return sealedBag('mcb', { x0: 32, x1: 96, top: 8, bot: 122, waist: 1.4, seam: '#161616', fill: '#f7f7f5', print });
 }
 
+// ---------------------------------------------------------------- butter (Tnuva, Euro, Valio: 200 g foil bricks)
+
+/** Front of a butter brick: x 12..100, y 44..104 (the real 200 g pack is about 9.5 x 6.5 cm). */
+const BX0 = 12, BX1 = 100, BYT = 44, BYB = 104, BDX = 16, BDY = 12;
+/** Front coordinates: fx / fy = 0..1 across the printed face. */
+const BXf = (fx: number) => +(BX0 + (BX1 - BX0) * fx).toFixed(2);
+const BYf = (fy: number) => +(BYT + (BYB - BYT) * fy).toFixed(2);
+
+/**
+ * A foil-wrapped butter brick in 3/4 view: the printed front, the top (foil
+ * seam near the back) and the folded end on the right (two triangle flaps).
+ * `front` is drawn in page coordinates over the front face and clipped to it.
+ */
+function butterBrick(id: string, o: { front: string; frontFill: string; top: string; side: string; fold?: string; defs?: string }) {
+  const front = `M${BX0} ${BYT}H${BX1}V${BYB}H${BX0}Z`;
+  const top = `M${BX0} ${BYT}L${BX0 + BDX} ${BYT - BDY}H${BX1 + BDX}L${BX1} ${BYT}Z`;
+  const side = `M${BX1} ${BYT}L${BX1 + BDX} ${BYT - BDY}V${BYB - BDY}L${BX1} ${BYB}Z`;
+  const mx = BX1 + BDX / 2;
+  const fold = o.fold ?? INK;
+  return `<defs><clipPath id="${id}f"><path d="${front}"/></clipPath>
+  <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>${o.defs ?? ''}</defs>
+  <ellipse cx="62" cy="106" rx="54" ry="4" fill="#000" opacity=".08"/>
+  <path d="${side}" fill="${o.side}"/>
+  <path d="M${BX1} ${BYT}L${mx} ${BYT - BDY / 2 + 14}L${BX1 + BDX} ${BYT - BDY}M${BX1} ${BYB}L${mx} ${BYB - BDY / 2 - 14}L${BX1 + BDX} ${BYB - BDY}" fill="none" stroke="${fold}" stroke-width=".7" opacity=".55"/>
+  <path d="M${mx} ${BYT - BDY / 2 + 14}V${BYB - BDY / 2 - 14}" stroke="${fold}" stroke-width=".5" opacity=".35"/>
+  <path d="${side}" fill="#000" opacity=".1"/>
+  <path d="${top}" fill="${o.top}"/>
+  <path d="M${BX0 + BDX * 0.62} ${BYT - BDY * 0.62}H${BX1 + BDX * 0.62}" stroke="${fold}" stroke-width=".8" opacity=".45"/>
+  <path d="M${BX0 + BDX * 0.7} ${BYT - BDY * 0.7}H${BX1 + BDX * 0.7}" stroke="#fff" stroke-width=".6" opacity=".5"/>
+  <path d="${front}" fill="${o.frontFill}"/>
+  <g clip-path="url(#${id}f)">${o.front}</g>
+  <path d="${front}" fill="url(#${id}s)"/>
+  <path d="${top}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** Brushed foil: a soft silver gradient across the face. */
+const silver = (id: string) => grad(id, [[0, '#c9ccd0'], [0.3, '#eef0f2'], [0.55, '#d3d6da'], [0.8, '#f1f2f4'], [1, '#c4c7cb']]);
+
+function tnuvaButter() {
+  const navy = '#22336e';
+  const green = '#2f8a3a';
+  const defs = `${silver('tbm')}${grad('tbsky', [[0, '#8fc3ea'], [1, '#e8f4fb']], true)}<clipPath id="tbo"><ellipse cx="${BXf(0.5)}" cy="${BYf(0.64)}" rx="13" ry="9"/></clipPath>`;
+  const front = `<rect x="${BX0}" y="${BYT}" width="88" height="60" fill="url(#tbm)"/>
+  <path d="M${BX0} ${BYf(0.68)}Q${BXf(0.25)} ${BYf(0.55)} ${BXf(0.5)} ${BYf(0.62)}T${BX1} ${BYf(0.6)}V${BYB}H${BX0}Z" fill="${green}"/>
+  <path d="M${BX0} ${BYf(0.82)}Q${BXf(0.3)} ${BYf(0.72)} ${BXf(0.6)} ${BYf(0.8)}T${BX1} ${BYf(0.76)}V${BYB}H${BX0}Z" fill="#256f2f"/>
+  <rect x="${BXf(0.32)}" y="${BYT}" width="${+(88 * 0.36).toFixed(2)}" height="60" fill="${navy}"/>
+  ${T(BXf(0.56), BYf(0.13), 5.2, '#e4202a', 'תנובה', 13, { weight: 900 })}
+  <circle cx="${BXf(0.66)}" cy="${BYf(0.115)}" r="2.1" fill="#fff"/><path d="M${BXf(0.66) - 1.2} ${BYf(0.13)}Q${BXf(0.66)} ${BYf(0.05)} ${BXf(0.66) + 1.2} ${BYf(0.13)}" fill="#2a8fd4"/><path d="M${BXf(0.66) - 1.2} ${BYf(0.135)}Q${BXf(0.66)} ${BYf(0.17)} ${BXf(0.66) + 1.2} ${BYf(0.135)}" fill="#46a23a"/>
+  ${T(BXf(0.4), BYf(0.13), 4.4, '#fff', '100', 6.4, { weight: 900 })}
+  ${T(BXf(0.5), BYf(0.33), 9, '#fff', 'חמאה', 18, { weight: 900 })}
+  <ellipse cx="${BXf(0.5)}" cy="${BYf(0.64)}" rx="13" ry="9" fill="url(#tbsky)"/>
+  <g clip-path="url(#tbo)">
+    <path d="M${BXf(0.5) - 14} ${BYf(0.7)}Q${BXf(0.5) - 4} ${BYf(0.6)} ${BXf(0.5) + 14} ${BYf(0.68)}V${BYf(0.9)}H${BXf(0.5) - 14}Z" fill="#5bb04a"/>
+    <path d="M${BXf(0.5) - 14} ${BYf(0.8)}Q${BXf(0.5) + 2} ${BYf(0.7)} ${BXf(0.5) + 14} ${BYf(0.78)}V${BYf(0.9)}H${BXf(0.5) - 14}Z" fill="#3d8f36"/>
+    <rect x="${BXf(0.5) - 6.4}" y="${BYf(0.6)}" width="7" height="4.6" fill="#fff" stroke="#6b5a4a" stroke-width=".3"/>
+    <path d="M${BXf(0.5) - 7.4} ${BYf(0.6) + 0.4}L${BXf(0.5) - 2.9} ${BYf(0.6) - 3.2}L${BXf(0.5) + 1.6} ${BYf(0.6) + 0.4}Z" fill="#d8443a"/>
+    <rect x="${BXf(0.5) - 4}" y="${BYf(0.6) + 1.6}" width="1.6" height="1.6" fill="#7fb4dc"/><rect x="${BXf(0.5) - 1.6}" y="${BYf(0.6) + 2}" width="1.4" height="2.6" fill="#8a5a3a"/>
+  </g>
+  <ellipse cx="${BXf(0.5)}" cy="${BYf(0.64)}" rx="13" ry="9" fill="none" stroke="#fff" stroke-width=".8"/>
+  <circle cx="${BXf(0.62)}" cy="${BYf(0.77)}" r="5.4" fill="#fff" stroke="${navy}" stroke-width=".6"/>
+  ${T(BXf(0.62), BYf(0.75), 2.5, navy, '100%', 6, { weight: 900 })}${T(BXf(0.62), BYf(0.8), 2.4, navy, 'חמאה', 6.6, { weight: 900 })}
+  ${redMark(BXf(0.12), BYf(0.22), 8.4, 'sat')}
+  ${T(BXf(0.16), BYf(0.87), 2.2, '#fff', '200 גרם', 9, { weight: 700 })}
+  ${T(BXf(0.84), BYf(0.1), 1.9, '#334', 'לשימוש עד', 10, { weight: 700 })}
+  ${stamp(BXf(0.84), BYf(0.4), 8, 5.4, '#556')}`;
+  const top = '#dfe2e5';
+  return butterBrick('tb', { front, frontFill: '#e6e8eb', top, side: '#d4d7db', fold: '#6d7380', defs });
+}
+
+function euroButter() {
+  const navy = '#1f2d5c';
+  const red = '#d8232a';
+  const defs = silver('ebm');
+  // A small village sketch above the name (navy lines: roofs, a tower, trees).
+  const town = `<g fill="none" stroke="${navy}" stroke-width=".45" stroke-linejoin="round">
+    <path d="M${BXf(0.36)} ${BYf(0.2)}V${BYf(0.13)}L${BXf(0.39)} ${BYf(0.09)}L${BXf(0.42)} ${BYf(0.13)}V${BYf(0.2)}M${BXf(0.42)} ${BYf(0.16)}H${BXf(0.47)}V${BYf(0.2)}"/>
+    <path d="M${BXf(0.47)} ${BYf(0.2)}V${BYf(0.1)}L${BXf(0.495)} ${BYf(0.035)}L${BXf(0.52)} ${BYf(0.1)}V${BYf(0.2)}"/>
+    <path d="M${BXf(0.52)} ${BYf(0.2)}V${BYf(0.14)}L${BXf(0.56)} ${BYf(0.08)}L${BXf(0.6)} ${BYf(0.14)}V${BYf(0.2)}M${BXf(0.6)} ${BYf(0.17)}H${BXf(0.64)}V${BYf(0.2)}"/>
+    <path d="M${BXf(0.33)} ${BYf(0.2)}H${BXf(0.67)}" stroke-width=".7"/>
+  </g>
+  <path d="M${BXf(0.485)} ${BYf(0.12)}h1v1.2h-1ZM${BXf(0.545)} ${BYf(0.15)}h1v1.2h-1ZM${BXf(0.38)} ${BYf(0.15)}h1v1.2h-1Z" fill="${navy}"/>
+  <circle cx="${BXf(0.66)}" cy="${BYf(0.155)}" r="1.6" fill="${navy}" opacity=".75"/><circle cx="${BXf(0.33)}" cy="${BYf(0.16)}" r="1.4" fill="${navy}" opacity=".75"/>`;
+  const front = `<rect x="${BX0}" y="${BYT}" width="88" height="60" fill="url(#ebm)"/>
+  ${town}
+  ${T(BXf(0.5), BYf(0.335), 8.6, navy, 'Euro', 20, { weight: 900, font: "Arial Black, Arial, sans-serif" })}
+  <rect x="${BXf(0.5) - 11}" y="${BYf(0.37)}" width="22" height="3.6" fill="${navy}"/>
+  ${T(BXf(0.5), BYf(0.37) + 2.7, 2.6, '#fff', 'מחלבות אירופה', 16, { weight: 700 })}
+  ${T(BXf(0.5), BYf(0.55), 6, red, 'חמאה משמנת מפוסטרת', 64, { weight: 900 })}
+  <rect x="${BXf(0.5)}" y="${BYf(0.62)}" width="3" height="9" fill="#1a1a1a"/><rect x="${BXf(0.5) + 3}" y="${BYf(0.62)}" width="3" height="9" fill="#f7d417"/><rect x="${BXf(0.5) + 6}" y="${BYf(0.62)}" width="3" height="9" fill="#e5232b"/>
+  <rect x="${BXf(0.5) + 9}" y="${BYf(0.62)}" width="12" height="9" fill="${navy}"/>
+  ${T(BXf(0.5) + 15, BYf(0.62) + 3.6, 2.8, '#fff', '100%', 7, { weight: 900 })}${T(BXf(0.5) + 15, BYf(0.62) + 7.2, 2.2, '#fff', 'חמאה בלגית', 10, { weight: 800 })}
+  ${redMark(BXf(0.15), BYf(0.76), 8.6, 'sat')}
+  <path d="M${BXf(0.34)} ${BYf(0.86)}H${BXf(0.72)}" stroke="${navy}" stroke-width=".6" stroke-dasharray="1.6 .5" opacity=".6"/>
+  ${T(BXf(0.86), BYf(0.93), 2.3, navy, 'תכולה: 200 גרם', 15, { weight: 700 })}`;
+  return butterBrick('eb', { front, frontFill: '#e6e8eb', top: '#e2e4e7', side: '#d4d7db', fold: '#6d7380', defs });
+}
+
+function valioButter() {
+  const gold = '#f2c230';
+  const cx = BXf(0.43), cy = BYf(0.43);
+  const defs = `${silver('vbm')}${grad('vbg', [[0, '#f7d24d'], [1, '#e5ad1d']], true)}`;
+  const ticks = Array.from({ length: 40 }, (_, i) => {
+    const a = (i / 40) * Math.PI * 2;
+    const f = (v: number) => +v.toFixed(2);
+    return `M${f(cx + Math.cos(a) * 14.6)} ${f(cy + Math.sin(a) * 14.6)}L${f(cx + Math.cos(a) * 15.6)} ${f(cy + Math.sin(a) * 15.6)}`;
+  }).join('');
+  const front = `<rect x="${BX0}" y="${BYT}" width="88" height="60" fill="url(#vbm)"/>
+  <path d="M${BXf(0.3)} ${BYT}C${BXf(0.55)} ${BYf(0.3)} ${BXf(0.7)} ${BYf(0.62)} ${BXf(0.98)} ${BYf(0.8)}L${BX1} ${BYf(0.8)}V${BYT}Z" fill="#141414"/>
+  <path d="M${BXf(0.3)} ${BYT}C${BXf(0.55)} ${BYf(0.3)} ${BXf(0.7)} ${BYf(0.62)} ${BXf(0.98)} ${BYf(0.8)}" fill="none" stroke="${gold}" stroke-width="1.6"/>
+  <path d="M${BX0} ${BYf(0.8)}C${BXf(0.3)} ${BYf(0.78)} ${BXf(0.55)} ${BYf(0.86)} ${BXf(0.98)} ${BYf(0.8)}H${BX1}V${BYB}H${BX0}Z" fill="#141414"/>
+  <path d="M${BX0} ${BYf(0.8)}C${BXf(0.3)} ${BYf(0.78)} ${BXf(0.55)} ${BYf(0.86)} ${BXf(0.98)} ${BYf(0.8)}" fill="none" stroke="${gold}" stroke-width="1.2"/>
+  <circle cx="${cx}" cy="${cy}" r="17.4" fill="#141414"/>
+  <circle cx="${cx}" cy="${cy}" r="16.6" fill="url(#vbg)"/>
+  <circle cx="${cx}" cy="${cy}" r="11.6" fill="none" stroke="#141414" stroke-width=".5"/>
+  <path d="${ticks}" stroke="#141414" stroke-width=".35"/>
+  <circle cx="${cx}" cy="${cy}" r="13.2" fill="none" stroke="#141414" stroke-width="1.5" stroke-dasharray="1.3 .6" opacity=".85"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="10.2" ry="6.2" fill="#141414"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="9.2" ry="5.4" fill="none" stroke="${gold}" stroke-width=".5"/>
+  ${T(cx, cy + 2.2, 6.4, gold, 'Valio', 14, { weight: 700, font: SCRIPT })}
+  ${T(BXf(0.5), BYf(0.94), 2.3, '#fff', 'חמאה מקורית מפינלנד ללא תוספת מלח | תכולה: 200 גרם', 70, { weight: 700 })}
+  <path d="M${BXf(0.04)} ${BYf(0.1)}V${BYf(0.55)}" stroke="#555" stroke-width=".5" stroke-dasharray="1.3 .5" opacity=".6"/>`;
+  return butterBrick('vb', { front, frontFill: '#e6e8eb', top: '#1c1c1c', side: '#151515', fold: '#bba25a', defs });
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -4153,6 +4279,9 @@ const PICS: Record<string, () => string> = {
   'mutti-crushed': muttiCrushed,
   'mazon-couscous-ww': mazonCouscous,
   'sugat-couscous-ww': sugatCouscous,
+  'tnuva-butter': tnuvaButter,
+  'euro-butter': euroButter,
+  'valio-butter': valioButter,
 };
 
 /** True when the product has its own drawing. */

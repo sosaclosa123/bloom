@@ -68,6 +68,8 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   maille: { he: 'מאיי', en: 'Maille' },
   reinededijon: { he: 'רן דה דיז׳ון', en: 'Reine de Dijon' },
   masterchef: { he: 'מאסטר שף', en: 'Master Chef' },
+  euro: { he: 'יורו', en: 'Euro' },
+  valio: { he: 'ואליו', en: 'Valio' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -648,6 +650,27 @@ export const PRODUCTS: Product[] = [
     ingHe: 'קמח חיטה (מכיל גלוטן), שמרים, מלח שולחן, שמן צמחי מזוכך, צבע מאכל (מיצוי פפריקה).',
     ingEn: 'Wheat flour (gluten), yeast, table salt, refined vegetable oil, colour (paprika extract).', adds: ['E160c'], checked: '2026-12-16',
   },
+  // BUTTER (Dec 16, GS1 photos on Victory; per 100 g as printed, no fiber line on any pack).
+  {
+    // Tnuva "חמאה" 200 g (label frame 11, upside down): the closest to the Ministry of Health butter
+    // (717 kcal, sat fat 51.4). Red sat-fat label on the front.
+    id: 'tnuva-butter', ing: 'butter', brand: 'tnuva', he: 'חמאה', en: 'Butter', size: '200 g', code: '7290116932033',
+    n: N(734, 0.5, 0.8, 0.8, 81, 52.7, 8, 0), notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'שמנת מפוסטרת (חלב).', ingEn: 'Pasteurised cream (milk).', adds: [], checked: '2026-12-16',
+  },
+  {
+    // Euro "חמאה משמנת מפוסטרת" 200 g, made in Belgium (label frame 21, upside down). Red sat-fat label on the front.
+    id: 'euro-butter', ing: 'butter', brand: 'euro', he: 'חמאה בלגית', en: 'Belgian butter', size: '200 g', code: '7290015039130',
+    n: N(748, 1, 0.5, 0.5, 82, 60, 0, 0), notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'שמנת מפוסטרת, תרבית לקטית.', ingEn: 'Pasteurised cream, lactic culture.', adds: [], checked: '2026-12-16',
+  },
+  {
+    // Valio unsalted butter 200 g, made in Finland (imported by Gold Frost; label frame 21): no sugars or
+    // fiber line; no red label anywhere on the pack (the red oval on the back is the importer's logo).
+    id: 'valio-butter', ing: 'butter', brand: 'valio', he: 'חמאה ללא תוספת מלח', en: 'Unsalted butter', size: '200 g', code: '7290008175173',
+    n: N(731, 0.6, 0.8, 0.1, 82, 48, 8, 0), notPrinted: ['sugars', 'fiber'], red: [],
+    ingHe: 'שמנת מפוסטרת, תרבית לקטית.', ingEn: 'Pasteurised cream, lactic culture.', adds: [], checked: '2026-12-16',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -695,4 +718,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'mayo-light': 'hellmanns-mayo-light',
   // The Ministry of Health breadcrumbs entry is Osem's.
   breadcrumbs: 'osem-breadcrumbs',
+  // Closest to the Ministry of Health butter (kcal, sat fat, salt).
+  butter: 'tnuva-butter',
 };

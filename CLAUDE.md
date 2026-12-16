@@ -554,9 +554,17 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   (`sealedBag`, `schnitzel`, `crumbs`). QA brands.cjs: "Oven-baked schnitzel".
   SKIPPED (Dec 16): reduced-sodium soy sauce (only Yamasa), honey (only Yad
   Mordechai on Victory), stock (shops sell powder / cubes; the recipes use
-  liquid stock, so a powder label would be wrong per gram).
-  NEXT (by recipe count, packaged + brands really differ): whole wheat
-  pita (10 recipes), butter (5), whole wheat pasta, canned corn, coconut
+  liquid stock, so a powder label would be wrong per gram), whole wheat
+  pita (only Tanaami; spelt pitas are not whole wheat).
+  BUTTER DONE (Dec 16): per 100 g, no fiber line on any: Tnuva 200 g
+  7290116932033 (default, closest to MoH; red sat-fat label), Euro
+  (Belgium) 7290015039130 (sat 60; red sat-fat label), Valio (Finland,
+  unsalted) 7290008175173 (sat 48, no sugars line, NO red label on the
+  pack: the red oval on its back is the importer Gold Frost's logo). Pick
+  for Tnuva + Euro = Valio (less sat fat; Nutri-Score sat/fat ratio).
+  Drawings `butterBrick` (foil brick, folded end), `silver`, `tnuvaButter`,
+  `euroButter`, `valioButter`. QA brands.cjs: "Pancakes".
+  NEXT (by recipe count, packaged + brands really differ): whole wheat pasta, canned corn, coconut
   milk, amba, quinoa. NOT worth brands: single foods that are the same in
   every pack (salt, spices, sugar, almonds, sesame, raisins, dates, nuts).
   Search Victory (categories in web/raw/cats.txt; slugs saved in
