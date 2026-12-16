@@ -76,6 +76,8 @@ export type AddClass = 'color' | 'sweetener' | 'preservative' | 'other';
 
 /** E-number -> what it does (EU numbering). */
 export function addClass(e: string): AddClass {
+  // A list that says only "sulfite" (no number): every sulfite, E220-E228, is a preservative.
+  if (e === 'sulfite') return 'preservative';
   const m = /^E(\d{3,4})/i.exec(e);
   if (!m) return 'other';
   const n = +m[1];

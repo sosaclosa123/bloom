@@ -75,8 +75,8 @@ up to date when something important changes.
   Done: cottage, white cheese, labneh, feta, yogurt, milk, yellow cheese,
   mozzarella, tahini, silan, hummus, peanut butter, cornflakes, white pita,
   flour, tuna, whole wheat bread, olive oil, rice, pasta, crushed tomatoes,
-  whole wheat couscous, green olives, canola oil (24 ingredients, 70
-  products).
+  whole wheat couscous, green olives, canola oil, Dijon mustard, light
+  mayonnaise (26 ingredients, 75 products).
   Numbers = EXACTLY as printed on the pack (read from the label photos on
   Open Food Facts or the official GS1 Israel 360° photos on Victory's
   site, never anyone's typed numbers: they had mistakes); a value
@@ -85,7 +85,8 @@ up to date when something important changes.
   (`healthierThan`, `whyBetter`; fairness rules in CLAUDE.md). Recipes
   search: Dishes | Products. Owner's rule (Dec 15): only brands with a real
   readable label; no info = not used. Not possible so far: oats, tomato
-  paste, bulgur (one sane label only), ptitim, canned chickpeas.
+  paste, bulgur (one sane label only), ptitim, canned chickpeas. A label
+  that is impossible for the food (Master Chef Dijon: fiber 13 g) is not used.
 - **Reminders** (`electron/scheduler.ts`, `popup.tsx`, `AlertCards.tsx`):
   popup never takes focus + Windows toast. Game mode (`electron/gameMode.ts`):
   D3D full-screen/presentation, or a non-maximized window covering the

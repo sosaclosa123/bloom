@@ -3748,6 +3748,205 @@ function mazonCouscous() {
   return pillowBag('mzc', print, '#e9e4d8');
 }
 
+// ---------------------------------------------------------------- Dijon mustard jars
+
+const NARROW = "'Arial Narrow', 'Roboto Condensed', Arial, sans-serif";
+
+/** A small fleur-de-lis (centre x, y; height about 2 * s). */
+const fleur = (x: number, y: number, s: number, fill: string) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}"><path d="M0 -1Q.34 -.55 .2 -.05Q.1 .2 0 .32Q-.1 .2 -.2 -.05Q-.34 -.55 0 -1Z"/><path d="M.1 .1Q.42 -.5 .78 -.18Q.92 0 .74 .16Q.6 .02 .44 .18Q.3 .3 .12 .3Z"/><path d="M-.1 .1Q-.42 -.5 -.78 -.18Q-.92 0 -.74 .16Q-.6 .02 -.44 .18Q-.3 .3 -.12 .3Z"/><path d="M-.5 .3H.5V.44H-.5Z"/><path d="M-.12 .44H.12L.06 .9H-.06Z"/></g>`;
+
+/** A sketched mustard plant (thin lines: stem, leaves, four-petal flowers), bottom at x, y. */
+function mustardSketch(x: number, y: number, k: number, c: string) {
+  const flower = (fx: number, fy: number, r: number) =>
+    [0, 1, 2, 3].map((i) => {
+      const a = (i * Math.PI) / 2 + 0.4;
+      return `<ellipse cx="${(fx + Math.cos(a) * r).toFixed(1)}" cy="${(fy + Math.sin(a) * r).toFixed(1)}" rx="${(r * 0.9).toFixed(1)}" ry="${(r * 0.55).toFixed(1)}" transform="rotate(${((a * 180) / Math.PI).toFixed(0)} ${(fx + Math.cos(a) * r).toFixed(1)} ${(fy + Math.sin(a) * r).toFixed(1)})"/>`;
+    }).join('');
+  return `<g transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="${c}" stroke-width=".7" stroke-linecap="round">
+  <path d="M0 0Q-1 -20 2 -44M1 -24Q8 -30 12 -40M1.4 -32Q-6 -38 -9 -46"/>
+  <path d="M0 -8Q8 -12 10 -6Q5 -3 0 -8ZM.4 -15Q-8 -19 -10 -13Q-5 -10 .4 -15Z"/>
+  ${flower(2, -47, 2)}${flower(12.6, -43, 1.8)}${flower(-9.4, -49, 1.8)}${flower(6, -38, 1.5)}</g>`;
+}
+
+/**
+ * Reine de Dijon "Moutarde de Dijon" 370 g (photos: front, side, back): tall straight glass jar
+ * of pale mustard, black lid banded "DEPUIS 1840 ⚜"; white label: a fleur-de-lis over
+ * "REINE DE DIJON", "1840", grey "MOUTARDE", a yellow band "DE DIJON", "חרדל דיז׳ון", a sketched
+ * mustard plant, "PRODUIT DE FRANCE", the French blue / white / red strip at the bottom, the red
+ * sodium label on the left.
+ */
+function reineMustard() {
+  const jar = 'M40 27Q33 28.6 32.4 36V116Q32.4 122.4 39 123Q64 125.2 89 123Q95.6 122.4 95.6 116V36Q95 28.6 88 27Z';
+  const print = `<defs>${grad('rdm', [[0, '#d9c46a'], [0.35, '#efe39c'], [0.7, '#e8d98a'], [1, '#cdb658']])}</defs>
+  <rect x="28" y="22" width="72" height="104" fill="url(#rdm)"/>
+  <path d="M37 33Q40 30.4 47 30.2M37 112Q40 109.6 46 109.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"/>
+  <path d="M28 46.4Q64 44.4 100 46.4V104.4Q64 102.4 28 104.4Z" fill="#fbfaf5"/>
+  <path d="M28 46.4Q64 44.4 100 46.4M28 104.4Q64 102.4 100 104.4" stroke="#3a3a3a" stroke-width="1.6" fill="none"/>
+  ${mustardSketch(83, 99, 0.95, '#b9b2a0')}
+  ${fleur(64, 54, 3.2, '#2b2b2b')}
+  ${T(51.4, 64, 8.6, '#262626', 'REINE', 18, { weight: 700, font: NARROW })}${T(64, 62.4, 3.8, '#262626', 'DE', 4.4, { weight: 700, font: NARROW })}${T(76.6, 64, 8.6, '#262626', 'DIJON', 18, { weight: 700, font: NARROW })}
+  <path d="M44 66.6H58M70 66.6H84" stroke="#262626" stroke-width=".5"/>${T(64, 67.8, 2.6, '#262626', '1840', 7, { weight: 600 })}
+  ${T(64, 76, 5.4, '#555', 'MOUTARDE', 30, { weight: 700, font: SERIF })}
+  ${T(39, 72, 1.9, '#777', 'PRODUIT', 8, { weight: 600 })}${T(39, 74.4, 1.9, '#777', 'DE FRANCE', 9, { weight: 600 })}
+  <path d="M28 79.6H88V87.8H28Z" fill="#f2c01e"/>${T(64, 86, 5.6, '#fff', 'DE DIJON', 27, { weight: 800 })}
+  ${T(64, 97, 6.4, '#1c1c1c', 'חרדל דיז׳ון', 30, { weight: 800 })}
+  <path d="M46 102.4H58" stroke="#2f62b4" stroke-width="1.6"/><path d="M58 102.4H70" stroke="#fff" stroke-width="1.6"/><path d="M70 102.4H82" stroke="#d8252c" stroke-width="1.6"/>
+  ${redMark(37.4, 86, 7, 'sodium')}`;
+  const lid = `<path d="M34.6 12V26.4A29.4 4 0 0 0 93.4 26.4V12Z" fill="#2a2a2c" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  ${T(50, 21.6, 3.6, '#8f8f92', 'DEPUIS 1840', 22, { weight: 600, font: SERIF })}${fleur(66.6, 19.6, 2.2, '#8f8f92')}${T(80.6, 21.6, 3.6, '#8f8f92', 'DEPUIS', 14, { weight: 600, font: SERIF })}
+  <path d="M38 14.6V25" stroke="#fff" stroke-width="1.4" opacity=".25"/>
+  <ellipse cx="64" cy="12" rx="29.4" ry="4" fill="#3a3a3d" stroke="${INK}" stroke-width="2"/>`;
+  return `${packBody('rdj', jar, '#e6d785', print, 0.14, 0.24)}${lid}`;
+}
+
+/**
+ * Maille "L'Originale" 360 g (photos: front, sides): the round-bellied Maille pot of pale mustard,
+ * black lid with the gold band "MAILLE · 1747 · MAILLE"; the black label with a scalloped gold-edged
+ * top: small gold crest, gold "MAILLE", "DEPUIS 1747", white script "L'Originale", "MOUTARDE FINE DE
+ * DIJON"; the red sodium label on its left edge.
+ */
+function mailleMustard() {
+  const jar = 'M43 25Q38 27 38.4 31Q30 37 28 52Q26.4 66 27.4 84Q28.4 104 33 114Q35.6 121 44 122.2Q64 124.4 84 122.2Q92.4 121 95 114Q99.6 104 100.6 84Q101.6 66 100 52Q98 37 89.6 31Q90 27 85 25Z';
+  const label = 'M30 62Q36 58.6 44 60Q48 55.4 56 57.4Q64 52.6 72 57.4Q80 55.4 84 60Q92 58.6 98 62L98.6 102Q64 107.6 29.4 102Z';
+  const gold = '#c9a54a';
+  const print = `<defs>${grad('mlm', [[0, '#b9a24c'], [0.3, '#ddc976'], [0.65, '#d6c06a'], [1, '#a88f3c']])}</defs>
+  <rect x="24" y="20" width="80" height="106" fill="url(#mlm)"/>
+  <path d="M36 44Q40 37 47 35.4M36 106Q38.4 112 44 115" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".6"/>
+  <path d="${label}" fill="#1d1b19" stroke="${gold}" stroke-width="1.2"/>
+  <path d="M33 64.6Q38 61.8 45 63Q49 58.6 56 60.6Q64 56.2 72 60.6Q79 58.6 83 63Q90 61.8 95 64.6" stroke="${gold}" stroke-width=".5" fill="none"/>
+  <path d="M60 66.4L61.6 63.6L64 65.6L66.4 63.6L68 66.4L67 69.4H61Z" fill="${gold}"/>
+  ${T(64, 78.6, 8.6, gold, 'MAILLE', 32, { weight: 700, font: SERIF })}
+  ${T(64, 82.6, 2.4, gold, 'DEPUIS 1747', 12, { weight: 600, font: SERIF })}
+  ${T(64, 93, 8.4, '#fff', 'L’Originale', 40, { weight: 400, font: SCRIPT })}
+  ${T(64, 98.6, 2.6, '#e8e0cc', 'MOUTARDE FINE DE DIJON', 30, { weight: 700, font: SERIF })}
+  ${redMark(35, 86, 7, 'sodium')}`;
+  const lid = `<path d="M37.4 11V24.4A26.6 4 0 0 0 90.6 24.4V11Z" fill="#1b1a18" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M37.6 13.6A26.4 4 0 0 0 90.4 13.6V22.6A26.4 4 0 0 1 37.6 22.6Z" fill="${gold}" opacity=".2"/>
+  ${T(48, 21, 4.4, gold, 'MAILLE', 16, { weight: 800, font: SERIF })}${T(80, 21, 4.4, gold, 'MAILLE', 16, { weight: 800, font: SERIF })}
+  <ellipse cx="64" cy="19.4" rx="4.2" ry="2.6" fill="none" stroke="${gold}" stroke-width=".6"/>${T(64, 20.6, 2.3, gold, '1747', 5.4, { weight: 700 })}
+  <ellipse cx="64" cy="11" rx="26.6" ry="4" fill="#24221f" stroke="${INK}" stroke-width="2"/>`;
+  // The real pot is slimmer than this outline: drawn 86% wide.
+  return `<g transform="translate(64 0) scale(.86 1) translate(-64 0)">${packBody('mlj', jar, '#d8c470', print, 0.16, 0.26)}${lid}</g>`;
+}
+
+/**
+ * Hellmann's Dijon 350 g (photos: front, sides, back): a squat jar of ochre mustard with a blue cap;
+ * cream label with an olive-green panel: the blue Hellmann's shield ("HELLMANN'S", "EST.1913") with
+ * its blue ribbon, "DIJON" and "חרדל דיז׳ון", the French-flag roundel "מיוצר בצרפת", a white spoon of
+ * mustard, "350 גרם", the red sodium label at the bottom left.
+ */
+function hellmannsMustard() {
+  const jar = 'M37 24Q31 26 30.4 31Q25 34 24.6 42V112Q24.6 121.4 33 122.6Q64 125.4 95 122.6Q103.4 121.4 103.4 112V42Q103 34 97.6 31Q97 26 91 24Z';
+  const blue = '#1f4fa3';
+  const print = `<defs>${grad('hlm', [[0, '#c99a34'], [0.3, '#e8bf5a'], [0.65, '#e2b651'], [1, '#bb8b2a']])}</defs>
+  <rect x="20" y="20" width="88" height="106" fill="url(#hlm)"/>
+  <path d="M31 40Q34 34.4 42 33.4M31 115Q34 119 40 119.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".6"/>
+  <path d="M20 44H108V108H20Z" fill="#efe7cf"/>
+  <path d="M30 47H100V104H30Z" fill="#8d9a4c"/>
+  <path d="M30 49H100M30 102H100" stroke="#a4b062" stroke-width=".5" stroke-dasharray="1.4 .9"/>
+  <path d="M43 50.4H85V64Q64 67 43 64Z" fill="${blue}" stroke="#fff" stroke-width="1"/>
+  ${T(64, 59.6, 7.2, '#fff', 'HELLMANN’S', 38, { weight: 900, font: NARROW })}
+  ${T(64, 63.4, 2.2, '#fff', 'EST.1913', 10, { weight: 700 })}
+  <path d="M52 69Q58 66.4 64 69Q70 66.4 76 69L74 72L64 70L54 72Z" fill="none" stroke="${blue}" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M60 70L57 75M68 70L71 75" stroke="${blue}" stroke-width="1.1" stroke-linecap="round"/>
+  ${T(58, 82.6, 7.4, '#f4ecd2', 'DIJON', 24, { weight: 900 })}
+  ${T(58, 90.4, 6.6, '#f4ecd2', 'חרדל דיז׳ון', 30, { weight: 900 })}
+  <circle cx="88" cy="78" r="7" fill="#fff" stroke="#d8252c" stroke-width="1"/>
+  <path d="M83.6 73.8H86.6V82.2H83.6ZM89.4 73.8H92.4V82.2H89.4Z" fill="none"/><path d="M83.8 73.6V82.4H86.4V73.6Z" fill="#2f62b4"/><path d="M89.6 73.6V82.4H92.2V73.6Z" fill="#d8252c"/>
+  ${T(88, 72.6, 1.8, '#d8252c', 'מיוצר', 5, { weight: 800 })}${T(88, 85, 1.8, '#d8252c', 'בצרפת', 5, { weight: 800 })}
+  <path d="M70 97Q74 92.4 82 93Q88 94 87 97.4Q85 100.6 77 100.4Q71 100.2 70 97Z" fill="#fff" stroke="#c9c5b8" stroke-width=".6"/>
+  <ellipse cx="78" cy="95.8" rx="6.6" ry="2.4" fill="#d2a33a"/>
+  <path d="M86.6 95.4L97 89.6L98 91L87.6 97Z" fill="#fff" stroke="#c9c5b8" stroke-width=".6"/>
+  ${T(96, 98.6, 2.8, '#f4ecd2', '350', 6, { weight: 800 })}${T(96, 101.4, 2.4, '#f4ecd2', 'גרם', 5, { weight: 800 })}
+  ${redMark(38, 96, 7, 'sodium')}`;
+  const lid = `<path d="M33.4 11V24A30.6 4.4 0 0 0 94.6 24V11Z" fill="#1f4fa3" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M37 13.4V23.4" stroke="#fff" stroke-width="1.6" opacity=".3"/>
+  <path d="M33.6 21A30.4 4.4 0 0 0 94.4 21" stroke="#163c80" stroke-width="1" fill="none"/>
+  <ellipse cx="64" cy="11" rx="30.6" ry="4.4" fill="#2d63c0" stroke="${INK}" stroke-width="2"/>`;
+  return `${packBody('hlj', jar, '#ddb14d', print, 0.16, 0.26)}${lid}`;
+}
+
+// ---------------------------------------------------------------- light mayonnaise jars
+
+/**
+ * Hellmann's LIGHT 424 g (photos: front, sides): a squat plastic jar of white mayonnaise, light blue
+ * cap; light blue label with the navy Hellmann's shield ("HELLMANN'S", "EST.1913", the bow), white
+ * outlined "LIGHT", "ממרח מופחת קלוריות", "· ללא צבעי מאכל", the navy band "כ-67% מהאריזה עשוי
+ * פלסטיק ממוחזר", "משקל נקי 424 גרם" on the side, the red sodium label on the left.
+ */
+function hellmannsMayoLight() {
+  const jar = 'M36 25Q29 27 28.4 33Q24.4 38 24.4 46V104Q24.4 112 28.4 116Q30 122 40 122.8Q64 124.8 88 122.8Q98 122 99.6 116Q103.6 112 103.6 104V46Q103.6 38 99.6 33Q99 27 92 25Z';
+  const navy = '#173f7a';
+  const print = `<defs>${grad('hml', [[0, '#d9d4bf'], [0.3, '#f6f2e2'], [0.65, '#f2eddb'], [1, '#cfc9b2']])}</defs>
+  <rect x="20" y="20" width="88" height="106" fill="url(#hml)"/>
+  <path d="M33 38Q36 33 43 32M32 112Q35 117 42 118.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".8"/>
+  <path d="M20 47H108V108H20Z" fill="#e9e3cd"/>
+  <path d="M22 50H106V105H22Z" fill="#3fa6dc"/>
+  <path d="M24 52V103M27 52V103M101 52V103M104 52V103" stroke="#69bde6" stroke-width=".5" opacity=".7"/>
+  <path d="M38 50H90V64Q64 66 38 64Z" fill="${navy}"/>
+  <path d="M41 53.4Q64 51.4 87 53.4" stroke="#fff" stroke-width=".5" fill="none"/>
+  ${T(64, 61, 8, '#fff', 'HELLMANN’S', 42, { weight: 900, font: NARROW })}
+  ${T(64, 64.6, 2.2, '#fff', 'EST.1913', 10, { weight: 700 })}
+  <path d="M52 69Q58 66 64 69Q70 66 76 69L74 72.4L64 70.2L54 72.4Z" fill="none" stroke="${navy}" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M60 70.4L56.6 75.4M68 70.4L71.4 75.4" stroke="${navy}" stroke-width="1.2" stroke-linecap="round"/>
+  <g stroke="${navy}" stroke-width="1.4" stroke-linejoin="round">${T(64, 84.4, 9, '#fff', 'LIGHT', 30, { weight: 900 })}</g>${T(64, 84.4, 9, '#fff', 'LIGHT', 30, { weight: 900 })}
+  ${T(64, 90.6, 4.6, navy, 'ממרח מופחת קלוריות', 36, { weight: 900 })}
+  ${T(64, 95, 3, '#fff', '· ללא צבעי מאכל', 18, { weight: 800 })}
+  <path d="M38 97.6H90V105H38Z" fill="${navy}"/>
+  ${T(64, 101, 2.6, '#fff', 'כ-67% מהאריזה עשוי', 22, { weight: 800 })}${T(64, 104, 2.8, '#fff', 'פלסטיק ממוחזר', 18, { weight: 900 })}
+  ${T(97, 96, 2.4, navy, 'משקל נקי:', 10, { weight: 700 })}${T(97, 99.4, 2.4, navy, '424 גרם', 9, { weight: 700 })}
+  ${redMark(31, 82, 7, 'sodium')}`;
+  const lid = `<path d="M31.4 11V24.6A32.6 4.4 0 0 0 96.6 24.6V11Z" fill="#45ace0" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M35 13.4V24" stroke="#fff" stroke-width="1.8" opacity=".35"/><path d="M90 13.4V24" stroke="#1c7fb8" stroke-width="1.6" opacity=".45"/>
+  <ellipse cx="64" cy="11" rx="32.6" ry="4.4" fill="#6cc3ec" stroke="${INK}" stroke-width="2"/>`;
+  return `${packBody('hmj', jar, '#f2eddb', print, 0.14, 0.22)}${lid}`;
+}
+
+/** A filled roll sandwich (sliced roll, sliced meat, lettuce, tomato) seen from the side, centre x, y (stretch kx / ky, turned `rot`°). */
+function rollSandwich(x: number, y: number, kx: number, ky: number, rot = 0) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${kx} ${ky})" stroke="#6a4630" stroke-width=".5" stroke-linejoin="round">
+  <path d="M-15 4Q-16 10 -8 11H10Q16 10 15 4Z" fill="#c98a4b"/>
+  <path d="M-13 -1Q-5 3 4 -1Q10 1 13 -1L14 4H-14Z" fill="#f0cdb9"/><path d="M-11 1Q-4 4 3 1Q9 3 12 1" stroke="#c97f6a" fill="none"/>
+  <path d="M-15 -1Q-10 -4 -6 -1Q-2 -4 1 -1L-1 2Q-8 1 -15 2Z" fill="#7fb04a"/>
+  <circle cx="6" cy="-1" r="3" fill="#e0443a"/><circle cx="-9" cy="0" r="2.6" fill="#e0443a"/>
+  <path d="M-14 -2Q-15 -11 -2 -12Q13 -12 14 -3Q6 -6 -2 -3Q-8 -5 -14 -2Z" fill="#d49452"/>
+  <path d="M-8 -9L-6 -10.4M-1 -10L1 -11M6 -9.4L8 -10.4" stroke="#f2d3a1" stroke-width=".7" stroke-linecap="round"/></g>`;
+}
+
+/**
+ * Master Chef "ממרח מופחת קלוריות*" (light mayonnaise spread) 522 g, made in Holland (photos: front,
+ * sides, back): a tall glass jar of pale yellow spread, black lid with a black tamper strip; white
+ * label between black lines: a roll with sliced turkey and a small red dish of spread, the round
+ * "לטעום עולם / HOLLAND" badge, the black Master Chef block (orange square with a fork, spoon and
+ * knife, "מאסטר שף"), the light blue band "ממרח מופחת קלוריות*", "משקל נקי: 522 גרם".
+ */
+function masterChefMayoLight() {
+  const jar = 'M41 24Q35 25.6 34 31Q27 38 26.4 54V100Q26.4 116 33 120Q36 123.4 46 123.8Q64 125 82 123.8Q92 123.4 95 120Q101.6 116 101.6 100V54Q101 38 94 31Q93 25.6 87 24Z';
+  const print = `<defs>${grad('mcl', [[0, '#d8cf98'], [0.3, '#f4efc6'], [0.65, '#f0e9bc'], [1, '#cdc38a']])}</defs>
+  <rect x="22" y="20" width="84" height="106" fill="url(#mcl)"/>
+  <path d="M35 44Q38 36 46 33M34 110Q37 116 44 118.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".75"/>
+  <path d="M22 56H106V102H22Z" fill="#fafaf7"/>
+  <path d="M22 56H106M22 102H106" stroke="#1b1b1b" stroke-width="2"/>
+  ${rollSandwich(45, 87, 1.6, 0.85, -10)}
+  <path d="M51 66.4Q51 71.4 56 71.4Q61 71.4 61 66.4Z" fill="#e8452e"/><ellipse cx="56" cy="66.4" rx="5" ry="1.6" fill="#f4eccc" stroke="#e8452e" stroke-width=".5"/>
+  <circle cx="38" cy="66" r="6" fill="#fff" stroke="#333" stroke-width=".6"/>
+  ${T(38, 63.4, 1.6, '#333', 'לטעום עולם', 7, { weight: 800 })}${T(38, 67.4, 2.6, '#1a3a7a', 'HOLLAND', 9, { weight: 900 })}
+  <path d="M34.4 68.6H41.6" stroke="#c8202a" stroke-width=".7"/><path d="M34.4 69.4H41.6" stroke="#2a4fa0" stroke-width=".7"/>
+  <path d="M64 56H101V77H64Z" fill="#1b1b1b"/>
+  <path d="M88.4 59.4H99V74H88.4Z" fill="#f0a018"/>
+  <path d="M90.6 61.6V72M90 61.6V65M91.2 61.6V65M93.8 64.6Q93.8 61.4 94.6 61.4Q95.4 61.4 95.4 64.6Q95.4 66 94.6 66V72M97 61.6Q98 63 97.6 67H97V72" stroke="#1b1b1b" stroke-width=".7" fill="none" stroke-linecap="round"/>
+  ${T(76.4, 64.6, 5, '#fff', 'מאסטר', 20, { weight: 800 })}${T(76.4, 74.6, 10, '#fff', 'שף', 15, { weight: 900 })}
+  <path d="M64 77H101V90.6H64Z" fill="#8fd0ee"/>
+  ${T(82.4, 82.6, 4.4, '#1d5f9a', 'ממרח מופחת', 30, { weight: 800 })}${T(82.4, 88.2, 4.4, '#1d5f9a', 'קלוריות*', 20, { weight: 800 })}
+  ${T(82.4, 97.6, 3, '#222', 'משקל נקי: 522 גרם', 30, { weight: 700 })}`;
+  const lid = `<path d="M35 11V24.4A29 4 0 0 0 93 24.4V11Z" fill="#1d1d1f" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M38.6 13.4V23.6" stroke="#fff" stroke-width="1.4" opacity=".25"/>
+  <path d="M36.4 18L33.4 22Q32.6 30 34.6 40" stroke="#1d1d1f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <ellipse cx="64" cy="11" rx="29" ry="4" fill="#2a2a2c" stroke="${INK}" stroke-width="2"/>`;
+  return `${packBody('mcj', jar, '#f0e9bc', print, 0.14, 0.24)}${lid}`;
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -3816,6 +4015,11 @@ const PICS: Record<string, () => string> = {
   'milomor-canola': milomorCanola,
   'etzhazait-canola': etzHazaitCanola,
   'willifood-canola': williFoodCanola,
+  'reine-mustard': reineMustard,
+  'maille-mustard': mailleMustard,
+  'hellmanns-mustard': hellmannsMustard,
+  'hellmanns-mayo-light': hellmannsMayoLight,
+  'masterchef-mayo-light': masterChefMayoLight,
   'mutti-crushed': muttiCrushed,
   'mazon-couscous-ww': mazonCouscous,
   'sugat-couscous-ww': sugatCouscous,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BRANDS, DEFAULT_PRODUCT, PRODUCTS } from '../data/products';
 import { INGREDIENT } from '../data/ingredients';
 import { RECIPES } from '../data/recipes';
-import { addClass, factsFor, gradeOf, healthierThan, healthPoints, listKnown, per100g, productFor, productsOf, redOf, whyBetter, withProducts, type Product } from './products';
+import { addClass, addsOf, factsFor, gradeOf, healthierThan, healthPoints, listKnown, per100g, productFor, productsOf, redOf, whyBetter, withProducts, type Product } from './products';
 import { redLabels } from './nutrition';
 import { recipeNutrition } from './kitchen';
 import { nameKind } from './foodWords';
@@ -36,7 +36,7 @@ describe('product data (labels read from the package photos)', () => {
       if (p.size) expect(p.size, p.id).toMatch(/^\d+(\.\d+)? (g|kg|ml|L)$/);
       // Ingredients: both languages or neither (no photo).
       expect(!!p.ingHe.trim(), p.id).toBe(!!p.ingEn.trim());
-      for (const e of p.adds) expect(e, p.id).toMatch(/^E\d{3,4}[a-z]?$|^flavor$/);
+      for (const e of p.adds) expect(e, p.id).toMatch(/^E\d{3,4}[a-z]?$|^flavor$|^sulfite$/);
     }
   });
 
@@ -415,6 +415,47 @@ describe('healthier brand', () => {
     }
     expect(P('milomor-canola').notPrinted).toEqual(['sugars', 'fiber']);
     expect(DEFAULT_PRODUCT['canola-oil']).toBe('milomor-canola');
+  });
+  it('Dijon mustard: 3 French jars, red sodium label on each, Nutri-Score E, no pick; labels add up', () => {
+    const mu = INGREDIENT.get('mustard')!;
+    const list = productsOf(PRODUCTS, 'mustard');
+    expect(list.map((p) => p.id).sort()).toEqual(['hellmanns-mustard', 'maille-mustard', 'reine-mustard']);
+    for (const p of list) {
+      expect(redOf(p, mu), p.id).toEqual(['sodium']);
+      expect(p.red, p.id).toEqual(['sodium']);
+      expect(gradeOf(p, mu)?.grade, p.id).toBe('e');
+      expect(healthierThan(list, p, mu), p.id).toBeNull();
+      expect(p.n.sugars, p.id).toBeLessThanOrEqual(p.n.carbs);
+      // Fiber at 0 / 2 / 4 kcal a gram: the closest one is within 3 kcal (labels round each line).
+      const f = p.notPrinted?.includes('fiber') ? 0 : p.n.fiber;
+      const base = 4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat;
+      expect(Math.min(...[0, 2, 4].map((k) => Math.abs(base + k * f - p.n.kcal))), p.id).toBeLessThanOrEqual(3);
+      // Sulfites (E220-E228) are preservatives, whatever the list calls them.
+      expect(addsOf(p).preservatives.length, p.id).toBe(1);
+    }
+    expect(P('hellmanns-mustard').notPrinted).toEqual(['fiber']);
+    expect(whyBetter(P('maille-mustard'), P('reine-mustard'), mu).map((w) => w.k)).toContain('salt');
+    expect(DEFAULT_PRODUCT.mustard).toBe('reine-mustard');
+  });
+  it('light mayonnaise: Hellmann\'s = the default (the MoH entry); Master Chef is the pick, with its trade-offs', () => {
+    const ml = INGREDIENT.get('mayo-light')!;
+    const list = productsOf(PRODUCTS, 'mayo-light');
+    expect(list.map((p) => p.id).sort()).toEqual(['hellmanns-mayo-light', 'masterchef-mayo-light']);
+    const hm = P('hellmanns-mayo-light');
+    const mc = P('masterchef-mayo-light');
+    for (const p of list) {
+      expect(Math.abs(4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat - p.n.kcal), p.id).toBeLessThanOrEqual(3);
+      expect(p.notPrinted, p.id).toEqual(['fiber']);
+    }
+    expect(redOf(hm, ml)).toEqual(['sodium']);
+    expect(redOf(mc, ml)).toEqual([]); // sugars 9.5 is not above 10
+    expect(gradeOf(hm, ml)?.grade).toBe('d');
+    expect(gradeOf(mc, ml)?.grade).toBe('c');
+    expect(healthierThan(list, hm, ml)?.id).toBe('masterchef-mayo-light');
+    expect(healthierThan(list, mc, ml)).toBeNull();
+    const why = whyBetter(mc, hm, ml).map((w) => w.k);
+    expect(why).toEqual(expect.arrayContaining(['sat', 'salt', 'butSugar', 'butKcal']));
+    expect(DEFAULT_PRODUCT['mayo-light']).toBe('hellmanns-mayo-light');
   });
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;

@@ -527,13 +527,31 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   Willi-Food (Ukraine) 7290010259977 (sat 7, trans 1.4: trans isn't scored).
   Drawings: `oilBottle` (`bottlePath` from (y, half width) points),
   `canolaSprig`. Canned chickpeas: no GS1 photos for any brand -> skipped.
-  NEXT: Dijon mustard (5 jars with photos: Hellmann's 7290112490582,
-  Maille 8720182556738 (E224 sulfite), Reine de Dijon 7290003054657, Master
-  Chef 7290105439581 (177 kcal / Na 2362), squeeze Reine 3563490014898;
-  frames in web/v/p/, label frames still to find), then light mayo / soy
-  sauce (only Yamasa low-sodium) / stock / breadcrumbs on Victory (categories קוסקוס-פתיתים-ואטריות, קטניות-ואורז,
-  שימורי-זיתים, שימורים-בישול-ואפייה); GS1 photos exist only when the
-  product page shows "frames 40" (vic.py prod).
+  DIJON MUSTARD DONE (Dec 16): per 100 g, all French, red sodium label on
+  each, all Nutri-Score E, no pick (Maille's 2000 vs 2400 mg sodium is a
+  real "less salt" reason but below the 1-point bar): Reine de Dijon
+  7290003054657 (default, closest to MoH 180 kcal), Maille 8720182556738,
+  Hellmann's 7290112490582 (no fiber line; its list says "sulfite" with no
+  number -> adds 'sulfite' = preservative in `addClass`). Master Chef
+  7290105439581 NOT used: prints fiber 13 g + sugars 5.9 of 6 g carbs
+  (impossible from 30% seeds; others 3.8-4.4). Drawings `reineMustard`
+  (`fleur`, `mustardSketch`), `mailleMustard` (pot drawn 86% wide),
+  `hellmannsMustard`; `NARROW` font. QA brands.cjs: "Turkey breast in
+  mustard & silan".
+  LIGHT MAYO DONE (Dec 16): Hellmann's LIGHT 424 g 7290000120874 (default
+  = the MoH entry; red sodium, D; same product as the 7290116535951 jar)
+  and Master Chef "ממרח מופחת קלוריות" 522 g 7290105439505 (made in
+  Holland; C, no red label: sugars 9.5 not above 10). Pick for Hellmann's =
+  Master Chef (less salt + sat fat; "but" more sugar + kcal, shown).
+  Drawings `hellmannsMayoLight`, `masterChefMayoLight` (+ `rollSandwich`).
+  QA brands.cjs: "Potato salad".
+  NEXT: soy sauce (reduced sodium: only Yamasa low-sodium 4903001925784
+  has frames; Kikkoman / Osem / Master Chef are regular -> probably one
+  brand = skip), stock, breadcrumbs, honey on Victory (categories רטבים,
+  רטבים-וממרחים, ממרחים-קונפיטורות-ודבש, קוסקוס-פתיתים-ואטריות,
+  קטניות-ואורז, שימורים-בישול-ואפייה; list saved in web/c/cat-*.json);
+  GS1 photos exist only when the product page shows "frames 40" (vic.py
+  prod). Rule: 2+ brands with readable, sane labels, else skip.
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
         window per reminder, test); yearly countdown 29 Feb = same day as the
         calendar (`countdownTarget` in schedule.ts, test); ALLERGIES complete

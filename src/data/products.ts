@@ -64,6 +64,10 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   willifood: { he: 'ויליפוד', en: 'Willi-Food' },
   etzhazait: { he: 'עץ הזית', en: 'Etz HaZait' },
   milomor: { he: 'מילומור', en: 'Milomor' },
+  hellmanns: { he: 'הלמנס', en: "Hellmann's" },
+  maille: { he: 'מאיי', en: 'Maille' },
+  reinededijon: { he: 'רן דה דיז׳ון', en: 'Reine de Dijon' },
+  masterchef: { he: 'מאסטר שף', en: 'Master Chef' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -578,6 +582,49 @@ export const PRODUCTS: Product[] = [
     n: N(824, 0, 0, 0, 91.6, 7, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
     ingHe: 'שמן לפתית מזוכך (קנולה).', ingEn: 'Refined rapeseed (canola) oil.', adds: [], checked: '2026-12-16',
   },
+  // ---- Dijon mustard (smooth, glass jars, all made in France). Labels per 100 g as printed (GS1
+  //      pack photos); every front carries the red "high sodium" label. Master Chef (7290105439581)
+  //      is NOT used: its label prints fiber 13 g and sugars 5.9 of 6 g carbs, impossible from 30%
+  //      mustard seeds (~12 g fiber per 100 g seeds -> ~3.7 g; the other three print 3.8-4.4).
+  {
+    // Reine de Dijon "Moutarde de Dijon" 370 g (label + list frame 28). Imported by Diplomat.
+    id: 'reine-mustard', ing: 'mustard', brand: 'reinededijon', he: 'חרדל דיז׳ון', en: 'Dijon mustard', size: '370 g', code: '7290003054657',
+    n: N(150, 7.2, 1.8, 1.8, 11, 0.8, 2400, 4.4), red: ['sodium'],
+    ingHe: 'מים, זרעי חרדל 29%, חומץ, מלח, חומצה ציטרית, חומר משמר, סולפית E224.', ingEn: 'Water, mustard seeds 29%, vinegar, salt, citric acid, preservative: sulfite E224.', adds: ['E330', 'E224'], checked: '2026-12-16',
+  },
+  {
+    // Maille "L'Originale, moutarde fine de Dijon" 360 g (label frame 18, list frame 24). Imported by Sides.
+    id: 'maille-mustard', ing: 'mustard', brand: 'maille', he: 'חרדל דיז׳ון', en: 'Dijon mustard', size: '360 g', code: '8720182556738',
+    n: N(143, 7.6, 2.6, 2, 10, 0.7, 2000, 3.8), red: ['sodium'],
+    ingHe: 'מים, זרעי חרדל (26%), חומץ, מלח, חומצה (חומצת לימון), חומר משמר [E224 (סולפיט)].', ingEn: 'Water, mustard seeds (26%), vinegar, salt, acid (citric acid), preservative [E224 (sulfite)].', adds: ['E330', 'E224'], checked: '2026-12-16',
+  },
+  {
+    // Hellmann's "Dijon" 350 g (Unilever; label frame 11, list frame 28): no fiber line. Its list says
+    // "antioxidant (sulfite)" without a number: every sulfite (E220-E228) is a preservative by law.
+    // `n` keeps the MoH mustard's fiber 5.2 for comparison only.
+    id: 'hellmanns-mustard', ing: 'mustard', brand: 'hellmanns', he: 'חרדל דיז׳ון', en: 'Dijon mustard', size: '350 g', code: '7290112490582',
+    n: N(140, 7.6, 4.4, 2.2, 10.2, 0.8, 2400, 5.2), notPrinted: ['fiber'], red: ['sodium'],
+    ingHe: 'מים, זרעי חרדל (29.7%), חומץ, מלח, חומצת מאכל (חומצת לימון), מעכב חמצון (סולפיט).', ingEn: 'Water, mustard seeds (29.7%), vinegar, salt, food acid (citric acid), antioxidant (sulfite).', adds: ['E330', 'sulfite'], checked: '2026-12-16',
+  },
+  // ---- light mayonnaise ("reduced calorie spread"). Labels per 100 g as printed (GS1 pack photos).
+  {
+    // Hellmann's LIGHT 424 g (Unilever; label frame 26, list frame 13): the Ministry of Health light
+    // mayonnaise entry is this one (238 kcal). Red sodium label on the front; no fiber line.
+    id: 'hellmanns-mayo-light', ing: 'mayo-light', brand: 'hellmanns', he: 'מיונז לייט', en: 'Light mayonnaise', size: '424 g', code: '7290000120874',
+    n: N(240, 0, 8.3, 3.4, 23, 3.5, 740, 0), notPrinted: ['fiber'], red: ['sodium'],
+    ingHe: 'מים, שמן צמחי, עמילן מעובד (E1442), סוכר, חומץ, מלח, חלמון ביצה (1.3%), חלבון ביצה (0.6%), מיץ לימון מרוכז, חומר משמר (E200), חומרי טעם וריח, מעכבי חמצון (E385, אלפא-טוקופרול).',
+    ingEn: 'Water, vegetable oil, modified starch (E1442), sugar, vinegar, salt, egg yolk (1.3%), egg white (0.6%), lemon juice concentrate, preservative (E200), flavourings, antioxidants (E385, alpha-tocopherol).',
+    adds: ['E1442', 'E200', 'flavor', 'E385', 'E307'], checked: '2026-12-16',
+  },
+  {
+    // Master Chef "ממרח מופחת קלוריות" (cream with a mayonnaise taste, light) 522 g, made in Holland
+    // (label + list frame 26): no fiber line; no red label (sugars 9.5 is not ABOVE 10).
+    id: 'masterchef-mayo-light', ing: 'mayo-light', brand: 'masterchef', he: 'ממרח מיונז לייט', en: 'Light mayonnaise spread', size: '522 g', code: '7290105439505',
+    n: N(286, 0.5, 14, 9.5, 25, 1.8, 391, 0), notPrinted: ['fiber'], red: [],
+    ingHe: 'מים, שמן קנולה מזוכך, סירופ גלוקוז-פרוקטוז, חומץ, סוכר לבן, עמילן תירס, עמילן חיטה (מכיל גלוטן), ביצה וחלמון ביצה, מלח שולחן, מחזק טעם (אשלגן כלוריד), תבלין (זרעי חרדל טחונים), עמילן מעובד (E1422), מסמיכים (גואר גאם, קסנטן גאם), חומצה (חומצה ציטרית), משמר (E202), חומר טעם וריח, צבע מאכל (בטא קרוטן), מעכב חמצון (E385).',
+    ingEn: 'Water, refined canola oil, glucose-fructose syrup, vinegar, white sugar, corn starch, wheat starch (gluten), egg and egg yolk, table salt, flavour enhancer (potassium chloride), spice (ground mustard seeds), modified starch (E1422), thickeners (guar gum, xanthan gum), acid (citric acid), preservative (E202), flavouring, colour (beta-carotene), antioxidant (E385).',
+    adds: ['E508', 'E1422', 'E412', 'E415', 'E330', 'E202', 'flavor', 'E160a', 'E385'], checked: '2026-12-16',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -619,4 +666,8 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   olives: 'motola-olives',
   // Made in Israel, only canola oil (all three labels are within 1 g of the MoH canola oil).
   'canola-oil': 'milomor-canola',
+  // Closest to the Ministry of Health Dijon mustard (180 kcal, fat 10.7, fiber 5.2).
+  mustard: 'reine-mustard',
+  // The Ministry of Health light mayonnaise is Hellmann's.
+  'mayo-light': 'hellmanns-mayo-light',
 };

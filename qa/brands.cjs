@@ -889,6 +889,75 @@ const RUNS = [
       await saved('canola back to Milomor = the default', (k) => !k.brand?.['canola-oil']);
       await p.keyboard.press('Escape');
     }
+    // ---- Dijon mustard (3 brands, red sodium label on each, all Nutri-Score E): Reine de Dijon = the
+    //      default; no pick (Maille's 2000 vs 2400 mg sodium doesn't change the score).
+    await openRecipe(he ? 'חזה הודו בחרדל וסילאן' : 'Turkey breast in mustard & silan');
+    const muRow = p.locator('.kt-ing2 > li', { hasText: he ? 'חרדל' : 'Dijon mustard' });
+    if ((await muRow.count()) !== 1) bad(`turkey: ${await muRow.count()} mustard rows (want 1)`);
+    else {
+      await muRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`mustard has ${n} brand tiles (want 3)`);
+      if ((await p.locator('.pr-cur .hl-red').count()) !== 1) bad('Reine de Dijon: want 1 red label (sodium)');
+      if ((await p.locator('.pr-cur .pr-ns.g-e').count()) !== 1) bad('Reine de Dijon: want Nutri-Score E');
+      if (await p.locator('.pr-better').count()) bad('Reine de Dijon: a "healthier" card (want none)');
+      const rl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!rl.includes('150') || !rl.includes('4.4') || !rl.includes('2400') && !rl.includes('2,400')) bad(`Reine label: ${rl.slice(0, 260)}`);
+      await shot('mustard');
+      await cut('mustard');
+      await reachable('mustard');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'מאיי' : 'Maille' }).click();
+      await settle();
+      const ml = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ml.includes('143') || !ml.includes('3.8') || !ml.includes('2000') && !ml.includes('2,000')) bad(`Maille label: ${ml.slice(0, 260)}`);
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'הלמנס' : 'Hellmann' }).click();
+      await settle();
+      const hl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!hl.includes('140') || !hl.includes('10.2')) bad(`Hellmann's label: ${hl.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved("brand = Hellmann's mustard", (k) => k.brand?.mustard === 'hellmanns-mustard');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad("Hellmann's mustard in use: a \"healthier\" card (want none)");
+      await cut('mustard-hl');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'רן דה' : 'Reine' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('mustard back to Reine de Dijon = the default', (k) => !k.brand?.mustard);
+      await p.keyboard.press('Escape');
+    }
+    // ---- light mayonnaise (2 brands): Hellmann's = the default (the MoH entry), red sodium label;
+    //      Master Chef = the pick (Nutri-Score C vs D: less salt + sat fat, but more sugar + kcal).
+    await openRecipe(he ? 'סלט תפוחי אדמה' : 'Potato salad');
+    const myRow = p.locator('.kt-ing2 > li', { hasText: he ? 'מיונז' : 'mayonnaise' });
+    if ((await myRow.count()) !== 1) bad(`potato salad: ${await myRow.count()} mayo rows (want 1)`);
+    else {
+      await myRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`light mayo has ${n} brand tiles (want 2)`);
+      if ((await p.locator('.pr-cur .hl-red').count()) !== 1) bad("Hellmann's light: want 1 red label (sodium)");
+      const hl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!hl.includes('240') || !hl.includes('23') || !hl.includes('740')) bad(`Hellmann's light label: ${hl.slice(0, 260)}`);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /מאסטר שף/ : /Master Chef/).test(bt) || !bt.includes('391') || !bt.includes('740')) bad(`Hellmann's light: healthier card should name Master Chef (sodium 391 vs 740): ${bt.slice(0, 260)}`);
+      await shot('mayo');
+      await cut('mayo');
+      await reachable('mayo');
+      await p.locator('.pr-better .btn').click();
+      await saved('brand = Master Chef light mayo', (k) => k.brand?.['mayo-light'] === 'masterchef-mayo-light');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Master Chef light in use: a "healthier" card (want none)');
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Master Chef light: no red label');
+      await cut('mayo-mc');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'הלמנס' : 'Hellmann' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved("light mayo back to Hellmann's = the default", (k) => !k.brand?.['mayo-light']);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();
