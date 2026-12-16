@@ -545,13 +545,23 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   Master Chef (less salt + sat fat; "but" more sugar + kcal, shown).
   Drawings `hellmannsMayoLight`, `masterChefMayoLight` (+ `rollSandwich`).
   QA brands.cjs: "Potato salad".
-  NEXT: soy sauce (reduced sodium: only Yamasa low-sodium 4903001925784
-  has frames; Kikkoman / Osem / Master Chef are regular -> probably one
-  brand = skip), stock, breadcrumbs, honey on Victory (categories רטבים,
-  רטבים-וממרחים, ממרחים-קונפיטורות-ודבש, קוסקוס-פתיתים-ואטריות,
-  קטניות-ואורז, שימורים-בישול-ואפייה; list saved in web/c/cat-*.json);
-  GS1 photos exist only when the product page shows "frames 40" (vic.py
-  prod). Rule: 2+ brands with readable, sane labels, else skip.
+  BREADCRUMBS DONE (Dec 16): Osem "פירורית" 350 g 7290100680728 (default =
+  the MoH entry; flour, salt, yeast; no sat-fat / fiber line), Sugat golden
+  200 g 7290100700075 (palm oil, paprika extract E160c), Master Chef golden
+  320 g 7290013358356 (made by Mana; no sat-fat / fiber line). No red
+  labels; Osem = the pick for both (less salt, no colour, more protein).
+  Drawings `osemBreadcrumbs`, `sugatBreadcrumbs`, `masterChefBreadcrumbs`
+  (`sealedBag`, `schnitzel`, `crumbs`). QA brands.cjs: "Oven-baked schnitzel".
+  SKIPPED (Dec 16): reduced-sodium soy sauce (only Yamasa), honey (only Yad
+  Mordechai on Victory), stock (shops sell powder / cubes; the recipes use
+  liquid stock, so a powder label would be wrong per gram).
+  NEXT (by recipe count, packaged + brands really differ): whole wheat
+  pita (10 recipes), butter (5), whole wheat pasta, canned corn, coconut
+  milk, amba, quinoa. NOT worth brands: single foods that are the same in
+  every pack (salt, spices, sugar, almonds, sesame, raisins, dates, nuts).
+  Search Victory (categories in web/raw/cats.txt; slugs saved in
+  web/c/cat-*.json); GS1 photos only when `vic.py prod` shows "frames 40".
+  Rule: 2+ brands with readable, sane labels, else skip. Then 6e QA.
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one
         window per reminder, test); yearly countdown 29 Feb = same day as the
         calendar (`countdownTarget` in schedule.ts, test); ALLERGIES complete

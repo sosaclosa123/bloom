@@ -3947,6 +3947,133 @@ function masterChefMayoLight() {
   return `${packBody('mcj', jar, '#f0e9bc', print, 0.14, 0.24)}${lid}`;
 }
 
+// ---------------------------------------------------------------- breadcrumb bags
+
+/** `n` crumbs (round dots) in the box, one path per colour; `keep` = only where it says yes. */
+function crumbs(n: number, box: [number, number, number, number], seed: number, colors: string[], size = 1.1, keep?: (x: number, y: number) => boolean) {
+  const [x, y, w, h] = box;
+  const r = rng(seed);
+  const d = colors.map(() => '');
+  for (let k = 0, made = 0; k < n * 5 && made < n; k++) {
+    const cx = x + r() * w;
+    const cy = y + r() * h;
+    const c = Math.floor(r() * colors.length);
+    if (keep && !keep(cx, cy)) continue;
+    d[c] += `M${cx.toFixed(1)} ${cy.toFixed(1)}h0`;
+    made++;
+  }
+  return d.map((p, i) => (p ? `<path d="${p}" stroke="${colors[i]}" stroke-width="${size}" stroke-linecap="round"/>` : '')).join('');
+}
+
+/** A golden breaded schnitzel (a wavy oval with crumbs on it), centre x, y, turned `a`°. */
+function schnitzel(x: number, y: number, rx: number, ry: number, a: number, seed: number, fill = '#e0a243') {
+  const keep = (px: number, py: number) => {
+    const t = (-a * Math.PI) / 180;
+    const u = (px - x) * Math.cos(t) - (py - y) * Math.sin(t);
+    const v = (px - x) * Math.sin(t) + (py - y) * Math.cos(t);
+    return (u / rx) ** 2 + (v / ry) ** 2 < 0.8;
+  };
+  return `<path d="${frill(x, y, rx, ry, a, 9, 0.08)}" fill="${fill}" stroke="#a5601f" stroke-width=".6"/>
+  ${crumbs(Math.round(rx * ry * 0.5), [x - rx, y - rx, rx * 2, rx * 2], seed, ['#f3c66e', '#b8712a', '#f7d98f'], 0.9, keep)}`;
+}
+
+/** A soft bag sealed at the top and bottom (crimped seams), sides a little curved in (`waist`). */
+function sealedBag(id: string, o: { x0: number; x1: number; top: number; bot: number; waist: number; seam: string; print: string; fill: string; defs?: string }) {
+  const { x0, x1, top, bot, waist } = o;
+  const mid = (top + bot) / 2;
+  const d = `M${x0} ${top}H${x1}Q${x1 - waist} ${mid} ${x1} ${bot}H${x0}Q${x0 + waist} ${mid} ${x0} ${top}Z`;
+  const crimp = (y: number) => {
+    let p = `M${x0 + 1} ${y}`;
+    for (let x = x0 + 3; x < x1 - 1; x += 3) p += `V${y + 4.4}M${x.toFixed(1)} ${y}`;
+    return p;
+  };
+  return `<defs><clipPath id="${id}"><path d="${d}"/></clipPath>${shade(`${id}h`, 0.12, 0.2)}${o.defs ?? ''}</defs>
+  <path d="${d}" fill="${o.fill}"/><g clip-path="url(#${id})">${o.print}
+  <rect x="${x0}" y="${top}" width="${x1 - x0}" height="5.4" fill="${o.seam}"/><rect x="${x0}" y="${bot - 5.4}" width="${x1 - x0}" height="5.4" fill="${o.seam}"/>
+  <path d="${crimp(top + 0.4)}${crimp(bot - 4.8)}" stroke="#000" stroke-width=".35" opacity=".1"/></g>
+  <path d="${d}" fill="url(#${id}h)"/>
+  <path d="${d}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/**
+ * Osem "פירורית" 350 g (photos: front, sides, back): a pinched cream pillow bag; the yellow panel with
+ * the orange top edge, the red Osem oval and brown "פירורית"; breadcrumbs in a white bowl shape,
+ * breaded schnitzel strips on lettuce with cherry tomatoes, the green "ללא חומר משמר" leaf, the round
+ * brown "מתאים לפירורים" stamp, "350 גרם", a brown wave at the bottom.
+ */
+function osemBreadcrumbs() {
+  const print = `<rect x="20" y="10" width="88" height="112" fill="#f2ead6"/>
+  <path d="M30 18H98V30Q64 26 30 30Z" fill="#f08a1c"/>
+  <path d="M30 26Q64 22 98 26V58Q80 52 64 58Q46 63 30 58Z" fill="#f7c21b"/>
+  <ellipse cx="64" cy="35" rx="18" ry="6.2" fill="#fff" stroke="#d61f26" stroke-width="1"/><ellipse cx="64" cy="35" rx="16.4" ry="4.8" fill="#d61f26"/>
+  <circle cx="51.4" cy="35" r="2.4" fill="#fff"/><path d="M51.4 33.2V36.8M50.4 34L51.4 35L52.4 34" stroke="#d61f26" stroke-width=".5" fill="none"/>
+  ${T(66, 37.6, 7.4, '#fff', 'אסם', 20, { weight: 900 })}
+  ${T(64, 52, 12, '#7a3b16', 'פירורית', 46, { weight: 900 })}
+  <path d="M60 66Q74 61 96 66V92Q80 98 62 90Z" fill="#fbf7ec"/>
+  ${crumbs(260, [60, 62, 38, 32], 5, ['#eadcbf', '#d8c49c', '#f6efdc', '#c2a676'], 1, (x, y) => y > 64 + (x - 60) * -0.1 && y < 92 - Math.abs(x - 80) * 0.1)}
+  <path d="M30 78Q48 72 70 80Q90 86 98 84V112H30Z" fill="#7fb54a"/>
+  <path d="M32 84Q40 78 50 82Q44 88 32 88Z" fill="#a4d063"/>
+  ${schnitzel(46, 92, 15, 6.4, 26, 3)}${schnitzel(64, 100, 16, 6.2, 18, 7)}${schnitzel(50, 106, 13, 5.4, 8, 9)}
+  <circle cx="82" cy="94" r="3.6" fill="#e0372d"/><circle cx="76" cy="108" r="3.2" fill="#e0372d"/><path d="M81 91.4L82.4 90.4M75.4 105.6L76.4 104.8" stroke="#3a8a2a" stroke-width=".8"/>
+  <path d="M80 105Q92 98 98 101V111Q88 113 80 110Z" fill="#3a9a3c"/>${T(89.4, 108.2, 2.6, '#fff', 'ללא חומר משמר', 16, { weight: 800 })}
+  <circle cx="35.6" cy="70" r="5.6" fill="#f6e6c4" stroke="#7a3b16" stroke-width=".8"/>${T(35.6, 69.4, 1.7, '#7a3b16', 'מתאים', 6, { weight: 800 })}${T(35.6, 72, 1.7, '#7a3b16', 'לפירורים', 7.6, { weight: 800 })}
+  <path d="M30 112Q50 106 70 112Q86 116 98 112V118H30Z" fill="#5a2d12"/>
+  ${T(36.6, 111.4, 3, '#fff', '350', 6.4, { weight: 800 })}`;
+  return sealedBag('osb', { x0: 28, x1: 100, top: 10, bot: 122, waist: 6, seam: '#efe6cf', fill: '#f2ead6', print });
+}
+
+/**
+ * Sugat "פירורי לחם מוזהבים" 200 g (photos: front, sides, back): a wide green pillow bag; the red Sugat
+ * logo with a grey swoosh, green "פירורי לחם", the red "אותו מוצר / באריזה חדשה" tag, golden schnitzels
+ * on a plate, the beige "מוזהבים" tag over a pile of golden crumbs, "200 גרם", a pale wooden table.
+ */
+function sugatBreadcrumbs() {
+  const print = `<rect x="14" y="14" width="100" height="104" fill="#f4f0dc"/>
+  <path d="M14 14H114V40Q64 34 14 40Z" fill="#1f8a3b"/>
+  <path d="M38 20H90Q92 20 92 22V34Q92 36 90 36H38Q36 36 36 34V22Q36 20 38 20Z" fill="#d81f2a" stroke="#fff" stroke-width=".9"/>
+  ${T(64, 33, 12, '#fff', 'סוגת', 40, { weight: 900 })}
+  <path d="M38 38Q64 34 92 37" stroke="#a9b2a8" stroke-width="1.4" fill="none"/>
+  ${T(65, 50.6, 10, '#2c8a3a', 'פירורי לחם', 66, { weight: 800 })}
+  ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${14 + i * 12.6}" y="96" width="12" height="24" fill="${i % 2 ? '#e8dcb8' : '#efe5c6'}" stroke="#d6c79f" stroke-width=".4"/>`).join('')}
+  <ellipse cx="54" cy="84" rx="36" ry="12" fill="#fff" stroke="#ddd6c2" stroke-width=".6"/>
+  ${schnitzel(52, 74, 30, 8, -14, 11, '#e9b23c')}${schnitzel(56, 85, 28, 7, -6, 13, '#e2a032')}
+  <path d="M22 56H36V72H22Z" fill="#fff"/><path d="M22 60H36V72H22Z" fill="#d81f2a"/>
+  ${T(29, 59, 2.4, '#d81f2a', 'אותו מוצר', 12, { weight: 800 })}${T(29, 65, 2.8, '#fff', 'באריזה', 11, { weight: 800 })}${T(29, 69.6, 2.8, '#fff', 'חדשה', 9, { weight: 800 })}
+  <path d="M74 98Q76 88 88 88Q100 88 104 98L104 116H74Z" fill="#e0a43c"/>
+  ${crumbs(200, [74, 88, 30, 28], 17, ['#f0c45c', '#c9852a', '#f7dc8c', '#a86a1e'], 1)}
+  <path d="M70 84L104 78V88L72 94Z" fill="#c9b892"/>${T(87, 89.4, 3.6, '#fff', 'מוזהבים', 18, { weight: 800 })}
+  ${T(34, 106, 4.2, '#2a2a2a', '200 גרם', 18, { weight: 900 })}
+  <path d="M14 112H114V118H14Z" fill="#1f8a3b"/>`;
+  return sealedBag('sgb', { x0: 18, x1: 110, top: 16, bot: 118, waist: 3, seam: '#1f8a3b', fill: '#f4f0dc', print });
+}
+
+/**
+ * Master Chef "פירורי לחם מוזהבים" 320 g (photos: front, sides, back): a slim white bag with black seals;
+ * the black Master Chef block (orange square with a fork, spoon and knife, "מאסטר שף"), the khaki band
+ * "פירורי לחם מוזהבים", "לטיגון ואפייה / ללא חומרים משמרים", a schnitzel with green beans and tomato on
+ * a white plate over a red gingham cloth, a dish of ketchup, "משקל נקי: 320 גרם".
+ */
+function masterChefBreadcrumbs() {
+  const print = `<rect x="30" y="8" width="68" height="114" fill="#f7f7f5"/>
+  <path d="M30 8H98V18H30ZM30 112H98V122H30Z" fill="#161616"/>
+  ${gingham(30, 88, 68, 18, 2.4, '#fff', '#d8282e')}
+  <ellipse cx="68" cy="88" rx="28" ry="10" fill="#fff" stroke="#d6d6d0" stroke-width=".6"/>
+  <path d="M42 76Q52 70 60 74M44 80Q54 74 62 78M46 72Q56 68 62 70" stroke="#3f8a2c" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+  <circle cx="58" cy="76" r="2.6" fill="#e0372d"/>
+  ${schnitzel(72, 84, 22, 7, -18, 21, '#e79a3c')}${schnitzel(80, 90, 16, 5, -10, 23, '#de8f30')}
+  <path d="M38 34Q38 39 44 39Q50 39 50 34Z" fill="#fff" stroke="#c9c9c4" stroke-width=".5"/><ellipse cx="44" cy="34" rx="6" ry="1.6" fill="#d8282e"/>
+  <path d="M66 20H96V35H66Z" fill="#161616"/>
+  <path d="M84 22.6H94V33H84Z" fill="#f0a018"/>
+  <path d="M86 24.4V31.6M85.4 24.4V27M86.6 24.4V27M88.8 26.6Q88.8 24.2 89.4 24.2Q90 24.2 90 26.6Q90 27.6 89.4 27.6V31.6M92.2 24.4Q93 25.4 92.6 28.4H92.2V31.6" stroke="#161616" stroke-width=".6" fill="none" stroke-linecap="round"/>
+  ${T(75, 26.8, 3.6, '#fff', 'מאסטר', 13, { weight: 800 })}${T(75, 33.4, 6.6, '#fff', 'שף', 10, { weight: 900 })}
+  <path d="M66 35H96V53H66Z" fill="#8a8060"/>
+  ${T(81, 42.6, 5.4, '#1b1b1b', 'פירורי לחם', 26, { weight: 800 })}${T(81, 50, 5.4, '#1b1b1b', 'מוזהבים', 21, { weight: 800 })}
+  <path d="M68 53H94V62H68Z" fill="#161616"/>
+  ${T(81, 57.2, 2.8, '#fff', 'לטיגון ואפייה', 16, { weight: 700 })}${T(81, 60.6, 2.8, '#fff', 'ללא חומרים משמרים', 22, { weight: 700 })}
+  ${T(78, 109, 2.8, '#222', 'משקל נקי: 320 גרם', 22, { weight: 700 })}`;
+  return sealedBag('mcb', { x0: 32, x1: 96, top: 8, bot: 122, waist: 1.4, seam: '#161616', fill: '#f7f7f5', print });
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -4020,6 +4147,9 @@ const PICS: Record<string, () => string> = {
   'hellmanns-mustard': hellmannsMustard,
   'hellmanns-mayo-light': hellmannsMayoLight,
   'masterchef-mayo-light': masterChefMayoLight,
+  'osem-breadcrumbs': osemBreadcrumbs,
+  'sugat-breadcrumbs': sugatBreadcrumbs,
+  'masterchef-breadcrumbs': masterChefBreadcrumbs,
   'mutti-crushed': muttiCrushed,
   'mazon-couscous-ww': mazonCouscous,
   'sugat-couscous-ww': sugatCouscous,

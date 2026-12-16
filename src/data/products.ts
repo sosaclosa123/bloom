@@ -625,6 +625,29 @@ export const PRODUCTS: Product[] = [
     ingEn: 'Water, refined canola oil, glucose-fructose syrup, vinegar, white sugar, corn starch, wheat starch (gluten), egg and egg yolk, table salt, flavour enhancer (potassium chloride), spice (ground mustard seeds), modified starch (E1422), thickeners (guar gum, xanthan gum), acid (citric acid), preservative (E202), flavouring, colour (beta-carotene), antioxidant (E385).',
     adds: ['E508', 'E1422', 'E412', 'E415', 'E330', 'E202', 'flavor', 'E160a', 'E385'], checked: '2026-12-16',
   },
+  // ---- breadcrumbs. Labels per 100 g as printed (GS1 pack photos); no red labels.
+  {
+    // Osem "פירורית" 350 g (label frame 18, list frames 26 + 31): the Ministry of Health breadcrumbs
+    // entry is Osem's. No sat-fat or fiber line (`n` keeps the MoH 0.2 / 5.8 for comparison only).
+    id: 'osem-breadcrumbs', ing: 'breadcrumbs', brand: 'osem', he: 'פירורי לחם', en: 'Breadcrumbs', size: '350 g', code: '7290100680728',
+    n: N(372, 12, 77, 4.3, 1.8, 0.2, 210, 5.8), notPrinted: ['satFat', 'fiber'], red: [],
+    ingHe: 'קמח חיטה (מכיל גלוטן), מלח, שמרים.', ingEn: 'Wheat flour (gluten), salt, yeast.', adds: [], checked: '2026-12-16',
+  },
+  {
+    // Sugat "פירורי לחם מוזהבים" 200 g (label + list frame 21): fiber 3.7 printed (counted inside carbs:
+    // the energy adds up with it at 0 kcal).
+    id: 'sugat-breadcrumbs', ing: 'breadcrumbs', brand: 'sugat', he: 'פירורי לחם מוזהבים', en: 'Golden breadcrumbs', size: '200 g', code: '7290100700075',
+    n: N(384, 10.3, 79.2, 4.2, 2.9, 1.1, 390, 3.7), red: [],
+    ingHe: 'קמח חיטה לבן (מכיל גלוטן), שמן דקלים מזוכך, שמרים, מלח שולחן, מים, צבע מאכל (תמצית פפריקה).',
+    ingEn: 'White wheat flour (gluten), refined palm oil, yeast, table salt, water, colour (paprika extract).', adds: ['E160c'], checked: '2026-12-16',
+  },
+  {
+    // Master Chef "פירורי לחם מוזהבים" 320 g (made by Mana; label + list frame 21): no sat-fat or fiber line.
+    id: 'masterchef-breadcrumbs', ing: 'breadcrumbs', brand: 'masterchef', he: 'פירורי לחם מוזהבים', en: 'Golden breadcrumbs', size: '320 g', code: '7290013358356',
+    n: N(350, 10, 74, 4, 1.4, 0.2, 260, 5.8), notPrinted: ['satFat', 'fiber'], red: [],
+    ingHe: 'קמח חיטה (מכיל גלוטן), שמרים, מלח שולחן, שמן צמחי מזוכך, צבע מאכל (מיצוי פפריקה).',
+    ingEn: 'Wheat flour (gluten), yeast, table salt, refined vegetable oil, colour (paprika extract).', adds: ['E160c'], checked: '2026-12-16',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -670,4 +693,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   mustard: 'reine-mustard',
   // The Ministry of Health light mayonnaise is Hellmann's.
   'mayo-light': 'hellmanns-mayo-light',
+  // The Ministry of Health breadcrumbs entry is Osem's.
+  breadcrumbs: 'osem-breadcrumbs',
 };

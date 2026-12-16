@@ -958,6 +958,38 @@ const RUNS = [
       await saved("light mayo back to Hellmann's = the default", (k) => !k.brand?.['mayo-light']);
       await p.keyboard.press('Escape');
     }
+    // ---- breadcrumbs (3 brands, no red labels): Osem = the default (the MoH entry) and the pick for
+    //      Sugat + Master Chef (less salt, no added colour, more protein).
+    await openRecipe(he ? 'שניצל בתנור' : 'Oven-baked schnitzel');
+    const bcRow = p.locator('.kt-ing2 > li', { hasText: he ? 'פירורי לחם' : 'Breadcrumbs' });
+    if ((await bcRow.count()) !== 1) bad(`schnitzel: ${await bcRow.count()} breadcrumb rows (want 1)`);
+    else {
+      await bcRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`breadcrumbs have ${n} brand tiles (want 3)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Osem breadcrumbs: no red label');
+      if (await p.locator('.pr-better').count()) bad('Osem breadcrumbs: a "healthier" card (want none)');
+      const ol = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ol.includes('372') || !ol.includes('210') || !ol.includes('—')) bad(`Osem breadcrumbs label: ${ol.slice(0, 260)}`);
+      await shot('breadcrumbs');
+      await cut('breadcrumbs');
+      await reachable('breadcrumbs');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'סוגת' : 'Sugat' }).click();
+      await settle();
+      const sl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sl.includes('384') || !sl.includes('390') || !sl.includes('3.7')) bad(`Sugat breadcrumbs label: ${sl.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Sugat breadcrumbs', (k) => k.brand?.breadcrumbs === 'sugat-breadcrumbs');
+      await p.waitForTimeout(200);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /אסם/ : /Osem/).test(bt) || !bt.includes('210') || !bt.includes('390')) bad(`Sugat in use: healthier card should name Osem (sodium 210 vs 390): ${bt.slice(0, 220)}`);
+      await cut('breadcrumbs-sugat');
+      await p.locator('.pr-better .btn').click();
+      await saved('breadcrumbs back to Osem = the default', (k) => !k.brand?.breadcrumbs);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

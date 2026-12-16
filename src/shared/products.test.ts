@@ -457,6 +457,23 @@ describe('healthier brand', () => {
     expect(why).toEqual(expect.arrayContaining(['sat', 'salt', 'butSugar', 'butKcal']));
     expect(DEFAULT_PRODUCT['mayo-light']).toBe('hellmanns-mayo-light');
   });
+  it('breadcrumbs: Osem = the default (the MoH entry) and the pick for the two golden ones', () => {
+    const bc = INGREDIENT.get('breadcrumbs')!;
+    const list = productsOf(PRODUCTS, 'breadcrumbs');
+    expect(list.map((p) => p.id).sort()).toEqual(['masterchef-breadcrumbs', 'osem-breadcrumbs', 'sugat-breadcrumbs']);
+    for (const p of list) {
+      expect(redOf(p, bc), p.id).toEqual([]);
+      // Energy adds up with fiber counted at 0 kcal (or not printed): within 2 kcal.
+      expect(Math.abs(4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat - p.n.kcal), p.id).toBeLessThanOrEqual(2);
+    }
+    expect(P('osem-breadcrumbs').adds).toEqual([]);
+    // Paprika extract is a colour (E160c), not a Southampton one.
+    expect(addsOf(P('sugat-breadcrumbs')).colors).toEqual(['E160c']);
+    expect(healthierThan(list, P('osem-breadcrumbs'), bc)).toBeNull();
+    expect(healthierThan(list, P('sugat-breadcrumbs'), bc)?.id).toBe('osem-breadcrumbs');
+    expect(healthierThan(list, P('masterchef-breadcrumbs'), bc)?.id).toBe('osem-breadcrumbs');
+    expect(DEFAULT_PRODUCT.breadcrumbs).toBe('osem-breadcrumbs');
+  });
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');
