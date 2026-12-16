@@ -514,10 +514,24 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   fiber inside carbs); pick for Sugat = Mazon (fiber + protein, but kcal).
   Couscous grains = round dots (`couscousGrains`, keeps drawings < 40 KB).
   Ptitim: only Osem has photos (HaOfe none) -> one brand, skipped.
-  Olives: green-olive cans with label photos = Beit HaShita 7290113192324,
-  Motola pitted 7290002317081, Pri-Nir 7290013284112 (frames in web/v/p/);
-  recipes say just "olives" (Greek salad = Kalamata) -> asked the owner.
-  NEXT: chickpeas / canola / olives on Victory (categories קוסקוס-פתיתים-ואטריות, קטניות-ואורז,
+  OLIVES DONE (owner chose green olives, Dec 16): per 100 g drained, red
+  sodium label on every front, Nutri-Score D: Motola pitted 7290002317081
+  (default, closest to MoH; 117 kcal), Beit HaShita whole 7290113192324
+  (174), Pri-Nir pitted 7290013284112 (162); pick for both = Motola (less
+  kcal + sat fat). E260 acetic acid = a food acid, NOT a preservative
+  (`addClass`; the cans say "no preservatives"). Drawings: `oliveCan`,
+  `greenOlive`.
+  CANOLA OIL DONE (Dec 16): per 100 ml (`perMl` 0.915), all B, no red, no
+  pick (within 1 g sat fat): Milomor (Shemen, Israel) 7290002374312
+  (default; no sugars line), Etz HaZait + vitamin E 7290002692393,
+  Willi-Food (Ukraine) 7290010259977 (sat 7, trans 1.4: trans isn't scored).
+  Drawings: `oilBottle` (`bottlePath` from (y, half width) points),
+  `canolaSprig`. Canned chickpeas: no GS1 photos for any brand -> skipped.
+  NEXT: Dijon mustard (5 jars with photos: Hellmann's 7290112490582,
+  Maille 8720182556738 (E224 sulfite), Reine de Dijon 7290003054657, Master
+  Chef 7290105439581 (177 kcal / Na 2362), squeeze Reine 3563490014898;
+  frames in web/v/p/, label frames still to find), then light mayo / soy
+  sauce (only Yamasa low-sodium) / stock / breadcrumbs on Victory (categories קוסקוס-פתיתים-ואטריות, קטניות-ואורז,
   שימורי-זיתים, שימורים-בישול-ואפייה); GS1 photos exist only when the
   product page shows "frames 40" (vic.py prod).
   - [x] 1 Bugs (DONE, Dec 8): reminders any time ahead (alerts.ts: one

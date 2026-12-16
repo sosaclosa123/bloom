@@ -822,6 +822,73 @@ const RUNS = [
       await saved('couscous back to Mazon = the default', (k) => !k.brand?.['couscous-ww']);
       await p.keyboard.press('Escape');
     }
+    // ---- green olives (3 brands, per 100 g drained, red sodium label on each): Motola = the default
+    //      and the pick for the other two (less kcal + sat fat).
+    await openRecipe(he ? 'סלט יווני עם פטה' : 'Greek salad with feta');
+    const olRow = p.locator('.kt-ing2 > li', { hasText: he ? 'זיתים ירוקים' : 'green olives' });
+    if ((await olRow.count()) !== 1) bad(`greek salad: ${await olRow.count()} olive rows (want 1)`);
+    else {
+      await olRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`olives have ${n} brand tiles (want 3)`);
+      if ((await p.locator('.pr-cur .hl-red').count()) !== 1) bad('Motola olives: want 1 red label (sodium)');
+      if (await p.locator('.pr-better').count()) bad('Motola olives: a "healthier" card (want none)');
+      const ml = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ml.includes('117') || !ml.includes('1200') && !ml.includes('1,200')) bad(`Motola label: ${ml.slice(0, 260)}`);
+      if (!(he ? /מסונן|סינון/ : /drained/i).test(ml)) bad(`olive label should say drained: ${ml.slice(0, 200)}`);
+      await shot('olives');
+      await cut('olives');
+      await reachable('olives');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'בית השיטה' : 'Beit HaShita' }).click();
+      await settle();
+      const bl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!bl.includes('174') || !bl.includes('17')) bad(`Beit HaShita label: ${bl.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Beit HaShita olives', (k) => k.brand?.olives === 'beithashita-olives');
+      await p.waitForTimeout(200);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /מוטולה/ : /Motola/).test(bt) || !bt.includes('2.3') || !bt.includes('4')) bad(`Beit HaShita in use: healthier card should name Motola (sat fat 2.3 vs 4): ${bt.slice(0, 220)}`);
+      await cut('olives-bh');
+      await p.locator('.pr-better .btn').click();
+      await saved('olives back to Motola = the default', (k) => !k.brand?.olives);
+      await p.keyboard.press('Escape');
+    }
+    // ---- canola oil (3 brands, per 100 ml): Milomor = the default; all B, no red label, no pick.
+    await openRecipe(he ? 'עוף ואורז בסיר אחד' : 'One-pot chicken & rice');
+    const coRow = p.locator('.kt-ing2 > li', { hasText: he ? 'שמן קנולה' : 'canola oil' });
+    if ((await coRow.count()) !== 1) bad(`chicken & rice: ${await coRow.count()} canola rows (want 1)`);
+    else {
+      await coRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`canola has ${n} brand tiles (want 3)`);
+      if (await p.locator('.pr-cur .hl-red').count()) bad('Milomor canola: no red label');
+      if ((await p.locator('.pr-cur .pr-ns.g-b').count()) !== 1) bad('Milomor canola: want Nutri-Score B');
+      if (await p.locator('.pr-better').count()) bad('Milomor canola: a "healthier" card (want none)');
+      const cl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!cl.includes('828') || !cl.includes('92') || !cl.includes('—')) bad(`Milomor label: ${cl.slice(0, 260)}`);
+      if (!(he ? /מ״ל|מ"ל/ : /100 ml/).test(cl)) bad(`canola label should be per 100 ml: ${cl.slice(0, 200)}`);
+      await shot('canola');
+      await cut('canola');
+      await reachable('canola');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'ויליפוד' : 'Willi-Food' }).click();
+      await settle();
+      const wl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!wl.includes('824') || !wl.includes('91.6')) bad(`Willi-Food label: ${wl.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Willi-Food canola', (k) => k.brand?.['canola-oil'] === 'willifood-canola');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Willi-Food canola in use: a "healthier" card (want none)');
+      await cut('canola-wf');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'מילומור' : 'Milomor' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('canola back to Milomor = the default', (k) => !k.brand?.['canola-oil']);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

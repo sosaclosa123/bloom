@@ -3329,6 +3329,243 @@ function priNirCrushed() {
   <ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="none" stroke="${INK}" stroke-width="2"/>`;
 }
 
+// ---------------------------------------------------------------- green olive cans (Motola, Beit HaShita, Pri-Nir)
+
+/** A tall food can in a 3/4 view: `print(L, R)` is drawn on its side, then shading, rims and the lid with a ring pull. */
+function oliveCan(id: string, print: (L: number, R: number) => string, lid: 'silver' | 'gold', defs = '') {
+  const cx = 64;
+  const rx = 34;
+  const ry = 9;
+  const top = 24;
+  const bot = 110;
+  const L = cx - rx;
+  const R = cx + rx;
+  const body = `M${L} ${top}V${bot}A${rx} ${ry} 0 0 0 ${R} ${bot}V${top}A${rx} ${ry} 0 0 1 ${L} ${top}Z`;
+  const [a, b, c, d, line, ring] = lid === 'gold'
+    ? ['#a8893a', '#f1dc96', '#cdb064', '#9a7c2e', '#9c8236', '#c9b066']
+    : ['#8f949a', '#eef0f2', '#c3c7cc', '#80858b', '#7c8187', '#b5babf'];
+  return `<defs><clipPath id="${id}b"><path d="${body}"/></clipPath>${shade(`${id}h`, 0.3, 0.38)}${grad(`${id}l`, [[0, a], [0.35, b], [0.7, c], [1, d]])}${grad(`${id}r`, [[0, d], [0.3, b], [1, a]])}${defs}</defs>
+  <path d="${body}" fill="#f4f1ea"/>
+  <g clip-path="url(#${id}b)">${print(L, R)}
+  <path d="M${L} ${top}A${rx} ${ry} 0 0 0 ${R} ${top}V${top + 2.6}A${rx} ${ry} 0 0 1 ${L} ${top + 2.6}Z" fill="url(#${id}r)"/>
+  <path d="M${L} ${bot - 2.6}A${rx} ${ry} 0 0 0 ${R} ${bot - 2.6}V${bot + ry}H${L}Z" fill="url(#${id}r)"/>
+  <path d="${body}" fill="url(#${id}h)"/></g>
+  <path d="${body}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="url(#${id}l)"/>
+  <ellipse cx="${cx}" cy="${top}" rx="${rx - 2.6}" ry="${ry - 1.7}" fill="none" stroke="${line}" stroke-width=".8"/>
+  <ellipse cx="${cx}" cy="${top}" rx="${rx - 8}" ry="${ry - 3.2}" fill="none" stroke="${ring}" stroke-width=".6"/>
+  <path d="M${cx - 20} ${top - 3.6}Q${cx - 15} ${top - 8.4} ${cx - 7} ${top - 7.4}Q${cx} ${top - 6.4} ${cx - 2} ${top - 2.8}Q${cx - 9} ${top - 0.6} ${cx - 20} ${top - 3.6}Z" fill="#e3e3df" stroke="#8a8a84" stroke-width=".6"/>
+  <ellipse cx="${cx - 10}" cy="${top - 4.6}" rx="3.6" ry="1.5" fill="${ring}" stroke="#8a8a84" stroke-width=".5"/>
+  <ellipse cx="${cx}" cy="${top}" rx="${rx}" ry="${ry}" fill="none" stroke="${INK}" stroke-width="2"/>`;
+}
+
+/** A green olive at x, y (half length `s`), turned `rot` degrees; `pit` = the hole of a pitted olive. */
+function greenOlive(x: number, y: number, s: number, rot: number, pit = false, fill = '#a7b43a') {
+  const f = (v: number) => +v.toFixed(2);
+  return `<g transform="translate(${x} ${y}) rotate(${rot})"><ellipse rx="${s}" ry="${f(s * 0.74)}" fill="${fill}" stroke="#5d6a14" stroke-width=".5"/>
+  <ellipse cx="${f(-s * 0.3)}" cy="${f(-s * 0.32)}" rx="${f(s * 0.36)}" ry="${f(s * 0.16)}" fill="#fff" opacity=".45"/>${pit
+    ? `<ellipse cx="${f(s * 0.52)}" rx="${f(s * 0.26)}" ry="${f(s * 0.3)}" fill="#8a5a1c" stroke="#5d6a14" stroke-width=".4"/><ellipse cx="${f(s * 0.56)}" rx="${f(s * 0.14)}" ry="${f(s * 0.17)}" fill="#5a3410"/>`
+    : `<circle cx="${f(s * 0.9)}" r="${f(s * 0.1)}" fill="#6b5a1e"/>`}</g>`;
+}
+
+/**
+ * Motola "זיתים ירוקים נטולי גלעין" 560 g (photos: GS1 spin): a painted
+ * village house and green hills on a sky top, the red "מוטולה" box with a
+ * yellow edge, a green round "ללא חומר משמר / Preservative Free" badge with
+ * a leaf, big pitted green olives, the red sodium label, a blue band with
+ * white "זיתים ירוקים / נטולי גלעין" and "משקל לאחר סינון 275 גרם".
+ */
+function motolaOlives() {
+  const print = (L: number, R: number) => `<rect x="${L}" y="10" width="${R - L}" height="110" fill="url(#mosk)"/>
+  <path d="M${L} 46Q44 36 62 42T${R} 38V60H${L}Z" fill="#7ea84a"/>
+  <path d="M${L} 52Q50 44 70 50T${R} 46V64H${L}Z" fill="#5f8e36"/>
+  <g transform="translate(36 31)"><path d="M0 8L9 1L18 8Z" fill="#c8552e" stroke="#7a3216" stroke-width=".5"/><rect x="1.6" y="8" width="14.8" height="10" fill="#f6eee0" stroke="#9a8a72" stroke-width=".4"/>
+  <rect x="4" y="10.6" width="3.4" height="4.4" fill="#4e6b86"/><rect x="10.6" y="10.6" width="3.4" height="4.4" fill="#4e6b86"/></g>
+  <circle cx="33" cy="40" r="4.2" fill="#3f7a2c"/><circle cx="58" cy="37" r="3.4" fill="#3f7a2c"/>
+  <path d="M55 34H${R - 2}V49H55Z" fill="#d8231f" stroke="#f3c21b" stroke-width="1.4"/>
+  ${T(76, 45.4, 9.6, '#fff', 'מוטולה', 34, { weight: 900 })}
+  <rect x="${L}" y="56" width="${R - L}" height="30" fill="#c8c27e"/>
+  ${greenOlive(66, 66, 8, -12, true)}${greenOlive(84, 63, 7.4, 10, true)}${greenOlive(77, 78, 8.4, -4, true)}${greenOlive(57, 80, 7.2, 14, true)}${greenOlive(94, 77, 6.6, -18, true)}
+  <circle cx="40" cy="63" r="8.2" fill="#2e8a3a" stroke="#fff" stroke-width=".7"/>
+  ${T(40, 60.4, 3, '#fff', 'ללא', 7, { weight: 800 })}${T(40, 64.2, 2.6, '#fff', 'חומר משמר', 11, { weight: 800 })}
+  <path d="M36 68Q40 64 44 67Q40 70 36 68Z" fill="#9fd36a"/>
+  ${redMark(40, 80, 7.2, 'sodium')}
+  <path d="M${L} 88Q60 84 ${R} 89V120H${L}Z" fill="#1f56a8"/>
+  <path d="M${L} 86Q60 82 ${R} 87V89.6Q60 84.6 ${L} 88.6Z" fill="#9cc3ea"/>
+  ${T(70, 97.4, 6.4, '#fff', 'זיתים ירוקים', 42, { weight: 900 })}${T(70, 104.6, 6.4, '#fff', 'נטולי גלעין', 38, { weight: 900 })}
+  ${T(64, 110.4, 2.6, '#dbe8f7', 'משקל לאחר סינון 275 גרם', 30, { weight: 700 })}`;
+  return oliveCan('mo', print, 'silver', grad('mosk', [[0, '#9ec9ea'], [0.3, '#d9ecf6'], [0.5, '#eef5e4']], true));
+}
+
+/**
+ * Beit HaShita "זיתים ירוקים שלמים בינוניים" 560 g (photos: GS1 spin): a
+ * green top fading to lime, the red oval "בית השיטה" logo with a gold edge
+ * and an olive leaf, a blue wave band with white "זיתים ירוקים / שלמים
+ * בינוניים", a yellow "ללא חומר משמר" pill, whole green olives with a red
+ * chilli and a garlic clove, the red sodium label, "משקל לאחר סינון: 340 גרם".
+ */
+function beitHashitaOlives() {
+  const print = (L: number, R: number) => `<rect x="${L}" y="10" width="${R - L}" height="110" fill="url(#bhg)"/>
+  <ellipse cx="64" cy="45" rx="16" ry="10" fill="#d8231f" stroke="#e8b923" stroke-width="1.6"/>
+  ${T(64, 43.4, 6, '#fff', 'בית', 11, { weight: 900 })}${T(64, 50.4, 6, '#fff', 'השיטה', 20, { weight: 900 })}
+  <path d="M52 53Q62 50 76 52.4Q64 55.4 52 53Z" fill="#4f9a2e"/>
+  <path d="M${L} 58Q50 53 66 57T${R} 55V75Q80 71 64 75T${L} 74Z" fill="#2763b4"/>
+  <path d="M${L} 56Q50 51 66 55T${R} 53V55.6Q80 51.6 66 57.6T${L} 58.6Z" fill="#8fc0ec"/>
+  ${T(64, 64.4, 6, '#fff', 'זיתים ירוקים', 42, { weight: 900 })}${T(64, 71.4, 6, '#fff', 'שלמים בינוניים', 48, { weight: 900 })}
+  <rect x="46" y="76" width="36" height="5.6" rx="2.8" fill="#f2d33a"/>
+  ${T(64, 80.2, 3.4, '#8e1b1f', 'ללא חומר משמר', 28, { weight: 800 })}
+  ${greenOlive(46, 89, 6.8, -8, false, '#b9a23a')}${greenOlive(59, 87, 6.6, 12, false, '#c2a93e')}${greenOlive(72, 90, 6.8, -14, false, '#b39a34')}${greenOlive(52, 99, 7, 6, false, '#bda53c')}${greenOlive(66, 100, 6.8, -6, false, '#b49b35')}${greenOlive(40, 100, 6.4, 18, false, '#c0a73d')}
+  <path d="M80 87Q86 83 88 93Q86 99 83 95Q84 91 80 87Z" fill="#d82a1c" stroke="#8e1a10" stroke-width=".4"/>
+  <path d="M77 98Q81 92 85 98Q81 102 77 98Z" fill="#f4efe2" stroke="#b8ad94" stroke-width=".4"/>
+  ${redMark(89, 102, 6, 'sodium')}
+  ${T(58, 109.6, 2.6, '#1d2a14', 'משקל לאחר סינון: 340 גרם', 30, { weight: 800 })}`;
+  return oliveCan('bh', print, 'silver', grad('bhg', [[0, '#2f7f3a'], [0.32, '#86b33c'], [0.55, '#c8d86a'], [1, '#b9c95c']], true));
+}
+
+/**
+ * Pri-Nir "זיתים ירוקים נטולי גלעין" 560 g (photos: GS1 spin): white wooden
+ * planks, a red brush stroke with the green star and "פריניר" in green
+ * italic on white, a green brush box with white script "זיתים ירוקים /
+ * נטולי גלעין", the red sodium label, a white bowl of pitted green olives,
+ * the green "ללא חומרים משמרים" strip; a gold lid.
+ */
+function priNirOlives() {
+  const red = '#d92a1f';
+  const green = '#2f9a3e';
+  const star = `<g transform="translate(36 40) scale(1.2) translate(-53 -50)"><path d="M44 52L50.5 47.2L49.2 39.6L55.2 44.8L62 41.6L58.6 48.4L64 53.2L56.8 52.6L53.4 59.6L51.6 52.2Z" fill="${green}" stroke="#16602a" stroke-width=".7" stroke-linejoin="round"/></g>`;
+  const print = (L: number, R: number) => `<rect x="${L}" y="10" width="${R - L}" height="110" fill="#f6f4ef"/>
+  <path d="M${L + 16} 20V118M${L + 38} 20V118M${L + 58} 20V118" stroke="#dedad0" stroke-width=".6"/>
+  <path d="M${L} 24H${R}V46C${R - 10} 48 ${R - 20} 44 ${R - 30} 49C${R - 40} 53 ${R - 50} 47 ${L} 54Z" fill="${red}"/>
+  <path d="M${L + 20} 31L${R - 3} 28L${R - 2} 41L${L + 22} 44Z" fill="#fff"/>
+  ${T(73, 40.4, 9, green, 'פריניר', 34, { weight: 900 }).replace('<text ', '<text font-style="italic" ')}
+  ${star}
+  <path d="M${L + 4} 56L${R - 3} 53L${R - 1} 72L${L + 6} 75Z" fill="#2c8f3a"/>
+  ${T(64, 63.4, 6, '#fff', 'זיתים ירוקים', 40, { weight: 700, font: SCRIPT })}${T(64, 71, 6, '#fff', 'נטולי גלעין', 36, { weight: 700, font: SCRIPT })}
+  ${redMark(84, 82, 7, 'sodium')}
+  <path d="M38 92H86Q84 104 62 105Q40 104 38 92Z" fill="#fff" stroke="#b9b4a8" stroke-width=".6"/>
+  ${greenOlive(46, 90, 5.6, -10, true)}${greenOlive(56, 88, 5.8, 8, true)}${greenOlive(67, 89, 5.6, -6, true)}${greenOlive(77, 90, 5.4, 14, true)}${greenOlive(51, 95, 5.6, 4, true)}${greenOlive(63, 96, 5.8, -12, true)}${greenOlive(74, 96, 5.4, 10, true)}
+  <path d="M${L + 6} 107H${R - 8}L${R - 10} 113H${L + 4}Z" fill="${green}"/>
+  ${T(62, 111.4, 3.2, '#fff', 'ללא חומרים משמרים', 34, { weight: 800 })}`;
+  return oliveCan('pno', print, 'gold');
+}
+
+// ---------------------------------------------------------------- canola oil PET bottles (Milomor, Etz HaZait, Willi-Food)
+
+/** A smooth bottle outline through (y, half width) points from the top of the neck down (mirrored round x 64). */
+function bottlePath(pts: [number, number][], bottom: number) {
+  const f = (v: number) => +v.toFixed(2);
+  const side = (sign: number) => {
+    const p = pts.map(([y, w]) => [64 + sign * w, y] as const);
+    let d = '';
+    for (let i = 1; i < p.length - 1; i++) d += `Q${f(p[i][0])} ${f(p[i][1])} ${f((p[i][0] + p[i + 1][0]) / 2)} ${f((p[i][1] + p[i + 1][1]) / 2)}`;
+    const last = p[p.length - 1];
+    return { first: p[0], d: d + `L${f(last[0])} ${f(last[1])}`, last };
+  };
+  const r = side(1);
+  const l = side(-1);
+  const w = pts[pts.length - 1][1];
+  // Right side down, round bottom, left side up (the left side is the right side's points reversed).
+  const lp = pts.map(([y, ww]) => [64 - ww, y] as const).reverse();
+  let up = '';
+  for (let i = 1; i < lp.length - 1; i++) up += `Q${f(lp[i][0])} ${f(lp[i][1])} ${f((lp[i][0] + lp[i + 1][0]) / 2)} ${f((lp[i][1] + lp[i + 1][1]) / 2)}`;
+  void l;
+  return `M${f(r.first[0])} ${f(r.first[1])}${r.d}Q${f(64 + w)} ${bottom} 64 ${bottom}Q${f(64 - w)} ${bottom} ${f(lp[0][0])} ${f(lp[0][1])}${up}L${f(lp[lp.length - 1][0])} ${f(lp[lp.length - 1][1])}Z`;
+}
+
+/**
+ * A canola oil bottle: clear PET with the oil up to `level`, a screw cap (`cap` colour) on top,
+ * a few moulded ribs, and the `label` (drawn inside the body's clip).
+ */
+function oilBottle(id: string, pts: [number, number][], bottom: number, cap: string, level: number, oil: [string, string], label: string, ribs: number[] = []) {
+  const body = bottlePath(pts, bottom);
+  const top = pts[0][0];
+  const nw = pts[0][1];
+  return `<defs><clipPath id="${id}c"><path d="${body}"/></clipPath>${grad(`${id}o`, [[0, oil[1]], [0.3, oil[0]], [0.62, oil[0]], [1, oil[1]]])}${shade(`${id}h`, 0.16, 0.24)}</defs>
+  <path d="${body}" fill="#f3f5f2" opacity=".9"/>
+  <g clip-path="url(#${id}c)"><rect x="0" y="${level}" width="128" height="${bottom - level + 2}" fill="url(#${id}o)"/>
+  <ellipse cx="64" cy="${level}" rx="40" ry="1.4" fill="${oil[1]}" opacity=".7"/>
+  ${ribs.map((y) => `<path d="M20 ${y}H108" stroke="#fff" stroke-width=".9" opacity=".55"/><path d="M20 ${y + 1.2}H108" stroke="#000" stroke-width=".5" opacity=".08"/>`).join('')}
+  ${label}
+  <rect x="${64 - 14}" y="0" width="5" height="128" fill="#fff" opacity=".28"/>
+  <path d="${body}" fill="url(#${id}h)"/></g>
+  <path d="${body}" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="${64 - nw - 1.6}" y="${top - 1.6}" width="${2 * nw + 3.2}" height="2.2" rx=".8" fill="#e8ece6" stroke="${INK}" stroke-width=".9"/>
+  <path d="${rbox(64 - nw - 1, top - 9.6, 2 * nw + 2, 8.4, 1.6)}" fill="${cap}" stroke="${INK}" stroke-width="1.4"/>
+  <path d="M${64 - nw + 1} ${top - 7.6}V${top - 3}M${64 - nw + 4} ${top - 7.6}V${top - 3}M${64 + nw - 4} ${top - 7.6}V${top - 3}M${64 + nw - 1} ${top - 7.6}V${top - 3}" stroke="#000" stroke-width=".5" opacity=".2"/>`;
+}
+
+/** A sprig of yellow canola (rapeseed) flowers at x, y, scale k. */
+function canolaSprig(x: number, y: number, k: number, rot = 0) {
+  const fl = (cx: number, cy: number, r: number) =>
+    `<g transform="translate(${cx} ${cy})">${[0, 90, 180, 270].map((a) => `<ellipse cx="${r * 0.6}" rx="${r * 0.62}" ry="${r * 0.42}" transform="rotate(${a + 20})" fill="#f7d21c" stroke="#c99a06" stroke-width=".25"/>`).join('')}<circle r="${r * 0.28}" fill="#e0a80a"/></g>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M0 14Q1 6 0 -4M0 4Q4 1 6 -2M0 0Q-4 -3 -6 -6" fill="none" stroke="#5f9a2a" stroke-width=".9"/>
+  ${fl(0, -6, 2.6)}${fl(5.6, -3.6, 2.3)}${fl(-5.6, -7.6, 2.3)}${fl(2.6, -10, 2)}${fl(-2.4, -11.6, 1.8)}</g>`;
+}
+
+/**
+ * Milomor (Shemen Industries) "שמן קנולה מזוכך" 1 L (photos: GS1 spin):
+ * golden oil in a waisted ribbed bottle with a dark green cap; a black
+ * wrap label with yellow canola flowers, "שמן קנולה מזוכך" in yellow, a
+ * round blue "תוצרת ישראל" badge, small green icons, and a red band with
+ * the green oval "מילומור" logo.
+ */
+function milomorCanola() {
+  const label = `<rect x="0" y="74" width="128" height="24" fill="#1d1a17"/>
+  <rect x="0" y="98" width="128" height="10" fill="#d8231f"/>
+  ${canolaSprig(66, 96, 0.95, -8)}${canolaSprig(59, 97, 0.75, 12)}
+  ${T(64, 79.6, 4.2, '#f5c518', 'שמן קנולה מזוכך', 27, { weight: 800 })}
+  <circle cx="74.6" cy="86.4" r="3.6" fill="#fff" stroke="#2350a0" stroke-width=".7"/><path d="M72.4 86L74.6 84L76.8 86Z" fill="#2350a0"/>
+  ${T(74.6, 88.6, 1.3, '#2350a0', 'תוצרת ישראל', 5.4, { weight: 800 })}
+  <rect x="50" y="83" width="4.6" height="3.6" rx=".7" fill="#2f8a3a"/><rect x="50" y="88" width="4.6" height="3.6" rx=".7" fill="#2f8a3a"/>
+  <ellipse cx="64" cy="103" rx="10.6" ry="3.8" fill="#2f8a3a" stroke="#fff" stroke-width=".7"/>
+  ${T(64, 104.6, 4, '#fff', 'מילומור', 16, { weight: 900 })}`;
+  return oilBottle('mlc', [[18, 5], [22, 6], [30, 15], [38, 16.5], [48, 14.5], [56, 16], [64, 16.6], [116, 16.6]], 121, '#1f6b3a', 30, ['#f4c43a', '#d99a12'], label, [40, 44, 58, 62, 112]);
+}
+
+/**
+ * Etz HaZait "קנולה מועשר בויטמין E" 1 L (photos: GS1 spin): a bulb-and-
+ * waist bottle with a green cap; a white label with the dark green oval
+ * "עץ הזית" logo (a tree) under "בריאות מהטבע", a big green "קנולה", a
+ * green swoosh "מועשר בויטמין" with a round "E", "שמן קנולה מזוכך",
+ * broccoli and snow peas at the bottom, "1 ליטר".
+ */
+function etzHazaitCanola() {
+  const green = '#1f7a3a';
+  const label = `<rect x="0" y="68" width="128" height="52" fill="#fbfaf4"/>
+  ${T(64, 72, 1.9, green, 'בריאות מהטבע', 13, { weight: 700 })}
+  <ellipse cx="64" cy="77.4" rx="8.4" ry="4.6" fill="#1b4d2a" stroke="#c9a64a" stroke-width=".5"/>
+  <path d="M61 77.4Q64 73.4 67 77.4M64 77.4V79.6" fill="none" stroke="#f3d35a" stroke-width=".9"/><circle cx="64" cy="75.8" r="2" fill="#f3d35a"/>
+  ${T(64, 81, 1.8, '#fff', 'עץ הזית', 7.6, { weight: 800 })}
+  ${T(64, 90.6, 7.6, green, 'קנולה', 26, { weight: 900 })}
+  <path d="M47 93H82Q80.6 96.6 79 97.6H47Z" fill="${green}"/>
+  <circle cx="50.6" cy="95.3" r="2.8" fill="#fff" stroke="${green}" stroke-width=".6"/>${T(50.6, 96.6, 3.2, green, 'E', 2.2, { weight: 900 })}
+  ${T(67, 96.5, 3, '#fff', 'מועשר בויטמין', 21, { weight: 800 })}
+  ${T(64, 102.4, 3.2, green, 'שמן קנולה מזוכך', 24, { weight: 700 })}
+  <path d="M44 106Q60 103 86 107V120H44Z" fill="#8cc04a"/>
+  ${[[53, 111], [59, 113], [70, 112], [76, 110]].map(([x, y]) => `<g fill="#2e7a2a" stroke="#1d5a1d" stroke-width=".3"><circle cx="${x}" cy="${y}" r="2.2"/><circle cx="${x + 1.8}" cy="${y - 0.9}" r="1.7"/><circle cx="${x - 1.7}" cy="${y - 1}" r="1.6"/></g><path d="M${x} ${y + 1.8}V${y + 4.4}" stroke="#6aa64a" stroke-width="1.2"/>`).join('')}
+  <path d="M61 116Q66 110 71 115Q66 118 61 116Z" fill="#a8d46a" stroke="#5f9a2a" stroke-width=".4"/><circle cx="67" cy="117.6" r="1.4" fill="#f08a1e"/>`;
+  return oilBottle('ezc', [[20, 5], [23, 6], [30, 13], [38, 17], [48, 15.4], [56, 13.8], [65, 17.4], [116, 17.4]], 121, '#1f6b3a', 32, ['#f3e48a', '#d8bf4a'], label, [58, 61]);
+}
+
+/**
+ * Willi-Food "קנולה" 1 L (photos: GS1 spin): a tall slim bottle of pale
+ * oil with a yellow cap; a light green label with the red oval "ויליפוד"
+ * logo, a green band with white "קנולה", "שמן קנולה מזוכך / Refined Canola
+ * Oil", yellow canola flowers, the round green "הסימון הירוק" mark and
+ * "תכולה: 1 ליטר".
+ */
+function williFoodCanola() {
+  const label = `<rect x="0" y="64" width="128" height="50" fill="url(#wfl)"/>
+  <ellipse cx="64" cy="69" rx="9.4" ry="3.2" fill="#fff" stroke="#d8231f" stroke-width=".6"/>
+  <ellipse cx="64" cy="69" rx="8.2" ry="2.3" fill="#d8231f"/>${T(64, 70.3, 3, '#fff', 'ויליפוד', 11, { weight: 900 })}
+  <rect x="49" y="74" width="30" height="8" fill="#2f9a3e"/>${T(64, 80.8, 6.6, '#fff', 'קנולה', 20, { weight: 900 })}
+  ${T(64, 86.6, 3.2, '#2b5a1c', 'שמן קנולה מזוכך', 22, { weight: 700 })}${T(64, 90.4, 2.6, '#2b5a1c', 'Refined Canola Oil', 20, { weight: 700 })}
+  ${canolaSprig(72, 106, 0.8, 6)}${canolaSprig(66, 110, 0.6, -10)}
+  <circle cx="56" cy="98" r="4" fill="#4caa3a" stroke="#fff" stroke-width=".7"/><circle cx="56" cy="98" r="1.7" fill="none" stroke="#fff" stroke-width=".6"/>
+  ${T(60, 111, 2.2, '#2b5a1c', 'תכולה: 1 ליטר', 12, { weight: 800 })}`;
+  return oilBottle('wfc', [[12, 5], [16, 6], [24, 14], [30, 16], [117, 16]], 122, '#f2b51e', 26, ['#f6f0b8', '#e3d77a'], label, [40, 48, 116]).replace('<defs>', `<defs>${grad('wfl', [[0, '#f3f6d8'], [0.5, '#e4efb4'], [1, '#c8e08a']], true)}`);
+}
+
 /**
  * Mutti Polpa 3 x 400 g (photos: GS1 spin): the card sleeve round three cans
  * in a 3/4 view: blue round seal with "POLPA / FINELY CHOPPED TOMATOES" and
@@ -3573,6 +3810,12 @@ const PICS: Record<string, () => string> = {
   'barilla-pasta': barillaPasta,
   'molisana-pasta': molisanaPasta,
   'prinir-crushed': priNirCrushed,
+  'motola-olives': motolaOlives,
+  'beithashita-olives': beitHashitaOlives,
+  'prinir-olives': priNirOlives,
+  'milomor-canola': milomorCanola,
+  'etzhazait-canola': etzHazaitCanola,
+  'willifood-canola': williFoodCanola,
   'mutti-crushed': muttiCrushed,
   'mazon-couscous-ww': mazonCouscous,
   'sugat-couscous-ww': sugatCouscous,

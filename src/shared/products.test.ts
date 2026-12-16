@@ -382,6 +382,40 @@ describe('healthier brand', () => {
     expect(whyBetter(mz, sg, cc)).toEqual([{ k: 'fiber', a: 8.2, b: 6.7 }, { k: 'protein', a: 11.6, b: 10.1 }, { k: 'butKcal', a: 357, b: 338 }]);
     expect(healthierThan(list, mz, cc)).toBeNull();
   });
+  it('green olives: labels per 100 g drained as printed; red sodium on every front; Motola is the pick (less kcal + sat fat)', () => {
+    const ol = INGREDIENT.get('olives')!;
+    const list = productsOf(PRODUCTS, 'olives');
+    expect(list.map((p) => p.id).sort()).toEqual(['beithashita-olives', 'motola-olives', 'prinir-olives']);
+    for (const p of list) {
+      expect(p.drained, p.id).toBe(true);
+      expect(redOf(p, ol), p.id).toEqual(['sodium']);
+      expect(p.notPrinted, p.id).toEqual(['fiber']);
+      expect(gradeOf(p, ol)?.grade, p.id).toBe('d');
+      // Each label adds up (no fiber line): 4 x protein + 4 x carbs + 9 x fat, within 2 kcal.
+      expect(Math.abs(4 * p.n.protein + 4 * p.n.carbs + 9 * p.n.fat - p.n.kcal), p.id).toBeLessThanOrEqual(2);
+    }
+    // Acetic acid (vinegar) is a food acid, not a preservative: the cans say "no preservatives".
+    expect(addClass('E260')).toBe('other');
+    expect(DEFAULT_PRODUCT.olives).toBe('motola-olives');
+    const mo = P('motola-olives');
+    expect(healthierThan(list, mo, ol)).toBeNull();
+    expect(healthierThan(list, P('prinir-olives'), ol)?.id).toBe('motola-olives');
+    expect(whyBetter(mo, P('beithashita-olives'), ol)).toEqual([{ k: 'kcal', n: 57 }, { k: 'sat', a: 2.3, b: 4 }]);
+  });
+  it('canola oil: labels per 100 ml as printed; all Nutri-Score B, no red label, no pick (within 1 g sat fat)', () => {
+    const co = INGREDIENT.get('canola-oil')!;
+    const list = productsOf(PRODUCTS, 'canola-oil');
+    expect(list.map((p) => p.id).sort()).toEqual(['etzhazait-canola', 'milomor-canola', 'willifood-canola']);
+    for (const p of list) {
+      expect(p.perMl, p.id).toBe(0.915);
+      expect(redOf(p, co), p.id).toEqual([]);
+      expect(gradeOf(p, co)?.grade, p.id).toBe('b');
+      expect(Math.abs(9 * p.n.fat - p.n.kcal), p.id).toBeLessThanOrEqual(1);
+      expect(healthierThan(list, p, co), p.id).toBeNull();
+    }
+    expect(P('milomor-canola').notPrinted).toEqual(['sugars', 'fiber']);
+    expect(DEFAULT_PRODUCT['canola-oil']).toBe('milomor-canola');
+  });
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');

@@ -80,6 +80,8 @@ export function addClass(e: string): AddClass {
   if (!m) return 'other';
   const n = +m[1];
   if (n >= 100 && n < 200) return 'color';
+  // E260 acetic acid (= vinegar) is used as a food acid: packs that list it say "no preservatives".
+  if (n === 260) return 'other';
   if ((n >= 200 && n <= 252) || (n >= 280 && n <= 285) || n === 1105) return 'preservative';
   if ((n >= 950 && n <= 969) || n === 420 || n === 421 || n === 953) return 'sweetener';
   return 'other';

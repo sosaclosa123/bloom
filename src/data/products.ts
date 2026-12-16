@@ -59,6 +59,11 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   prinir: { he: 'פריניר', en: 'Pri-Nir' },
   mutti: { he: 'מוטי', en: 'Mutti' },
   mazon: { he: 'קוסקוס מזון', en: 'Couscous Mazon' },
+  beithashita: { he: 'בית השיטה', en: 'Beit HaShita' },
+  motola: { he: 'מוטולה', en: 'Motola' },
+  willifood: { he: 'ויליפוד', en: 'Willi-Food' },
+  etzhazait: { he: 'עץ הזית', en: 'Etz HaZait' },
+  milomor: { he: 'מילומור', en: 'Milomor' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -530,6 +535,49 @@ export const PRODUCTS: Product[] = [
     n: N(338, 10.1, 77.3, 1.6, 1.7, 0, 5, 6.7), notPrinted: ['satFat'], red: [],
     ingHe: 'סולת חיטה מלאה - מכיל גלוטן.', ingEn: 'Whole wheat semolina - contains gluten.', adds: [], checked: '2026-12-15',
   },
+  // ---- green olives in cans (owner chose green olives, Dec 16: the only olives with readable
+  //      labels). Every label is per 100 g DRAINED (the recipes weigh drained olives too); no fiber
+  //      line (notPrinted; `n` keeps the MoH olives' 3.2 for comparison only). All three fronts
+  //      carry the red "high sodium" label.
+  {
+    // Motola "זיתים ירוקים נטולי גלעין" Pitted green olives, 560 g, drained 275 g (label frame 16).
+    id: 'motola-olives', ing: 'olives', brand: 'motola', he: 'זיתים ירוקים נטולי גלעין', en: 'Pitted green olives', size: '560 g', code: '7290002317081',
+    n: N(117, 0.6, 6.1, 0, 10, 2.3, 1200, 3.2), drained: true, notPrinted: ['fiber'], red: ['sodium'],
+    ingHe: 'זיתים (49%), מים, מלח, חומצת מאכל (חומצה אצטית, חומצה ציטרית), תבלינים.', ingEn: 'Olives (49%), water, salt, acidity regulators (acetic acid, citric acid), spices.', adds: ['E260', 'E330'], checked: '2026-12-16',
+  },
+  {
+    // Beit HaShita "זיתים ירוקים שלמים בינוניים" Whole medium green olives, 560 g, drained 340 g (label frame 16, list frame 26).
+    id: 'beithashita-olives', ing: 'olives', brand: 'beithashita', he: 'זיתים ירוקים שלמים', en: 'Whole green olives', size: '560 g', code: '7290113192324',
+    n: N(174, 1.3, 4, 0, 17, 4, 1200, 3.2), drained: true, notPrinted: ['fiber'], red: ['sodium'],
+    ingHe: 'זיתים, מים, מלח, חומצת מאכל (חומצה אצטית), מיצוי פלפל אדום חריף, מיצוי שום.', ingEn: 'Olives, water, salt, acidity regulator (acetic acid), hot red pepper extract, garlic extract.', adds: ['E260'], checked: '2026-12-16',
+  },
+  {
+    // Pri-Nir "זיתים ירוקים נטולי גלעין" Pitted green olives, 560 g, drained 275 g (label frame 31).
+    id: 'prinir-olives', ing: 'olives', brand: 'prinir', he: 'זיתים ירוקים נטולי גלעין', en: 'Pitted green olives', size: '560 g', code: '7290013284112',
+    n: N(162, 1.3, 4.2, 0, 15.5, 3.5, 1100, 3.2), drained: true, notPrinted: ['fiber'], red: ['sodium'],
+    ingHe: 'זיתים, מים, מלח שולחן, מווסת חומציות (חומצה אצטית), תבלינים.', ingEn: 'Olives, water, table salt, acidity regulator (acetic acid), spices.', adds: ['E260'], checked: '2026-12-16',
+  },
+  // ---- canola oil (refined, 1 L bottles). Labels per 100 ml as printed (GS1 pack photos;
+  //      `perMl` 0.915 like olive oil: canola at 20 °C is 0.914-0.92 g/ml); no fiber line.
+  {
+    // Milomor (Shemen Industries, Haifa; "תוצרת ישראל") "שמן קנולה מזוכך" 1 L (label frame 1):
+    // no sugars line; cholesterol "less than 2.5". Only canola oil.
+    id: 'milomor-canola', ing: 'canola-oil', brand: 'milomor', he: 'שמן קנולה מזוכך', en: 'Refined canola oil', size: '1 L', code: '7290002374312',
+    n: N(828, 0, 0, 0, 92, 6, 0, 0), perMl: 0.915, notPrinted: ['sugars', 'fiber'], red: [],
+    ingHe: 'שמן קנולה מזוכך.', ingEn: 'Refined canola oil.', adds: [], checked: '2026-12-16',
+  },
+  {
+    // Etz HaZait "קנולה מועשר בויטמין E" 1 L (label frame 31): vitamin E 30 mg (from soy).
+    id: 'etzhazait-canola', ing: 'canola-oil', brand: 'etzhazait', he: 'שמן קנולה מזוכך מועשר בויטמין E', en: 'Refined canola oil with vitamin E', size: '1 L', code: '7290002692393',
+    n: N(828, 0, 0, 0, 92, 6, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
+    ingHe: 'שמן קנולה מזוכך, ויטמין E (ממקור סויה).', ingEn: 'Refined canola oil, vitamin E (from soy).', adds: [], checked: '2026-12-16',
+  },
+  {
+    // Willi-Food "קנולה" 1 L, made in Ukraine (Delta Wilmar) (label frame 21): sat fat 7, trans fat 1.4.
+    id: 'willifood-canola', ing: 'canola-oil', brand: 'willifood', he: 'שמן קנולה מזוכך', en: 'Refined canola oil', size: '1 L', code: '7290010259977',
+    n: N(824, 0, 0, 0, 91.6, 7, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
+    ingHe: 'שמן לפתית מזוכך (קנולה).', ingEn: 'Refined rapeseed (canola) oil.', adds: [], checked: '2026-12-16',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -567,4 +615,8 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'crushed-tomatoes': 'prinir-crushed',
   // Closest to the MoH whole wheat couscous in protein, carbs and fiber.
   'couscous-ww': 'mazon-couscous-ww',
+  // Closest to the MoH olives (124 kcal, fat 12.1): Motola 117 / 10.
+  olives: 'motola-olives',
+  // Made in Israel, only canola oil (all three labels are within 1 g of the MoH canola oil).
+  'canola-oil': 'milomor-canola',
 };
