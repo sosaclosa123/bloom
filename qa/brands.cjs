@@ -1025,6 +1025,38 @@ const RUNS = [
       await saved('butter back to Tnuva = the default', (k) => !k.brand?.butter);
       await p.keyboard.press('Escape');
     }
+    // ---- quinoa (2 bags, no red labels, no pick: Sugat has fewer kcal + more fiber, HaNamal more protein)
+    await openRecipe(he ? 'קערת קינואה ועוף' : 'Chicken quinoa bowl');
+    const quRow = p.locator('.kt-ing2 > li', { hasText: he ? 'קינואה' : 'Quinoa' });
+    if ((await quRow.count()) !== 1) bad(`quinoa bowl: ${await quRow.count()} quinoa rows (want 1)`);
+    else {
+      await quRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`quinoa has ${n} brand tiles (want 2)`);
+      if (await p.locator('.pr-label .hl-red').count()) bad('HaNamal quinoa: no red label');
+      if (await p.locator('.pr-better').count()) bad('HaNamal quinoa: a "healthier" card (want none)');
+      const hl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!hl.includes('380') || !hl.includes('0.7') || !hl.includes('—')) bad(`HaNamal quinoa label: ${hl.slice(0, 260)}`);
+      await shot('quinoa');
+      await cut('quinoa');
+      await reachable('quinoa');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'סוגת' : 'Sugat' }).click();
+      await settle();
+      const sl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sl.includes('352') || !sl.includes('8.3')) bad(`Sugat quinoa label: ${sl.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Sugat quinoa', (k) => k.brand?.quinoa === 'sugat-quinoa');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Sugat quinoa in use: a "healthier" card (want none)');
+      await cut('quinoa-sugat');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'הנמל' : 'HaNamal' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('quinoa back to HaNamal = the default', (k) => !k.brand?.quinoa);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

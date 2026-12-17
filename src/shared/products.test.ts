@@ -495,6 +495,24 @@ describe('healthier brand', () => {
     }
     expect(DEFAULT_PRODUCT.butter).toBe('tnuva-butter');
   });
+  it('quinoa: HaNamal = the default (closest to the MoH quinoa), no pick (less kcal vs more protein)', () => {
+    const qu = INGREDIENT.get('quinoa')!;
+    const list = productsOf(PRODUCTS, 'quinoa');
+    expect(list.map((p) => p.id).sort()).toEqual(['hanamal-quinoa', 'sugat-quinoa']);
+    const hn = P('hanamal-quinoa');
+    const sg = P('sugat-quinoa');
+    // HaNamal: fiber outside the carbs at 2 kcal; Sugat: fiber inside the carbs at 0 kcal.
+    expect(Math.abs(4 * hn.n.protein + 4 * hn.n.carbs + 9 * hn.n.fat + 2 * hn.n.fiber - hn.n.kcal)).toBeLessThanOrEqual(1);
+    expect(Math.abs(4 * sg.n.protein + 4 * (sg.n.carbs - sg.n.fiber) + 9 * sg.n.fat - sg.n.kcal)).toBeLessThanOrEqual(1);
+    for (const p of list) {
+      expect(redOf(p, qu), p.id).toEqual([]);
+      expect(p.adds, p.id).toEqual([]);
+      expect(p.notPrinted, p.id).toEqual(['sugars']);
+    }
+    expect(healthierThan(list, hn, qu)).toBeNull();
+    expect(healthierThan(list, sg, qu)).toBeNull();
+    expect(DEFAULT_PRODUCT.quinoa).toBe('hanamal-quinoa');
+  });
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');

@@ -171,7 +171,9 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   Jan 2027"); goals' "a month" stays calendar months. Each person's own
   choice is used on both their Mine and Shared pages (owner chose).
   Logic: `periodOf` / `periodKeyFor` / `MonthRef` in money.ts (tested);
-  QA `qa/run.sh wallet-month.cjs`.
+  QA `qa/run.sh wallet-month.cjs`. Dec 17: owner saw amounts / payments
+  "change": checked old vs new code (7,200 random months, From the 1st =
+  identical, nothing doubled); cause = their From the 10th + "Spent so far".
   Layout: two columns that scroll separately (this month | year, goals,
   payments); one column on narrow windows. Money numbers use the Outfit font.
 - **Repeating stickers** follow their event from the day added; editing asks
@@ -564,8 +566,18 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   for Tnuva + Euro = Valio (less sat fat; Nutri-Score sat/fat ratio).
   Drawings `butterBrick` (foil brick, folded end), `silver`, `tnuvaButter`,
   `euroButter`, `valioButter`. QA brands.cjs: "Pancakes".
-  NEXT (by recipe count, packaged + brands really differ): whole wheat pasta, canned corn, coconut
-  milk, amba, quinoa. NOT worth brands: single foods that are the same in
+  QUINOA DONE (Dec 17): per 100 g dry, no sugars line on either: HaNamal
+  500 g 0835811008743 (the bag prints UPC 0 835811 008743; default, matches
+  the MoH quinoa; Hebrew label sat 0.7 used, its English panel says 1;
+  fiber outside carbs at 2 kcal), Sugat 500 g 7290100700273 (352; fiber 8.3
+  inside carbs at 0 kcal). Both A, no pick (Sugat less kcal + more fiber,
+  HaNamal more protein). Drawings `standBag` (any-size bag), `crimpTop`,
+  `quinoaSeeds`, `haNamalQuinoa`, `sugatQuinoa`. QA brands.cjs: "Chicken
+  quinoa bowl". SKIPPED Dec 17: whole wheat pasta (only Barilla on
+  Victory), canned corn (no GS1 photos for any brand), amba (only HaNamal).
+  NEXT: coconut milk (3 packs with photos: Master Chef light can
+  7290114604925, Taste of Asia can 7290012911477, Master Chef carton
+  7290117381199; MoH coconut milk = 230 kcal / fat 23.8). NOT worth brands: single foods that are the same in
   every pack (salt, spices, sugar, almonds, sesame, raisins, dates, nuts).
   Search Victory (categories in web/raw/cats.txt; slugs saved in
   web/c/cat-*.json); GS1 photos only when `vic.py prod` shows "frames 40".

@@ -70,6 +70,7 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   masterchef: { he: 'מאסטר שף', en: 'Master Chef' },
   euro: { he: 'יורו', en: 'Euro' },
   valio: { he: 'ואליו', en: 'Valio' },
+  hanamal: { he: 'הנמל', en: 'HaNamal' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -671,6 +672,20 @@ export const PRODUCTS: Product[] = [
     n: N(731, 0.6, 0.8, 0.1, 82, 48, 8, 0), notPrinted: ['sugars', 'fiber'], red: [],
     ingHe: 'שמנת מפוסטרת, תרבית לקטית.', ingEn: 'Pasteurised cream, lactic culture.', adds: [], checked: '2026-12-16',
   },
+  // QUINOA (Dec 17, GS1 photos; per 100 g dry, neither prints a sugars line).
+  {
+    // HaNamal "קינואה יבשה" 500 g (Hebrew label frame 11; the English panel on the back says sat fat 1:
+    // the Israeli label, 0.7, is used). Fiber listed outside the carbs (counts 2 kcal). Closest to the MoH quinoa.
+    id: 'hanamal-quinoa', ing: 'quinoa', brand: 'hanamal', he: 'קינואה יבשה', en: 'Dried quinoa', size: '500 g', code: '0835811008743',
+    n: N(380, 14, 64, 0, 6, 0.7, 5, 7), notPrinted: ['sugars'], red: [],
+    ingHe: 'קינואה יבשה.', ingEn: 'Dried quinoa.', adds: [], checked: '2026-12-17',
+  },
+  {
+    // Sugat "קינואה" 500 g (label frame 11): carbs 70.3 "of which" fiber 8.3 (fiber inside the carbs, 0 kcal).
+    id: 'sugat-quinoa', ing: 'quinoa', brand: 'sugat', he: 'קינואה', en: 'Quinoa', size: '500 g', code: '7290100700273',
+    n: N(352, 11.5, 70.3, 0, 6.4, 0.8, 0, 8.3), notPrinted: ['sugars'], red: [],
+    ingHe: 'קינואה.', ingEn: 'Quinoa.', adds: [], checked: '2026-12-17',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -720,4 +735,6 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   breadcrumbs: 'osem-breadcrumbs',
   // Closest to the Ministry of Health butter (kcal, sat fat, salt).
   butter: 'tnuva-butter',
+  // Closest to the Ministry of Health quinoa (fiber, sat fat, salt).
+  quinoa: 'hanamal-quinoa',
 };

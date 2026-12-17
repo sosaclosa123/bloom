@@ -4200,6 +4200,135 @@ function valioButter() {
   return butterBrick('vb', { front, frontFill: '#e6e8eb', top: '#1c1c1c', side: '#151515', fold: '#bba25a', defs });
 }
 
+// ---------------------------------------------------------------- quinoa (HaNamal, Sugat: 500 g standing bags)
+
+interface Bag { x0: number; x1: number; yt: number; yb: number; dx: number; dy: number }
+
+/** A standing bag in 3/4 view (like `flourBag`, any size): front + skewed side gusset, `top` drawn first. */
+function standBag(id: string, g: Bag, o: { front: string; frontFill: string; side: string; sideFill: string; top: string; defs?: string }) {
+  const { x0, x1, yt, yb, dx, dy } = g;
+  const a = dx / 20;
+  const skew = `matrix(${a} ${-dy / 20} 0 1 ${+(x1 - x1 * a).toFixed(2)} ${+((x1 * dy) / 20).toFixed(2)})`;
+  const front = `M${x0} ${yt}H${x1}V${yb}H${x0}Z`;
+  const side = `M${x1} ${yt}L${x1 + dx} ${yt - dy}V${yb - dy}L${x1} ${yb}Z`;
+  return `<defs>${shade(`${id}h`, 0.06, 0.12)}<clipPath id="${id}f"><path d="${front}"/></clipPath><clipPath id="${id}s"><path d="${side}"/></clipPath>${o.defs ?? ''}</defs>
+  ${o.top}
+  <path d="${side}" fill="${o.sideFill}"/>
+  <g clip-path="url(#${id}s)"><g transform="${skew}">${o.side}</g><path d="${side}" fill="#000" opacity=".14"/></g>
+  <path d="${front}" fill="${o.frontFill}"/>
+  <g clip-path="url(#${id}f)">${o.front}</g>
+  <path d="${front}" fill="url(#${id}h)"/>
+  <path d="${side}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="${front}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/** Quinoa seeds: small round dots in cream / beige, one path per colour; `keep` = only where it says yes. */
+function quinoaSeeds(n: number, box: [number, number, number, number], seed: number, w: number, keep?: (x: number, y: number) => boolean) {
+  const [x, y, bw, bh] = box;
+  const r = rng(seed);
+  const colors = ['#efe2c0', '#dcc596', '#f7efd8', '#c9ad78', '#b89a6a'];
+  const d = colors.map(() => '');
+  for (let k = 0, made = 0; k < n * 5 && made < n; k++) {
+    const cx = x + r() * bw;
+    const cy = y + r() * bh;
+    const c = Math.floor(r() * colors.length);
+    if (keep && !keep(cx, cy)) continue;
+    d[c] += `M${cx.toFixed(1)} ${cy.toFixed(1)}h0`;
+    made++;
+  }
+  return d.map((p, i) => (p ? `<path d="${p}" stroke="${colors[i]}" stroke-width="${w}" stroke-linecap="round"/>` : '')).join('');
+}
+
+/** A crimped heat-sealed top (plastic bag): a band over the front and side with fine vertical ribs. */
+function crimpTop(g: Bag, fill: string, h = 6) {
+  const { x0, x1, yt, dx, dy } = g;
+  const ribs = Array.from({ length: Math.floor((x1 - x0) / 2.4) }, (_, i) => `M${+(x0 + 1.6 + i * 2.4).toFixed(1)} ${yt - h + 1}V${yt - 0.6}`).join('');
+  const band = `M${x0} ${yt}V${yt - h}H${x1}L${x1 + dx} ${yt - h - dy}V${yt - dy}L${x1} ${yt}Z`;
+  return `<path d="${band}" fill="${fill}"/><path d="${ribs}" stroke="#000" stroke-width=".5" opacity=".18"/>
+  <path d="M${x1} ${yt - h}V${yt}" stroke="${INK}" stroke-width="1"/>
+  <path d="${band}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+}
+
+const QN: Bag = { x0: 28, x1: 92, yt: 32, yb: 122, dx: 9, dy: 4 };
+
+/**
+ * HaNamal "קינואה יבשה" 500 g (GS1 spin): royal blue bag, the white "הנמל"
+ * name with a swoosh, "מוצרים טובים לבית" and the red "מהדרין" ribbon,
+ * "קינואה יבשה / Dried Quinoa", a green line, then a burlap sack full of
+ * quinoa with the green "500 גרם" disc; light blue gussets with a green line.
+ */
+function haNamalQuinoa() {
+  const g = QN;
+  const X = (fx: number) => +(g.x0 + (g.x1 - g.x0) * fx).toFixed(1);
+  const Y = (fy: number) => +(g.yt + (g.yb - g.yt) * fy).toFixed(1);
+  const blue = '#1f4fb4';
+  const defs = grad('hnb', [[0, '#2558c0'], [1, '#1a43a0']], true);
+  const sack = `M${X(0.04)} ${Y(0.62)}C${X(0.2)} ${Y(0.54)} ${X(0.75)} ${Y(0.52)} ${X(0.97)} ${Y(0.6)}L${X(1)} ${Y(1)}H${X(0)}Z`;
+  const pile = (x: number, y: number) => ((x - X(0.5)) / ((g.x1 - g.x0) * 0.38)) ** 2 + ((y - Y(0.72)) / ((g.yb - g.yt) * 0.16)) ** 2 < 1;
+  const front = `<rect x="${g.x0}" y="${g.yt}" width="64" height="90" fill="url(#hnb)"/>
+  <path d="${sack}" fill="#a77b46"/>
+  <path d="${sack}" fill="none" stroke="#6e4c26" stroke-width=".7"/>
+  <path d="M${X(0.08)} ${Y(0.7)}H${X(0.95)}M${X(0.05)} ${Y(0.8)}H${X(0.97)}M${X(0.04)} ${Y(0.9)}H${X(0.98)}" stroke="#8a6234" stroke-width=".5" stroke-dasharray="1 .6" opacity=".7"/>
+  <ellipse cx="${X(0.5)}" cy="${Y(0.72)}" rx="24.5" ry="14.6" fill="#c8ad78"/>
+  ${quinoaSeeds(620, [X(0.1), Y(0.55), 52, 30], 21, 1.5, pile)}
+  <path d="M${g.x0} ${Y(0.555)}H${g.x1}" stroke="#7cc242" stroke-width="2.2"/>
+  ${T(X(0.5), Y(0.17), 9.4, '#fff', 'הנמל', 26, { weight: 900 })}
+  <path d="M${X(0.18)} ${Y(0.215)}Q${X(0.5)} ${Y(0.27)} ${X(0.88)} ${Y(0.16)}" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+  ${T(X(0.52), Y(0.235), 2.3, '#fff', 'מוצרים טובים לבית', 17, { weight: 600 })}
+  <path d="M${X(0.3)} ${Y(0.255)}H${X(0.76)}L${X(0.73)} ${Y(0.3)}H${X(0.27)}Z" fill="#e2242b" stroke="#fff" stroke-width=".4"/>
+  ${T(X(0.515), Y(0.29), 3.2, '#fff', 'מהדרין', 12, { weight: 900 })}
+  ${stamp(X(0.11), Y(0.26), 7, 5)}
+  ${T(X(0.5), Y(0.42), 7.2, '#fff', 'קינואה יבשה', 44, { weight: 700 })}
+  ${T(X(0.5), Y(0.505), 4.6, '#f2e9b8', 'Dried Quinoa', 34, { weight: 800, font: SERIF })}
+  <circle cx="${X(0.19)}" cy="${Y(0.82)}" r="7.4" fill="#7cc242" stroke="#fff" stroke-width=".8"/>
+  ${T(X(0.19), Y(0.82) + 1, 4.6, '#fff', '500', 9.4, { weight: 900 })}${T(X(0.19), Y(0.82) + 4.4, 1.9, '#fff', 'גרם', 4, { weight: 700 })}`;
+  const side = `<rect x="${g.x1}" y="0" width="20" height="200" fill="${blue}"/>
+  <rect x="${g.x1}" y="${Y(0.56)}" width="20" height="60" fill="#3a8fe0"/>
+  <path d="M${g.x1} ${Y(0.555)}H${g.x1 + 20}" stroke="#7cc242" stroke-width="2.4"/>
+  <path d="M${g.x1 + 4} ${Y(0.1)}H${g.x1 + 16}M${g.x1 + 4} ${Y(0.13)}H${g.x1 + 14}M${g.x1 + 4} ${Y(0.16)}H${g.x1 + 16}" stroke="#fff" stroke-width=".7" stroke-dasharray="1.2 .5" opacity=".6"/>`;
+  const top = crimpTop(g, '#1d48a6', 5);
+  return standBag('hn', g, { front, frontFill: blue, side, sideFill: blue, top, defs });
+}
+
+const SQ: Bag = { x0: 38, x1: 86, yt: 30, yb: 122, dx: 8, dy: 4 };
+
+/**
+ * Sugat "קינואה" 500 g (GS1 spin): a tall clear bag, the quinoa seen down
+ * the left, black print on the right that turns red at the bottom, the red
+ * Sugat box with its gold line, white "קינואה", the script "Quinoa Royal" and
+ * a silver scoop full of quinoa; "500 גרם" at the bottom.
+ */
+function sugatQuinoa() {
+  const g = SQ;
+  const X = (fx: number) => +(g.x0 + (g.x1 - g.x0) * fx).toFixed(1);
+  const Y = (fy: number) => +(g.yt + (g.yb - g.yt) * fy).toFixed(1);
+  const red = '#d71f27';
+  const defs = `${grad('sqk', [[0, '#151515'], [0.62, '#1d1414'], [0.86, '#8c1418'], [1, '#c41d24']], true)}${grad('sqm', [[0, '#e9ecef'], [0.5, '#9ea4aa'], [1, '#d2d6da']])}`;
+  const print = `M${X(0.3)} ${g.yt}H${g.x1}V${g.yb}H${X(0.38)}C${X(0.3)} ${Y(0.8)} ${X(0.36)} ${Y(0.5)} ${X(0.3)} ${g.yt}Z`;
+  const scoop = `M${X(0.4)} ${Y(0.8)}C${X(0.42)} ${Y(0.66)} ${X(0.7)} ${Y(0.6)} ${X(0.92)} ${Y(0.64)}C${X(0.98)} ${Y(0.74)} ${X(0.82)} ${Y(0.84)} ${X(0.58)} ${Y(0.86)}C${X(0.48)} ${Y(0.87)} ${X(0.4)} ${Y(0.85)} ${X(0.4)} ${Y(0.8)}Z`;
+  const inScoop = (x: number, y: number) => ((x - X(0.66)) / 12) ** 2 + ((y - Y(0.72)) / 5.6) ** 2 < 1;
+  const front = `<rect x="${g.x0}" y="${g.yt}" width="48" height="92" fill="#cbb282"/>
+  ${quinoaSeeds(900, [g.x0, g.yt, 20, 92], 5, 1.4)}
+  <path d="${print}" fill="url(#sqk)"/>
+  <path d="M${X(0.98)} ${Y(0.46)}L${X(0.78)} ${Y(0.64)}" stroke="url(#sqm)" stroke-width="3" stroke-linecap="round"/>
+  <path d="${scoop}" fill="url(#sqm)" stroke="#5a5f64" stroke-width=".5"/>
+  <ellipse cx="${X(0.66)}" cy="${Y(0.72)}" rx="12.4" ry="6" fill="#c8ad78"/>
+  ${quinoaSeeds(260, [X(0.66) - 12, Y(0.72) - 6, 24, 12], 9, 1, inScoop)}
+  <rect x="${X(0.44)}" y="${Y(0.09)}" width="24" height="11" rx=".8" fill="${red}" stroke="#fff" stroke-width=".4"/>
+  <path d="M${X(0.46)} ${Y(0.19)}Q${X(0.69)} ${Y(0.215)} ${X(0.92)} ${Y(0.185)}" fill="none" stroke="#c9a24a" stroke-width="1"/>
+  ${T(X(0.69), Y(0.17), 9.4, '#fff', 'סוגת', 17.6, { weight: 900 })}
+  ${T(X(0.68), Y(0.34), 8.4, '#fff', 'קינואה', 24, { weight: 800 })}
+  ${T(X(0.68), Y(0.41), 3.8, '#e8e2d2', 'Quinoa Royal', 24, { weight: 400, font: SCRIPT })}
+  ${T(X(0.72), Y(0.955), 2.8, '#fff', '500 גרם', 11, { weight: 700 })}
+  <path d="M${X(0.05)} ${Y(0.12)}C${X(0.1)} ${Y(0.4)} ${X(0.12)} ${Y(0.6)} ${X(0.06)} ${Y(0.9)}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>`;
+  const side = `<rect x="${g.x1}" y="0" width="20" height="200" fill="#151515"/>
+  <rect x="${g.x1}" y="${Y(0.8)}" width="20" height="40" fill="#b81c22"/>
+  <rect x="${g.x1 + 3}" y="${Y(0.08)}" width="14" height="6" rx=".6" fill="${red}"/>
+  <path d="M${g.x1 + 3} ${Y(0.2)}H${g.x1 + 17}M${g.x1 + 3} ${Y(0.23)}H${g.x1 + 15}M${g.x1 + 3} ${Y(0.26)}H${g.x1 + 17}" stroke="#ddd" stroke-width=".6" stroke-dasharray="1.2 .5" opacity=".6"/>`;
+  const top = crimpTop(g, '#e9dcbd', 4);
+  return standBag('sq', g, { front, frontFill: '#cbb282', side, sideFill: '#151515', top, defs });
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -4282,6 +4411,8 @@ const PICS: Record<string, () => string> = {
   'tnuva-butter': tnuvaButter,
   'euro-butter': euroButter,
   'valio-butter': valioButter,
+  'hanamal-quinoa': haNamalQuinoa,
+  'sugat-quinoa': sugatQuinoa,
 };
 
 /** True when the product has its own drawing. */
