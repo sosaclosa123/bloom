@@ -71,6 +71,7 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   euro: { he: 'יורו', en: 'Euro' },
   valio: { he: 'ואליו', en: 'Valio' },
   hanamal: { he: 'הנמל', en: 'HaNamal' },
+  tasteofasia: { he: 'טעמי אסיה', en: 'Taste of Asia' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -462,28 +463,28 @@ export const PRODUCTS: Product[] = [
     // label on frame 31). Carbs 78.6 "of which fiber 3.0"; adds up with fiber at 0 kcal. No sugars line.
     id: 'sugat-rice', ing: 'rice', brand: 'sugat', he: 'אורז פרסי קלאסי', en: 'Classic Persian rice', size: '1 kg', code: '7290000211442',
     n: N(336, 6.9, 78.6, 0.1, 0.6, 0.2, 9, 3), notPrinted: ['sugars', 'satFat'], red: [],
-    ingHe: 'אורז לבן ארוך', ingEn: 'Long white rice', adds: [], checked: '2026-12-15',
+    ingHe: 'אורז לבן ארוך', ingEn: 'Long white rice', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   {
     // Daawat Persian Rice (LT Foods, India; imported by Willi-Food): silver bag (label on frame 11,
     // "uncooked"). No fiber or sat-fat line.
     id: 'daawat-rice', ing: 'rice', brand: 'daawat', he: 'אורז פרסי', en: 'Persian rice', size: '1 kg', code: '7290108509700',
     n: N(350, 8.7, 78, 0, 0.5, 0.2, 6.75, 1.3), notPrinted: ['satFat', 'fiber'], red: [],
-    ingHe: '100% אורז לבן ארוך', ingEn: '100% long white rice', adds: [], checked: '2026-12-15',
+    ingHe: '100% אורז לבן ארוך', ingEn: '100% long white rice', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   {
     // Sunwhite Calrose (medium-grain, Australia; imported by George Shukha): clear pillow bag with a
     // blue print (label on frame 21). Cholesterol < 2.5 mg. No sugars or sat-fat line.
     id: 'sunwhite-rice', ing: 'rice', brand: 'sunwhite', he: 'אורז קלרוז', en: 'Calrose rice', size: '1 kg', code: '7290002954460',
     n: N(347, 7, 78.5, 0.1, 0.6, 0.2, 1, 0.5), notPrinted: ['sugars', 'satFat'], red: [],
-    ingHe: 'אורז לבן', ingEn: 'White rice', adds: [], checked: '2026-12-15',
+    ingHe: 'אורז לבן', ingEn: 'White rice', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   {
     // Shkedia Plus "אורז יסמין" (Thailand): blue bag with a gold band (label on frame 21). Prints
     // 358 kcal although its macros add up to 348 (fat 0). No fiber or sat-fat line.
     id: 'shkedia-rice', ing: 'rice', brand: 'shkedia', he: 'אורז יסמין', en: 'Jasmine rice', size: '1 kg', code: '7290117907740',
     n: N(358, 8.5, 78.4, 0, 0, 0, 0, 1.3), notPrinted: ['satFat', 'fiber'], red: [],
-    ingHe: '100% אורז לבן', ingEn: '100% white rice', adds: [], checked: '2026-12-15',
+    ingHe: '100% אורז לבן', ingEn: '100% white rice', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   // ---- dry pasta (durum wheat). Labels per 100 g DRY ("per 100 g food" next to a cooked
   //      column; the recipes weigh dry pasta), read from the GS1 pack photos. The shape does not
@@ -494,20 +495,20 @@ export const PRODUCTS: Product[] = [
     // (photos: the spin; label frame 21, ingredients frame 26). Adds up with fiber at 2 kcal.
     id: 'osem-pasta', ing: 'pasta', brand: 'osem', he: 'פסטה מחיטת דורום', en: 'Durum wheat pasta', size: '500 g', code: '7290107871990',
     n: N(349, 11, 71, 4, 1.5, 0.3, 0, 3.5), notPrinted: ['satFat'], red: [],
-    ingHe: 'קמח – סמולינה מחיטת דורום (מכיל גלוטן).', ingEn: 'Flour - durum wheat semolina (contains gluten).', adds: [], checked: '2026-12-15',
+    ingHe: 'קמח – סמולינה מחיטת דורום (מכיל גלוטן).', ingEn: 'Flour - durum wheat semolina (contains gluten).', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   {
     // Barilla Spaghetti n.5 (Italy): the long blue box; Hebrew sticker on its end (frame 36).
     id: 'barilla-pasta', ing: 'pasta', brand: 'barilla', he: 'פסטה מחיטת דורום', en: 'Durum wheat pasta', size: '500 g', code: '8076800195057',
     n: N(359, 13, 71, 3.5, 2, 0.3, 0, 3), notPrinted: ['satFat'], red: [],
-    ingHe: '100% סמולינה חיטת דורום (מכיל גלוטן).', ingEn: '100% durum wheat semolina (contains gluten).', adds: [], checked: '2026-12-15',
+    ingHe: '100% סמולינה חיטת דורום (מכיל גלוטן).', ingEn: '100% durum wheat semolina (contains gluten).', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   {
     // La Molisana Spaghetti No. 15 (Campobasso, Italy), bronze-drawn: tall white bag with a
     // window (label + ingredients on frame 21). Adds up with fiber at 2 kcal.
     id: 'molisana-pasta', ing: 'pasta', brand: 'molisana', he: 'פסטה מחיטת דורום', en: 'Durum wheat pasta', size: '500 g', code: '8004690051573',
     n: N(351, 14, 70, 4, 1, 0.3, 8, 3), notPrinted: ['satFat'], red: [],
-    ingHe: 'קמח דורום סמולינה (גלוטן).', ingEn: 'Durum wheat semolina (gluten).', adds: [], checked: '2026-12-15',
+    ingHe: 'קמח דורום סמולינה (גלוטן).', ingEn: 'Durum wheat semolina (gluten).', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   // ---- canned crushed / finely chopped tomatoes. Labels per 100 g as printed (GS1 pack photos).
   //      Bella Italia "Polpa Fine" is left out: its label is hidden under the sleeve on every photo.
@@ -517,14 +518,14 @@ export const PRODUCTS: Product[] = [
     id: 'prinir-crushed', ing: 'crushed-tomatoes', brand: 'prinir', he: 'עגבניות מרוסקות', en: 'Crushed tomatoes', size: '800 g', code: '7290002019763',
     n: N(27, 1.4, 4.7, 4, 0, 0, 349, 1.9), notPrinted: ['satFat', 'fiber'], red: [],
     ingHe: 'קוביות עגבניות (91%), תרכיז עגבניות (7%), סוכר לבן, מלח שולחן, מווסת חומציות (חומצת לימון).',
-    ingEn: 'Diced tomatoes (91%), tomato concentrate (7%), white sugar, table salt, acidity regulator (citric acid).', adds: ['E330'], checked: '2026-12-15',
+    ingEn: 'Diced tomatoes (91%), tomato concentrate (7%), white sugar, table salt, acidity regulator (citric acid).', adds: ['E330'], checked: '2026-12-15', photos: 'gs1',
   },
   {
     // Mutti Polpa (Parma, Italy) 3 x 400 g sleeve, Hebrew "עגבניות חתוכות דק" (label on the back of
     // the sleeve, frame 21): tomatoes 99.8%, salt 0.2%. No fiber or sat-fat line.
     id: 'mutti-crushed', ing: 'crushed-tomatoes', brand: 'mutti', he: 'עגבניות חתוכות דק', en: 'Finely chopped tomatoes', size: '1200 g', code: '8005110170300',
     n: N(26, 1.2, 3.9, 2.8, 0.2, 0, 120, 1.9), notPrinted: ['satFat', 'fiber'], red: [],
-    ingHe: 'עגבניות (99.8%), מלח (0.2%).', ingEn: 'Tomatoes (99.8%), salt (0.2%).', adds: [], checked: '2026-12-15',
+    ingHe: 'עגבניות (99.8%), מלח (0.2%).', ingEn: 'Tomatoes (99.8%), salt (0.2%).', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   // ---- whole wheat couscous (dry). Labels per 100 g dry as printed (GS1 pack photos); one
   //      ingredient each (whole wheat semolina), no sat-fat line (notPrinted).
@@ -533,14 +534,14 @@ export const PRODUCTS: Product[] = [
     // with fiber at 0 kcal. (An older label on Open Food Facts said 360 kcal: the GS1 photo wins.)
     id: 'mazon-couscous-ww', ing: 'couscous-ww', brand: 'mazon', he: 'קוסקוס מלא', en: 'Whole wheat couscous', size: '350 g', code: '7290002040088',
     n: N(357, 11.6, 73.8, 0, 1.6, 0, 5, 8.2), notPrinted: ['satFat'], red: [],
-    ingHe: 'סולת חיטה מלאה (מכיל גלוטן) 100%.', ingEn: 'Whole wheat semolina (contains gluten) 100%.', adds: [], checked: '2026-12-15',
+    ingHe: 'סולת חיטה מלאה (מכיל גלוטן) 100%.', ingEn: 'Whole wheat semolina (contains gluten) 100%.', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   {
     // Sugat "קוסקוס מלא מהיר הכנה" Instant couscous, whole wheat 350 g (made by Asif; label frame
     // 21). Carbs 77.3 "of which" fiber 6.7: adds up with fiber at 0 kcal inside the carbs.
     id: 'sugat-couscous-ww', ing: 'couscous-ww', brand: 'sugat', he: 'קוסקוס מלא מהיר הכנה', en: 'Instant whole wheat couscous', size: '350 g', code: '7290100702284',
     n: N(338, 10.1, 77.3, 1.6, 1.7, 0, 5, 6.7), notPrinted: ['satFat'], red: [],
-    ingHe: 'סולת חיטה מלאה - מכיל גלוטן.', ingEn: 'Whole wheat semolina - contains gluten.', adds: [], checked: '2026-12-15',
+    ingHe: 'סולת חיטה מלאה - מכיל גלוטן.', ingEn: 'Whole wheat semolina - contains gluten.', adds: [], checked: '2026-12-15', photos: 'gs1',
   },
   // ---- green olives in cans (owner chose green olives, Dec 16: the only olives with readable
   //      labels). Every label is per 100 g DRAINED (the recipes weigh drained olives too); no fiber
@@ -550,19 +551,19 @@ export const PRODUCTS: Product[] = [
     // Motola "זיתים ירוקים נטולי גלעין" Pitted green olives, 560 g, drained 275 g (label frame 16).
     id: 'motola-olives', ing: 'olives', brand: 'motola', he: 'זיתים ירוקים נטולי גלעין', en: 'Pitted green olives', size: '560 g', code: '7290002317081',
     n: N(117, 0.6, 6.1, 0, 10, 2.3, 1200, 3.2), drained: true, notPrinted: ['fiber'], red: ['sodium'],
-    ingHe: 'זיתים (49%), מים, מלח, חומצת מאכל (חומצה אצטית, חומצה ציטרית), תבלינים.', ingEn: 'Olives (49%), water, salt, acidity regulators (acetic acid, citric acid), spices.', adds: ['E260', 'E330'], checked: '2026-12-16',
+    ingHe: 'זיתים (49%), מים, מלח, חומצת מאכל (חומצה אצטית, חומצה ציטרית), תבלינים.', ingEn: 'Olives (49%), water, salt, acidity regulators (acetic acid, citric acid), spices.', adds: ['E260', 'E330'], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Beit HaShita "זיתים ירוקים שלמים בינוניים" Whole medium green olives, 560 g, drained 340 g (label frame 16, list frame 26).
     id: 'beithashita-olives', ing: 'olives', brand: 'beithashita', he: 'זיתים ירוקים שלמים', en: 'Whole green olives', size: '560 g', code: '7290113192324',
     n: N(174, 1.3, 4, 0, 17, 4, 1200, 3.2), drained: true, notPrinted: ['fiber'], red: ['sodium'],
-    ingHe: 'זיתים, מים, מלח, חומצת מאכל (חומצה אצטית), מיצוי פלפל אדום חריף, מיצוי שום.', ingEn: 'Olives, water, salt, acidity regulator (acetic acid), hot red pepper extract, garlic extract.', adds: ['E260'], checked: '2026-12-16',
+    ingHe: 'זיתים, מים, מלח, חומצת מאכל (חומצה אצטית), מיצוי פלפל אדום חריף, מיצוי שום.', ingEn: 'Olives, water, salt, acidity regulator (acetic acid), hot red pepper extract, garlic extract.', adds: ['E260'], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Pri-Nir "זיתים ירוקים נטולי גלעין" Pitted green olives, 560 g, drained 275 g (label frame 31).
     id: 'prinir-olives', ing: 'olives', brand: 'prinir', he: 'זיתים ירוקים נטולי גלעין', en: 'Pitted green olives', size: '560 g', code: '7290013284112',
     n: N(162, 1.3, 4.2, 0, 15.5, 3.5, 1100, 3.2), drained: true, notPrinted: ['fiber'], red: ['sodium'],
-    ingHe: 'זיתים, מים, מלח שולחן, מווסת חומציות (חומצה אצטית), תבלינים.', ingEn: 'Olives, water, table salt, acidity regulator (acetic acid), spices.', adds: ['E260'], checked: '2026-12-16',
+    ingHe: 'זיתים, מים, מלח שולחן, מווסת חומציות (חומצה אצטית), תבלינים.', ingEn: 'Olives, water, table salt, acidity regulator (acetic acid), spices.', adds: ['E260'], checked: '2026-12-16', photos: 'gs1',
   },
   // ---- canola oil (refined, 1 L bottles). Labels per 100 ml as printed (GS1 pack photos;
   //      `perMl` 0.915 like olive oil: canola at 20 °C is 0.914-0.92 g/ml); no fiber line.
@@ -571,19 +572,19 @@ export const PRODUCTS: Product[] = [
     // no sugars line; cholesterol "less than 2.5". Only canola oil.
     id: 'milomor-canola', ing: 'canola-oil', brand: 'milomor', he: 'שמן קנולה מזוכך', en: 'Refined canola oil', size: '1 L', code: '7290002374312',
     n: N(828, 0, 0, 0, 92, 6, 0, 0), perMl: 0.915, notPrinted: ['sugars', 'fiber'], red: [],
-    ingHe: 'שמן קנולה מזוכך.', ingEn: 'Refined canola oil.', adds: [], checked: '2026-12-16',
+    ingHe: 'שמן קנולה מזוכך.', ingEn: 'Refined canola oil.', adds: [], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Etz HaZait "קנולה מועשר בויטמין E" 1 L (label frame 31): vitamin E 30 mg (from soy).
     id: 'etzhazait-canola', ing: 'canola-oil', brand: 'etzhazait', he: 'שמן קנולה מזוכך מועשר בויטמין E', en: 'Refined canola oil with vitamin E', size: '1 L', code: '7290002692393',
     n: N(828, 0, 0, 0, 92, 6, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
-    ingHe: 'שמן קנולה מזוכך, ויטמין E (ממקור סויה).', ingEn: 'Refined canola oil, vitamin E (from soy).', adds: [], checked: '2026-12-16',
+    ingHe: 'שמן קנולה מזוכך, ויטמין E (ממקור סויה).', ingEn: 'Refined canola oil, vitamin E (from soy).', adds: [], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Willi-Food "קנולה" 1 L, made in Ukraine (Delta Wilmar) (label frame 21): sat fat 7, trans fat 1.4.
     id: 'willifood-canola', ing: 'canola-oil', brand: 'willifood', he: 'שמן קנולה מזוכך', en: 'Refined canola oil', size: '1 L', code: '7290010259977',
     n: N(824, 0, 0, 0, 91.6, 7, 0, 0), perMl: 0.915, notPrinted: ['fiber'], red: [],
-    ingHe: 'שמן לפתית מזוכך (קנולה).', ingEn: 'Refined rapeseed (canola) oil.', adds: [], checked: '2026-12-16',
+    ingHe: 'שמן לפתית מזוכך (קנולה).', ingEn: 'Refined rapeseed (canola) oil.', adds: [], checked: '2026-12-16', photos: 'gs1',
   },
   // ---- Dijon mustard (smooth, glass jars, all made in France). Labels per 100 g as printed (GS1
   //      pack photos); every front carries the red "high sodium" label. Master Chef (7290105439581)
@@ -593,13 +594,13 @@ export const PRODUCTS: Product[] = [
     // Reine de Dijon "Moutarde de Dijon" 370 g (label + list frame 28). Imported by Diplomat.
     id: 'reine-mustard', ing: 'mustard', brand: 'reinededijon', he: 'חרדל דיז׳ון', en: 'Dijon mustard', size: '370 g', code: '7290003054657',
     n: N(150, 7.2, 1.8, 1.8, 11, 0.8, 2400, 4.4), red: ['sodium'],
-    ingHe: 'מים, זרעי חרדל 29%, חומץ, מלח, חומצה ציטרית, חומר משמר, סולפית E224.', ingEn: 'Water, mustard seeds 29%, vinegar, salt, citric acid, preservative: sulfite E224.', adds: ['E330', 'E224'], checked: '2026-12-16',
+    ingHe: 'מים, זרעי חרדל 29%, חומץ, מלח, חומצה ציטרית, חומר משמר, סולפית E224.', ingEn: 'Water, mustard seeds 29%, vinegar, salt, citric acid, preservative: sulfite E224.', adds: ['E330', 'E224'], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Maille "L'Originale, moutarde fine de Dijon" 360 g (label frame 18, list frame 24). Imported by Sides.
     id: 'maille-mustard', ing: 'mustard', brand: 'maille', he: 'חרדל דיז׳ון', en: 'Dijon mustard', size: '360 g', code: '8720182556738',
     n: N(143, 7.6, 2.6, 2, 10, 0.7, 2000, 3.8), red: ['sodium'],
-    ingHe: 'מים, זרעי חרדל (26%), חומץ, מלח, חומצה (חומצת לימון), חומר משמר [E224 (סולפיט)].', ingEn: 'Water, mustard seeds (26%), vinegar, salt, acid (citric acid), preservative [E224 (sulfite)].', adds: ['E330', 'E224'], checked: '2026-12-16',
+    ingHe: 'מים, זרעי חרדל (26%), חומץ, מלח, חומצה (חומצת לימון), חומר משמר [E224 (סולפיט)].', ingEn: 'Water, mustard seeds (26%), vinegar, salt, acid (citric acid), preservative [E224 (sulfite)].', adds: ['E330', 'E224'], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Hellmann's "Dijon" 350 g (Unilever; label frame 11, list frame 28): no fiber line. Its list says
@@ -607,7 +608,7 @@ export const PRODUCTS: Product[] = [
     // `n` keeps the MoH mustard's fiber 5.2 for comparison only.
     id: 'hellmanns-mustard', ing: 'mustard', brand: 'hellmanns', he: 'חרדל דיז׳ון', en: 'Dijon mustard', size: '350 g', code: '7290112490582',
     n: N(140, 7.6, 4.4, 2.2, 10.2, 0.8, 2400, 5.2), notPrinted: ['fiber'], red: ['sodium'],
-    ingHe: 'מים, זרעי חרדל (29.7%), חומץ, מלח, חומצת מאכל (חומצת לימון), מעכב חמצון (סולפיט).', ingEn: 'Water, mustard seeds (29.7%), vinegar, salt, food acid (citric acid), antioxidant (sulfite).', adds: ['E330', 'sulfite'], checked: '2026-12-16',
+    ingHe: 'מים, זרעי חרדל (29.7%), חומץ, מלח, חומצת מאכל (חומצת לימון), מעכב חמצון (סולפיט).', ingEn: 'Water, mustard seeds (29.7%), vinegar, salt, food acid (citric acid), antioxidant (sulfite).', adds: ['E330', 'sulfite'], checked: '2026-12-16', photos: 'gs1',
   },
   // ---- light mayonnaise ("reduced calorie spread"). Labels per 100 g as printed (GS1 pack photos).
   {
@@ -617,7 +618,7 @@ export const PRODUCTS: Product[] = [
     n: N(240, 0, 8.3, 3.4, 23, 3.5, 740, 0), notPrinted: ['fiber'], red: ['sodium'],
     ingHe: 'מים, שמן צמחי, עמילן מעובד (E1442), סוכר, חומץ, מלח, חלמון ביצה (1.3%), חלבון ביצה (0.6%), מיץ לימון מרוכז, חומר משמר (E200), חומרי טעם וריח, מעכבי חמצון (E385, אלפא-טוקופרול).',
     ingEn: 'Water, vegetable oil, modified starch (E1442), sugar, vinegar, salt, egg yolk (1.3%), egg white (0.6%), lemon juice concentrate, preservative (E200), flavourings, antioxidants (E385, alpha-tocopherol).',
-    adds: ['E1442', 'E200', 'flavor', 'E385', 'E307'], checked: '2026-12-16',
+    adds: ['E1442', 'E200', 'flavor', 'E385', 'E307'], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Master Chef "ממרח מופחת קלוריות" (cream with a mayonnaise taste, light) 522 g, made in Holland
@@ -626,7 +627,7 @@ export const PRODUCTS: Product[] = [
     n: N(286, 0.5, 14, 9.5, 25, 1.8, 391, 0), notPrinted: ['fiber'], red: [],
     ingHe: 'מים, שמן קנולה מזוכך, סירופ גלוקוז-פרוקטוז, חומץ, סוכר לבן, עמילן תירס, עמילן חיטה (מכיל גלוטן), ביצה וחלמון ביצה, מלח שולחן, מחזק טעם (אשלגן כלוריד), תבלין (זרעי חרדל טחונים), עמילן מעובד (E1422), מסמיכים (גואר גאם, קסנטן גאם), חומצה (חומצה ציטרית), משמר (E202), חומר טעם וריח, צבע מאכל (בטא קרוטן), מעכב חמצון (E385).',
     ingEn: 'Water, refined canola oil, glucose-fructose syrup, vinegar, white sugar, corn starch, wheat starch (gluten), egg and egg yolk, table salt, flavour enhancer (potassium chloride), spice (ground mustard seeds), modified starch (E1422), thickeners (guar gum, xanthan gum), acid (citric acid), preservative (E202), flavouring, colour (beta-carotene), antioxidant (E385).',
-    adds: ['E508', 'E1422', 'E412', 'E415', 'E330', 'E202', 'flavor', 'E160a', 'E385'], checked: '2026-12-16',
+    adds: ['E508', 'E1422', 'E412', 'E415', 'E330', 'E202', 'flavor', 'E160a', 'E385'], checked: '2026-12-16', photos: 'gs1',
   },
   // ---- breadcrumbs. Labels per 100 g as printed (GS1 pack photos); no red labels.
   {
@@ -634,7 +635,7 @@ export const PRODUCTS: Product[] = [
     // entry is Osem's. No sat-fat or fiber line (`n` keeps the MoH 0.2 / 5.8 for comparison only).
     id: 'osem-breadcrumbs', ing: 'breadcrumbs', brand: 'osem', he: 'פירורי לחם', en: 'Breadcrumbs', size: '350 g', code: '7290100680728',
     n: N(372, 12, 77, 4.3, 1.8, 0.2, 210, 5.8), notPrinted: ['satFat', 'fiber'], red: [],
-    ingHe: 'קמח חיטה (מכיל גלוטן), מלח, שמרים.', ingEn: 'Wheat flour (gluten), salt, yeast.', adds: [], checked: '2026-12-16',
+    ingHe: 'קמח חיטה (מכיל גלוטן), מלח, שמרים.', ingEn: 'Wheat flour (gluten), salt, yeast.', adds: [], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Sugat "פירורי לחם מוזהבים" 200 g (label + list frame 21): fiber 3.7 printed (counted inside carbs:
@@ -642,14 +643,14 @@ export const PRODUCTS: Product[] = [
     id: 'sugat-breadcrumbs', ing: 'breadcrumbs', brand: 'sugat', he: 'פירורי לחם מוזהבים', en: 'Golden breadcrumbs', size: '200 g', code: '7290100700075',
     n: N(384, 10.3, 79.2, 4.2, 2.9, 1.1, 390, 3.7), red: [],
     ingHe: 'קמח חיטה לבן (מכיל גלוטן), שמן דקלים מזוכך, שמרים, מלח שולחן, מים, צבע מאכל (תמצית פפריקה).',
-    ingEn: 'White wheat flour (gluten), refined palm oil, yeast, table salt, water, colour (paprika extract).', adds: ['E160c'], checked: '2026-12-16',
+    ingEn: 'White wheat flour (gluten), refined palm oil, yeast, table salt, water, colour (paprika extract).', adds: ['E160c'], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Master Chef "פירורי לחם מוזהבים" 320 g (made by Mana; label + list frame 21): no sat-fat or fiber line.
     id: 'masterchef-breadcrumbs', ing: 'breadcrumbs', brand: 'masterchef', he: 'פירורי לחם מוזהבים', en: 'Golden breadcrumbs', size: '320 g', code: '7290013358356',
     n: N(350, 10, 74, 4, 1.4, 0.2, 260, 5.8), notPrinted: ['satFat', 'fiber'], red: [],
     ingHe: 'קמח חיטה (מכיל גלוטן), שמרים, מלח שולחן, שמן צמחי מזוכך, צבע מאכל (מיצוי פפריקה).',
-    ingEn: 'Wheat flour (gluten), yeast, table salt, refined vegetable oil, colour (paprika extract).', adds: ['E160c'], checked: '2026-12-16',
+    ingEn: 'Wheat flour (gluten), yeast, table salt, refined vegetable oil, colour (paprika extract).', adds: ['E160c'], checked: '2026-12-16', photos: 'gs1',
   },
   // BUTTER (Dec 16, GS1 photos on Victory; per 100 g as printed, no fiber line on any pack).
   {
@@ -657,20 +658,20 @@ export const PRODUCTS: Product[] = [
     // (717 kcal, sat fat 51.4). Red sat-fat label on the front.
     id: 'tnuva-butter', ing: 'butter', brand: 'tnuva', he: 'חמאה', en: 'Butter', size: '200 g', code: '7290116932033',
     n: N(734, 0.5, 0.8, 0.8, 81, 52.7, 8, 0), notPrinted: ['fiber'], red: ['satFat'],
-    ingHe: 'שמנת מפוסטרת (חלב).', ingEn: 'Pasteurised cream (milk).', adds: [], checked: '2026-12-16',
+    ingHe: 'שמנת מפוסטרת (חלב).', ingEn: 'Pasteurised cream (milk).', adds: [], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Euro "חמאה משמנת מפוסטרת" 200 g, made in Belgium (label frame 21, upside down). Red sat-fat label on the front.
     id: 'euro-butter', ing: 'butter', brand: 'euro', he: 'חמאה בלגית', en: 'Belgian butter', size: '200 g', code: '7290015039130',
     n: N(748, 1, 0.5, 0.5, 82, 60, 0, 0), notPrinted: ['fiber'], red: ['satFat'],
-    ingHe: 'שמנת מפוסטרת, תרבית לקטית.', ingEn: 'Pasteurised cream, lactic culture.', adds: [], checked: '2026-12-16',
+    ingHe: 'שמנת מפוסטרת, תרבית לקטית.', ingEn: 'Pasteurised cream, lactic culture.', adds: [], checked: '2026-12-16', photos: 'gs1',
   },
   {
     // Valio unsalted butter 200 g, made in Finland (imported by Gold Frost; label frame 21): no sugars or
     // fiber line; no red label anywhere on the pack (the red oval on the back is the importer's logo).
     id: 'valio-butter', ing: 'butter', brand: 'valio', he: 'חמאה ללא תוספת מלח', en: 'Unsalted butter', size: '200 g', code: '7290008175173',
     n: N(731, 0.6, 0.8, 0.1, 82, 48, 8, 0), notPrinted: ['sugars', 'fiber'], red: [],
-    ingHe: 'שמנת מפוסטרת, תרבית לקטית.', ingEn: 'Pasteurised cream, lactic culture.', adds: [], checked: '2026-12-16',
+    ingHe: 'שמנת מפוסטרת, תרבית לקטית.', ingEn: 'Pasteurised cream, lactic culture.', adds: [], checked: '2026-12-16', photos: 'gs1',
   },
   // QUINOA (Dec 17, GS1 photos; per 100 g dry, neither prints a sugars line).
   {
@@ -678,13 +679,41 @@ export const PRODUCTS: Product[] = [
     // the Israeli label, 0.7, is used). Fiber listed outside the carbs (counts 2 kcal). Closest to the MoH quinoa.
     id: 'hanamal-quinoa', ing: 'quinoa', brand: 'hanamal', he: 'קינואה יבשה', en: 'Dried quinoa', size: '500 g', code: '0835811008743',
     n: N(380, 14, 64, 0, 6, 0.7, 5, 7), notPrinted: ['sugars'], red: [],
-    ingHe: 'קינואה יבשה.', ingEn: 'Dried quinoa.', adds: [], checked: '2026-12-17',
+    ingHe: 'קינואה יבשה.', ingEn: 'Dried quinoa.', adds: [], checked: '2026-12-17', photos: 'gs1',
   },
   {
     // Sugat "קינואה" 500 g (label frame 11): carbs 70.3 "of which" fiber 8.3 (fiber inside the carbs, 0 kcal).
     id: 'sugat-quinoa', ing: 'quinoa', brand: 'sugat', he: 'קינואה', en: 'Quinoa', size: '500 g', code: '7290100700273',
     n: N(352, 11.5, 70.3, 0, 6.4, 0.8, 0, 8.3), notPrinted: ['sugars'], red: [],
-    ingHe: 'קינואה.', ingEn: 'Quinoa.', adds: [], checked: '2026-12-17',
+    ingHe: 'קינואה.', ingEn: 'Quinoa.', adds: [], checked: '2026-12-17', photos: 'gs1',
+  },
+  // COCONUT CREAM (Dec 17, GS1 photos; every label is per 100 ml, none prints a fiber line: `n` keeps
+  // the MoH coconut milk's 2.2 for comparison only). perMl 1.0: worked out from the parts (water 1.0,
+  // coconut fat 0.92, solids ~1.5 g/ml) for both 9% and 18% fat; the MoH cup of coconut milk is 240 g.
+  // Red sat-fat label on all three fronts.
+  {
+    // Master Chef "קרם קוקוס 17-18% שומן" 250 ml carton (Thai Coconut, marketed by Mana; label frame 6):
+    // coconut extract (75%) and water only, "ללא חומרים משמרים". Closest to the MoH coconut milk (230).
+    id: 'masterchef-coconut', ing: 'coconut-milk', brand: 'masterchef', he: 'קרם קוקוס 17-18% שומן', en: 'Coconut cream 17-18% fat', size: '250 ml', code: '7290117381199',
+    n: N(177, 1.8, 3, 1.8, 17.5, 15, 17, 2.2), perMl: 1, notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'מיצוי קוקוס (75%), מים.', ingEn: 'Coconut extract (75%), water.', adds: [], checked: '2026-12-17', photos: 'gs1',
+  },
+  {
+    // Taste of Asia "קרם קוקוס" 400 ml can (Asiatic Agro, Thailand; label frame 21, list frame 13).
+    id: 'tasteofasia-coconut', ing: 'coconut-milk', brand: 'tasteofasia', he: 'קרם קוקוס', en: 'Coconut cream', size: '400 ml', code: '7290012911477',
+    n: N(174, 0, 2.9, 1, 18, 15, 17.7, 2.2), perMl: 1, notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'תמצית אגוזי קוקוס 68%, מים, מייצב: גואר גאם (E412), מתחלב: פוליאוקסיאתילן סורביטן מונוסטאראט (E435), חומר משמר סולפיט (E223).',
+    ingEn: 'Coconut extract 68%, water, stabiliser: guar gum (E412), emulsifier: polysorbate 60 (E435), preservative sulfite (E223).',
+    adds: ['E412', 'E435', 'E223'], checked: '2026-12-17', photos: 'gs1',
+  },
+  {
+    // Master Chef "קרם קוקוס לייט" 400 ml can (Thai Coconut; label frame 21): "reduced fat and calories",
+    // 8.9% fat. Its list says "preservative (sulfite)" without a number.
+    id: 'masterchef-coconut-light', ing: 'coconut-milk', brand: 'masterchef', he: 'קרם קוקוס לייט', en: 'Light coconut cream', size: '400 ml', code: '7290114604925',
+    n: N(86, 0, 1.1, 0, 8.9, 6.9, 18, 2.2), perMl: 1, notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'תמצית קוקוס (55%) (קוקוס 75%, מים), מים, מייצבים (גואר גם, קרגינן, קרבוקסי מתיל צלולוזה, קסנטן גם), מתחלב 435, מסמיך (חרובים גם), משמר (סולפיט).',
+    ingEn: 'Coconut extract (55%) (coconut 75%, water), water, stabilisers (guar gum, carrageenan, carboxymethyl cellulose, xanthan gum), emulsifier 435, thickener (locust bean gum), preservative (sulfite).',
+    adds: ['E412', 'E407', 'E466', 'E415', 'E435', 'E410', 'sulfite'], checked: '2026-12-17', photos: 'gs1',
   },
 ];
 
@@ -693,6 +722,8 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'white-cheese': 'tnuva-white-5',
   // Closest to the Ministry of Health labneh 5% (kcal, salt).
   labneh: 'jacobs-labneh',
+  // Closest to the Ministry of Health coconut milk (230 kcal); nothing added.
+  'coconut-milk': 'masterchef-coconut',
   feta: 'piraeus-feta-5',
   yogurt: 'tnuva-yogurt-3',
   milk: 'tnuva-milk-1',

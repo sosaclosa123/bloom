@@ -575,9 +575,22 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   `quinoaSeeds`, `haNamalQuinoa`, `sugatQuinoa`. QA brands.cjs: "Chicken
   quinoa bowl". SKIPPED Dec 17: whole wheat pasta (only Barilla on
   Victory), canned corn (no GS1 photos for any brand), amba (only HaNamal).
-  NEXT: coconut milk (3 packs with photos: Master Chef light can
-  7290114604925, Taste of Asia can 7290012911477, Master Chef carton
-  7290117381199; MoH coconut milk = 230 kcal / fat 23.8). NOT worth brands: single foods that are the same in
+  COCONUT CREAM DONE (Dec 17): per 100 ml (`perMl` 1.0, worked out from
+  water / fat / solids), no fiber line, red sat-fat label on all: Master
+  Chef 17-18% carton 250 ml 7290117381199 (default; coconut + water only),
+  Taste of Asia can 7290012911477 (E412, E435, E223), Master Chef LIGHT can
+  7290114604925 (86 kcal, 8.9 fat; 6 additives + sulfite) = the pick for
+  both. New honest "but" notes in `whyBetter`: `butPres` (the pick has a
+  preservative, the other none) + `butAdds` (2+ more additives); picks
+  unchanged, Lachmenu bread + Master Chef mayo now also say "but more
+  additives". Label footer names the real photo source: `Product.photos`
+  'gs1' (every pack checked from Dec 15 on) -> "GS1 Israel pack photos",
+  else Open Food Facts (it said OFF for all before). Drawings
+  `masterChefCoconut` (carton() got `straw`), `masterChefCoconutLight`,
+  `tasteOfAsiaCoconut` (+ `greekKey`, `coconutHalf`, `coconutWhole`,
+  `palmLeaf`, `mcLogo`). QA brands.cjs: "Pumpkin & ginger soup".
+  NEXT: look for more ingredients with 2+ GS1 brands, then 6e QA.
+  NOT worth brands: single foods that are the same in
   every pack (salt, spices, sugar, almonds, sesame, raisins, dates, nuts).
   Search Victory (categories in web/raw/cats.txt; slugs saved in
   web/c/cat-*.json); GS1 photos only when `vic.py prod` shows "frames 40".

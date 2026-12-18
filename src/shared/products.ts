@@ -70,6 +70,8 @@ export interface Product {
   fvl?: number;
   /** Date the numbers were checked against the package photo. */
   checked: string;
+  /** Where the package photos came from: Open Food Facts (default) or the official GS1 Israel pack photos (360° spin, sold by online shops). */
+  photos?: 'gs1';
 }
 
 export type AddClass = 'color' | 'sweetener' | 'preservative' | 'other';
@@ -165,7 +167,8 @@ export type Why =
   | { k: 'sameProtein'; a: number }
   | { k: 'noColor' | 'noSweet' | 'noPres' }
   | { k: 'fewerAdds'; a: number; b: number }
-  | { k: 'butSalt' | 'butSugar' | 'butSat' | 'butKcal'; a: number; b: number };
+  | { k: 'butSalt' | 'butSugar' | 'butSat' | 'butKcal' | 'butAdds'; a: number; b: number }
+  | { k: 'butPres' };
 
 /** Label numbers stay as printed (3.25 g sat fat is not 3.3). */
 const r1 = (v: number) => Math.round(v * 100) / 100;
@@ -213,6 +216,11 @@ export function whyBetter(a: Product, b: Product, i?: Pick<Ingredient, 'group'>)
   if (shown('sugars') && !lactose && sugarMatters && x.sugars - y.sugars >= 1) cons.push({ k: 'butSugar', a: r1(x.sugars), b: r1(y.sugars) });
   if (shown('satFat') && x.satFat - y.satFat >= 0.5) cons.push({ k: 'butSat', a: r1(x.satFat), b: r1(y.satFat) });
   if (more(x.kcal, y.kcal, 5, 0.05)) cons.push({ k: 'butKcal', a: Math.round(x.kcal), b: Math.round(y.kcal) });
+  // The pick's own additives are said too (light coconut cream: half the fat, but thickeners + sulfite).
+  if (listKnown(a) && listKnown(b)) {
+    if (addsOf(a).preservatives.length && !addsOf(b).preservatives.length) cons.push({ k: 'butPres' });
+    if (a.adds.length - b.adds.length >= 2) cons.push({ k: 'butAdds', a: a.adds.length, b: b.adds.length });
+  }
   return [...pros.slice(0, 3), ...cons];
 }
 

@@ -285,6 +285,7 @@ describe('healthier brand', () => {
       { k: 'fiber', a: 13.1, b: 2.4 },
       { k: 'protein', a: 14.1, b: 8.3 },
       { k: 'butSalt', a: 495, b: 399 },
+      { k: 'butAdds', a: 6, b: 1 },
     ]);
     expect(healthierThan(list, lm, br)).toBeNull();
   });
@@ -512,6 +513,29 @@ describe('healthier brand', () => {
     expect(healthierThan(list, hn, qu)).toBeNull();
     expect(healthierThan(list, sg, qu)).toBeNull();
     expect(DEFAULT_PRODUCT.quinoa).toBe('hanamal-quinoa');
+  });
+  it('coconut cream: Master Chef carton = the default, the light can = the pick with its trade-offs said', () => {
+    const cc = INGREDIENT.get('coconut-milk')!;
+    const list = productsOf(PRODUCTS, 'coconut-milk');
+    expect(list.map((p) => p.id).sort()).toEqual(['masterchef-coconut', 'masterchef-coconut-light', 'tasteofasia-coconut']);
+    for (const p of list) {
+      // Fat 9 + carbs 4 + protein 4 kcal per g (no fiber line), within 2%.
+      expect(Math.abs(9 * p.n.fat + 4 * p.n.carbs + 4 * p.n.protein - p.n.kcal) / p.n.kcal, p.id).toBeLessThanOrEqual(0.02);
+      expect(redOf(p, cc), p.id).toEqual(['satFat']);
+      expect(p.notPrinted, p.id).toEqual(['fiber']);
+      expect(p.perMl, p.id).toBe(1);
+    }
+    const mc = P('masterchef-coconut');
+    const ta = P('tasteofasia-coconut');
+    const li = P('masterchef-coconut-light');
+    expect(mc.adds).toEqual([]);
+    expect(healthierThan(list, mc, cc)?.id).toBe('masterchef-coconut-light');
+    expect(whyBetter(li, mc, cc).map((w) => w.k)).toEqual(['kcal', 'sat', 'butPres', 'butAdds']);
+    expect(healthierThan(list, ta, cc)?.id).toBe('masterchef-coconut-light');
+    // Taste of Asia has a preservative too (E223): only "more additives" is said.
+    expect(whyBetter(li, ta, cc).map((w) => w.k)).toEqual(['kcal', 'sat', 'butAdds']);
+    expect(healthierThan(list, li, cc)).toBeNull();
+    expect(DEFAULT_PRODUCT['coconut-milk']).toBe('masterchef-coconut');
   });
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;

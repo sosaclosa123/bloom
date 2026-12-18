@@ -122,7 +122,7 @@ function ProductLabel({ p, lib }: { p: Product; lib: Lib }) {
       <p className="pr-ing small">
         <b>{t('prIngredients')}</b> {ingText || <span className="muted">{t('prIngUnknown')}</span>}
       </p>
-      <span className="hl-label-src">{t('prSource', { d: new Date(p.checked).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>
+      <span className="hl-label-src">{t('prSource', { d: new Date(p.checked).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }), s: t(p.photos === 'gs1' ? 'prSrcGs1' : 'prSrcOff') })}</span>
     </div>
   );
 }

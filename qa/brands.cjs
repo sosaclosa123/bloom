@@ -1057,6 +1057,42 @@ const RUNS = [
       await saved('quinoa back to HaNamal = the default', (k) => !k.brand?.quinoa);
       await p.keyboard.press('Escape');
     }
+    // ---- coconut cream (3 packs, red sat-fat label on each): Master Chef carton = the default
+    //      (nothing added), the light can = the pick for both others (half the kcal + sat fat),
+    //      and the card says its trade-offs (a preservative, more additives).
+    await openRecipe(he ? 'מרק דלעת וג׳ינג׳ר' : 'Pumpkin & ginger soup');
+    const cocoRow = p.locator('.kt-ing2 > li', { hasText: he ? 'קוקוס' : 'oconut' });
+    if ((await cocoRow.count()) !== 1) bad(`pumpkin soup: ${await cocoRow.count()} coconut rows (want 1)`);
+    else {
+      await cocoRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`coconut cream has ${n} brand tiles (want 3)`);
+      if ((await p.locator('.pr-label .hl-red').count()) !== 1) bad('Master Chef coconut: want 1 red label (sat fat)');
+      const ml = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!ml.includes('177') || !ml.includes('15') || !ml.includes('GS1') || ml.includes('Open Food Facts')) bad(`Master Chef coconut label (source = GS1 photos): ${ml.slice(0, 260)}`);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /לייט/ : /Light/).test(bt) || !bt.includes('6.9') || !(he ? /משמר/ : /preservative/).test(bt)) bad(`coconut carton: healthier card should name the light can (6.9 vs 15, but a preservative): ${bt.slice(0, 260)}`);
+      await shot('coconut');
+      await cut('coconut');
+      await reachable('coconut');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'טעמי אסיה' : 'Taste of Asia' }).click();
+      await settle();
+      const tl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!tl.includes('174') || !tl.includes('2.9')) bad(`Taste of Asia label: ${tl.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Taste of Asia', (k) => k.brand?.['coconut-milk'] === 'tasteofasia-coconut');
+      await p.waitForTimeout(200);
+      const bt2 = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /לייט/ : /Light/).test(bt2) || !(he ? /תוספים/ : /additives/).test(bt2) || (he ? /משמר/ : /preservative/).test(bt2)) bad(`Taste of Asia in use: card should name the light can, "more additives", no preservative note (both have one): ${bt2.slice(0, 260)}`);
+      await cut('coconut-asia');
+      await p.locator('.pr-win .pr-tile', { hasText: '17-18' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('coconut back to the carton = the default', (k) => !k.brand?.['coconut-milk']);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

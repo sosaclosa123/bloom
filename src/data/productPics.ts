@@ -464,7 +464,7 @@ const TWO_LITRE: Box = { x0: 30, yT: 34, w: 50, h: 90, dx: 18, dy: 7.2 };
  * front (x 26..80, y 36..122) and fitted to the box; `side` is designed as a
  * front strip x 80..100 and skewed onto the side; `gable` uses real coords.
  */
-function carton(o: { b: Box; front: string; side?: string; frontFill: string; sideFill: string; topFill: string; gable?: (b: Box) => string; capFill?: string }) {
+function carton(o: { b: Box; front: string; side?: string; frontFill: string; sideFill: string; topFill: string; gable?: (b: Box) => string; capFill?: string; straw?: boolean }) {
   const { x0, yT, w, h, dx, dy } = o.b;
   const x1 = x0 + w;
   const yB = yT + h;
@@ -484,7 +484,9 @@ function carton(o: { b: Box; front: string; side?: string; frontFill: string; si
     : `M${x0} ${yT}L${x0 + dx} ${yT - dy}H${x1 + dx}L${x1} ${yT}Z`;
   const cx = x0 + w / 2 + dx / 2;
   const cy = yT - dy / 2;
-  const top = g
+  const top = o.straw
+    ? `<path d="M${x0 + dx * 0.25} ${yT - dy * 0.25}H${x1 + dx * 0.25}" stroke="#c9c9c4" stroke-width="1"/><ellipse cx="${x1 - 4}" cy="${yT - dy * 0.6}" rx="2.2" ry="1" fill="#d9d9d4" stroke="#9a9a94" stroke-width=".6"/>`
+    : g
     ? `<path d="M${x0 + dx / 2} ${ridge}V${ridge - 5.4}H${x1 + dx / 2}V${ridge}Z" fill="${o.topFill}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`
     : `<path d="M${cx - 8} ${cy}V${cy - 6.6}H${cx + 8}V${cy}A8 2.8 0 0 1 ${cx - 8} ${cy}Z" fill="${o.capFill ?? '#f4f5f7'}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
       <path d="M${cx - 5} ${cy - 5.4}V${cy + 1.2}M${cx - 1.8} ${cy - 5.4}V${cy + 2}M${cx + 1.4} ${cy - 5.4}V${cy + 2}M${cx + 4.6} ${cy - 5.4}V${cy + 1.2}" stroke="#c9cfd5" stroke-width=".7"/>
@@ -4329,6 +4331,135 @@ function sugatQuinoa() {
   return standBag('sq', g, { front, frontFill: '#cbb282', side, sideFill: '#151515', top, defs });
 }
 
+// ---------------------------------------------------------------- coconut cream (Master Chef carton + light can, Taste of Asia can)
+
+/** The black band with a white Greek key (meander) along it, x0..x1 from y, `h` high. */
+function greekKey(x0: number, x1: number, y: number, h: number, c = '#fff') {
+  const u = h * 1.15;
+  const f = (v: number) => +v.toFixed(2);
+  let d = '';
+  for (let x = x0 + h * 0.2; x + u <= x1; x += u) {
+    d += `M${f(x)} ${f(y + h * 0.8)}V${f(y + h * 0.2)}H${f(x + u * 0.78)}V${f(y + h * 0.66)}H${f(x + u * 0.36)}V${f(y + h * 0.42)}`;
+  }
+  return `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${h}" fill="#151515"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${f(h * 0.09)}"/>`;
+}
+
+/** Half a coconut at x, y (half width `s`): brown hairy shell, white flesh with a cream rim; `rot` degrees. */
+function coconutHalf(x: number, y: number, s: number, rot = 0) {
+  const f = (v: number) => +v.toFixed(2);
+  const hair = [-0.7, -0.35, 0, 0.35, 0.7].map((k) => `M${f(k * s)} ${f(s * 0.55)}l${f(s * 0.08)} ${f(s * 0.16)}`).join('');
+  return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-s} 0A${s} ${f(s * 0.78)} 0 0 0 ${s} 0Z" fill="#7a4a24" stroke="#4a2a12" stroke-width=".5"/>
+  <path d="${hair}" stroke="#a87444" stroke-width=".5"/>
+  <ellipse rx="${s}" ry="${f(s * 0.34)}" fill="#f1e6cc" stroke="#4a2a12" stroke-width=".5"/><ellipse rx="${f(s * 0.84)}" ry="${f(s * 0.26)}" fill="#fff"/></g>`;
+}
+
+/** A whole brown coconut (round, with fibre strokes). */
+function coconutWhole(x: number, y: number, r: number) {
+  const f = (v: number) => +v.toFixed(2);
+  const fib = [-0.5, -0.1, 0.3].map((k) => `M${f(x + k * r)} ${f(y - r * 0.7)}q${f(r * 0.3)} ${f(r * 0.6)} ${f(r * 0.1)} ${f(r * 1.3)}`).join('');
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#8a5a30" stroke="#4a2a12" stroke-width=".5"/><path d="${fib}" stroke="#b5875a" stroke-width=".5" fill="none"/>`;
+}
+
+/** A palm leaf: a curved stem from x, y with thin leaflets on both sides, turned `rot` degrees. */
+function palmLeaf(x: number, y: number, len: number, rot: number, c = '#3f8f3a') {
+  const f = (v: number) => +v.toFixed(2);
+  let d = '';
+  for (let k = 0.15; k < 1; k += 0.14) {
+    const px = k * len;
+    const w = len * 0.32 * (1 - k * 0.6);
+    d += `M${f(px)} 0L${f(px + w * 0.7)} ${f(-w)}L${f(px + w * 0.2)} 0ZM${f(px)} 0L${f(px + w * 0.7)} ${f(w)}L${f(px + w * 0.2)} 0Z`;
+  }
+  return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="${d}" fill="${c}"/><path d="M0 0H${len}" stroke="#2c6a2a" stroke-width=".6"/></g>`;
+}
+
+/** The Master Chef logo (black box, white "מאסטר / שף", orange tile with a fork and spoon) in a 37 x 21 box at x, y, scaled `k`. */
+const mcLogo = (x: number, y: number, k: number) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0H37V21H0Z" fill="#1b1b1b"/><path d="M24.4 3.4H35V18H24.4Z" fill="#f0a018"/>
+  <path d="M26.6 5.6V16M26 5.6V9M27.2 5.6V9M29.8 8.6Q29.8 5.4 30.6 5.4Q31.4 5.4 31.4 8.6Q31.4 10 30.6 10V16M33 5.6Q34 7 33.6 11H33V16" stroke="#1b1b1b" stroke-width=".7" fill="none" stroke-linecap="round"/>
+  ${T(12.4, 8.6, 5, '#fff', 'מאסטר', 20, { weight: 800 })}${T(12.4, 18.6, 10, '#fff', 'שף', 15, { weight: 900 })}</g>`;
+
+/**
+ * Master Chef "קרם קוקוס 17-18% שומן" 250 ml (photos: GS1 spin): a white
+ * Tetra carton, the black Greek key band, the Master Chef logo over half a
+ * coconut that pours its cream into a brown bowl, palm leaves, the red
+ * sat-fat label, "250 מ"ל", a gold "רכיבים טבעיים בלבד" band, "ללא חומרים
+ * משמרים" and a black band "מתאים לבישול, שייקים, קינוחים ועוד.".
+ */
+function masterChefCoconut() {
+  const front = `${greekKey(26, 80, 36, 6)}
+    <circle cx="53" cy="56" r="17" fill="#7a4a24" stroke="#4a2a12" stroke-width=".6"/>
+    <circle cx="53" cy="56" r="14.4" fill="#f1e6cc"/><circle cx="53" cy="56.6" r="13.2" fill="#fff"/>
+    <path d="M51 70Q52.4 78 52 86H54.6Q54 78 55 70Z" fill="#f6f8fa" stroke="#c4c9ce" stroke-width=".45"/>
+    ${mcLogo(39, 44, 0.76)}
+    <path d="M39 60H67.2V68.6H39Z" fill="#2a2a2a" stroke="#c9a54a" stroke-width=".6"/>
+    ${T(53.1, 63.6, 3.4, '#fff', 'קרם קוקוס', 18, { weight: 800 })}${T(53.1, 67.4, 3, '#fff', '17-18% שומן', 16, { weight: 800 })}
+    ${palmLeaf(28, 96, 22, -18)}${palmLeaf(30, 100, 18, 8, '#4fa04a')}
+    <path d="M33 86H75Q73 100 54 101Q35 100 33 86Z" fill="#7a4a24" stroke="#4a2a12" stroke-width=".6"/>
+    <ellipse cx="54" cy="86" rx="21" ry="3.6" fill="#fbfaf6" stroke="#4a2a12" stroke-width=".5"/>
+    ${redMark(72.6, 97, 6.2, 'sat')}
+    ${T(56, 106.4, 3.4, '#222', '250 מ״ל', 12, { weight: 800 })}
+    <path d="M26 108.6H80V112.6H26Z" fill="#c9a54a"/>${T(53, 111.6, 2.8, '#2a2a2a', 'רכיבים טבעיים בלבד', 26, { weight: 800 })}
+    ${T(53, 116.4, 3.2, '#2a2a2a', 'ללא חומרים משמרים', 30, { weight: 900 })}
+    <path d="M26 118H80V122H26Z" fill="#151515"/>${T(53, 121, 2.4, '#fff', 'מתאים לבישול, שייקים, קינוחים ועוד.', 46, { weight: 700 })}`;
+  const side = `${greekKey(80, 100, 36, 6)}${T(90, 50, 3, '#222', 'מאסטר שף', 14, { weight: 900 })}
+    <path d="M83 54H97M83 57H97M83 60H95" stroke="#9a9a94" stroke-width=".7"/>
+    <path d="M82.4 64H97.6V100H82.4ZM82.4 68H97.6M82.4 72H97.6M82.4 76H97.6M82.4 80H97.6M82.4 84H97.6M82.4 88H97.6M82.4 92H97.6M82.4 96H97.6M88 64V100" fill="none" stroke="#555" stroke-width=".5"/>
+    <path d="M80 118H100V122H80Z" fill="#151515"/>`;
+  return carton({ b: { x0: 38, yT: 34, w: 40, h: 86, dx: 14, dy: 6 }, front, side, frontFill: '#fbfbf8', sideFill: '#f3f3ef', topFill: '#f6f6f2', straw: true });
+}
+
+/**
+ * Master Chef "קרם קוקוס לייט" 400 ml (photos: GS1 spin): a white can, the
+ * black Greek key band, the tall black Master Chef box, half a coconut with
+ * a milk splash, palm leaves, the green "ASIA FINEST" oval, the green "קרם
+ * קוקוס / לייט" box over a black "מופחת שומן וקלוריות*" strip, the red
+ * sat-fat label, "תכולה: 400 מ"ל".
+ */
+function masterChefCoconutLight() {
+  const print = (L: number, R: number) => `<rect x="${L}" y="10" width="${R - L}" height="110" fill="#fbfbf8"/>
+  ${greekKey(L, R, 28, 6)}
+  ${palmLeaf(L - 2, 92, 26, -48)}${palmLeaf(L, 98, 22, -20, '#4fa04a')}
+  <ellipse cx="42" cy="44" rx="9" ry="5.4" fill="none" stroke="#3f8f3a" stroke-width=".7"/>${T(42, 43.6, 2.6, '#3f8f3a', 'ASIA', 8, { weight: 900 })}${T(42, 46.8, 2.2, '#3f8f3a', 'FINEST', 9, { weight: 900 })}
+  <path d="M54 34Q53 50 55 66H59.4Q58 50 58.6 34Z" fill="#fff" stroke="#c4c9ce" stroke-width=".5"/>
+  ${coconutHalf(53, 74, 16, -18)}
+  <path d="M46 70Q44 62 49 64Q50 58 54 64Q57 57 60 63Q65 60 63 68Z" fill="#fff" stroke="#c4c9ce" stroke-width=".5"/>
+  <path d="M70 34H94V80H70Z" fill="#151515"/>
+  <path d="M75 37.4H89V50H75Z" fill="#f0a018"/>
+  <path d="M78 39.6V48M77.4 39.6V42.6M78.6 39.6V42.6M82 42Q82 39.4 82.8 39.4Q83.6 39.4 83.6 42Q83.6 43.4 82.8 43.4V48M86 39.6Q87 41 86.6 44.6H86V48" stroke="#151515" stroke-width=".8" fill="none" stroke-linecap="round"/>
+  ${T(82, 60, 5.6, '#fff', 'מאסטר', 20, { weight: 800 })}${T(82, 75, 13, '#fff', 'שף', 18, { weight: 900 })}
+  <path d="M64 80H${R}V92H64Z" fill="#5aa83a"/>
+  ${T(80, 85.4, 4.6, '#fff', 'קרם קוקוס', 26, { weight: 900 })}${T(80, 91, 4.6, '#fff', 'לייט', 12, { weight: 900 })}
+  <path d="M60 92H${R}V96.6H60Z" fill="#151515"/>${T(80, 95.6, 2.8, '#fff', 'מופחת שומן וקלוריות*', 30, { weight: 800 })}
+  ${redMark(41, 102, 6.6, 'sat')}
+  ${T(76, 106, 3, '#222', 'תכולה: 400 מ״ל', 22, { weight: 800 })}`;
+  return oliveCan('mcc', print, 'silver');
+}
+
+/**
+ * Taste of Asia "קרם קוקוס" 400 ml (photos: GS1 spin): a navy top with
+ * white leaf drawings over a gold line, a light blue label, a white panel
+ * with the red square "Q" mark and red "Taste of Asia", navy "קרם קוקוס /
+ * COCONUT CREAM", the KF Passover circle, a "ללא גלוטן" circle, coconut
+ * halves and a whole coconut, the red sat-fat label, "400 מ"ל".
+ */
+function tasteOfAsiaCoconut() {
+  const leaf = (x: number, y: number, rot: number) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 -8Q6 -2 0 8Q-6 -2 0 -8ZM0 -7V7M0 -3L3 -5M0 0L3.4 -2M0 3L3 1M0 -3L-3 -5M0 0L-3.4 -2M0 3L-3 1" fill="none" stroke="#e6ecf6" stroke-width=".55"/></g>`;
+  const print = (L: number, R: number) => `<rect x="${L}" y="10" width="${R - L}" height="110" fill="#cfe0f0"/>
+  <rect x="${L}" y="10" width="${R - L}" height="35" fill="#2c4a86"/>
+  ${leaf(44, 36, -10)}${leaf(64, 35, 0)}${leaf(84, 36, 10)}
+  <rect x="${L}" y="45" width="${R - L}" height="2" fill="#c9a54a"/>
+  <path d="${rbox(34, 50, 60, 19, 2)}" fill="#fff"/>
+  <path d="${rbox(36.4, 52.4, 12, 13, 2.4)}" fill="#d8231f"/>
+  <path d="${rbox(38.8, 54.6, 7.2, 6.4, 1.6)}" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M41 63H46" stroke="#fff" stroke-width="1.4"/>
+  ${T(71, 57.6, 5.4, '#d8231f', 'Taste of', 24, { weight: 900 })}${T(70, 66.4, 8.6, '#d8231f', 'Asia', 30, { weight: 900 })}
+  ${T(62, 77.4, 7, '#1f3a72', 'קרם קוקוס', 34, { weight: 900 })}${T(60, 84, 3.6, '#1f3a72', 'COCONUT CREAM', 32, { weight: 800 })}
+  <circle cx="88" cy="76" r="3.6" fill="none" stroke="#1f3a72" stroke-width=".7"/>${T(88, 77.4, 3, '#1f3a72', 'KF', 4, { weight: 900 })}
+  <circle cx="40" cy="94" r="4.6" fill="#fff" stroke="#1f3a72" stroke-width=".5"/>${T(40, 93.4, 2, '#1f3a72', 'ללא', 4.4, { weight: 800 })}${T(40, 96, 2, '#1f3a72', 'גלוטן', 6, { weight: 800 })}
+  ${coconutWhole(70, 92, 7.4)}${coconutHalf(58, 98, 8.6, 12)}${coconutHalf(74, 103, 8, -8)}
+  ${redMark(89, 97, 6.6, 'sat')}
+  ${T(54, 110.4, 3.6, '#1f3a72', '400 מ״ל', 13, { weight: 800 })}`;
+  return oliveCan('tac', print, 'silver');
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -4413,6 +4544,9 @@ const PICS: Record<string, () => string> = {
   'valio-butter': valioButter,
   'hanamal-quinoa': haNamalQuinoa,
   'sugat-quinoa': sugatQuinoa,
+  'masterchef-coconut': masterChefCoconut,
+  'tasteofasia-coconut': tasteOfAsiaCoconut,
+  'masterchef-coconut-light': masterChefCoconutLight,
 };
 
 /** True when the product has its own drawing. */
