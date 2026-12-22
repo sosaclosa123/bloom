@@ -589,7 +589,20 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   `masterChefCoconut` (carton() got `straw`), `masterChefCoconutLight`,
   `tasteOfAsiaCoconut` (+ `greekKey`, `coconutHalf`, `coconutWhole`,
   `palmLeaf`, `mcLogo`). QA brands.cjs: "Pumpkin & ginger soup".
-  NEXT: look for more ingredients with 2+ GS1 brands, then 6e QA.
+  MARGARINE DONE (Dec 22): parve 200 g bricks, per 100 g, no fiber line:
+  Blue Band "מחמאה" 8719200998018 (default: the MoH margarine is this line;
+  sat 35.5, Na 76, red sat-fat label), Mazola unsalted for baking
+  8719200998094 (sat 30.8, 28.6% canola, trans 0.7 printed; red label) =
+  the pick for both (less sat fat), Shimrit (made in Denmark for Paka)
+  7290000453897 (sat 36; NO red label on any of its 40 frames -> red []).
+  Blue Band unsalted 8719200998001 = the same as מחמאה without salt (not
+  added: a variant, not a brand). Lurpak "ממרח מחמאת" = butter (dairy),
+  not margarine. Drawings `blueBandMahmaa` (`blueBandBow`, `cookie`),
+  `mazolaMargarine` (`cinnamonBun`), `shimritMargarine` (on `butterBrick`).
+  QA brands.cjs: "Tahini cookies". SKIPPED Dec 22: canned white beans (no
+  GS1 photos).
+  NEXT: parmesan, challah, soy drink, sour cream, puff pastry (2+ GS1
+  brands each?), then 6e QA.
   NOT worth brands: single foods that are the same in
   every pack (salt, spices, sugar, almonds, sesame, raisins, dates, nuts).
   Search Victory (categories in web/raw/cats.txt; slugs saved in

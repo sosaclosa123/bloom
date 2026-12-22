@@ -1093,6 +1093,44 @@ const RUNS = [
       await saved('coconut back to the carton = the default', (k) => !k.brand?.['coconut-milk']);
       await p.keyboard.press('Escape');
     }
+    // ---- margarine (3 bricks): Blue Band "מחמאה" = the default (red sat-fat label), Mazola = the pick
+    //      for both others (less saturated fat), Shimrit = no red label printed on its pack.
+    await openRecipe(he ? 'עוגיות טחינה' : 'Tahini cookies');
+    const mgRow = p.locator('.kt-ing2 > li', { hasText: he ? 'מרגרינה' : 'argarine' });
+    if ((await mgRow.count()) !== 1) bad(`tahini cookies: ${await mgRow.count()} margarine rows (want 1)`);
+    else {
+      await mgRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`margarine has ${n} brand tiles (want 3)`);
+      if ((await p.locator('.pr-label .hl-red').count()) !== 1) bad('Blue Band margarine: want 1 red label (sat fat)');
+      const bl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!bl.includes('720') || !bl.includes('35.5') || !bl.includes('76')) bad(`Blue Band margarine label: ${bl.slice(0, 260)}`);
+      const bt = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /מזולה/ : /Mazola/).test(bt) || !bt.includes('30.8') || !bt.includes('35.5')) bad(`Blue Band: healthier card should name Mazola (sat fat 30.8 vs 35.5): ${bt.slice(0, 220)}`);
+      await shot('margarine');
+      await cut('margarine');
+      await reachable('margarine');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'שמרית' : 'Shimrit' }).click();
+      await settle();
+      const sl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sl.includes('720') || !sl.includes('36') || !sl.includes('—')) bad(`Shimrit label: ${sl.slice(0, 260)}`);
+      if (await p.locator('.pr-label .hl-red').count()) bad('Shimrit: no red label printed on its pack');
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Shimrit', (k) => k.brand?.margarine === 'shimrit-margarine');
+      await p.waitForTimeout(200);
+      await cut('margarine-shimrit');
+      await p.locator('.pr-better .btn').click();
+      await saved('brand = Mazola (the pick)', (k) => k.brand?.margarine === 'mazola-margarine');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Mazola in use: a "healthier" card (want none)');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'מחמאה' : "Mahma'a" }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('margarine back to Blue Band = the default', (k) => !k.brand?.margarine);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

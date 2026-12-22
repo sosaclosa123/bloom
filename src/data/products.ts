@@ -72,6 +72,9 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   valio: { he: 'ואליו', en: 'Valio' },
   hanamal: { he: 'הנמל', en: 'HaNamal' },
   tasteofasia: { he: 'טעמי אסיה', en: 'Taste of Asia' },
+  blueband: { he: 'בלובנד', en: 'Blue Band' },
+  mazola: { he: 'מזולה', en: 'Mazola' },
+  shimrit: { he: 'שמרית', en: 'Shimrit' },
 };
 
 const N = (kcal: number, protein: number, carbs: number, sugars: number, fat: number, satFat: number, sodium: number, fiber = 0) => ({ kcal, protein, carbs, sugars, fat, satFat, sodium, fiber });
@@ -715,6 +718,34 @@ export const PRODUCTS: Product[] = [
     ingEn: 'Coconut extract (55%) (coconut 75%, water), water, stabilisers (guar gum, carrageenan, carboxymethyl cellulose, xanthan gum), emulsifier 435, thickener (locust bean gum), preservative (sulfite).',
     adds: ['E412', 'E407', 'E466', 'E415', 'E435', 'E410', 'sulfite'], checked: '2026-12-17', photos: 'gs1',
   },
+  // MARGARINE (parve bricks for baking and cooking; Dec 22, GS1 photos; per 100 g as printed, no fiber line).
+  {
+    // Blue Band "מחמאה" 200 g (Upfield, made by Unilever Israel; label frame 21): the Ministry of Health
+    // margarine entry is this line (an older 60% fat tub). Red sat-fat label on the front.
+    id: 'blueband-mahmaa', ing: 'margarine', brand: 'blueband', he: 'מחמאה – מרגרינה בטעם חמאה', en: "Mahma'a butter-flavoured margarine", size: '200 g', code: '8719200998018',
+    n: N(720, 0, 0, 0, 80, 35.5, 76, 0), notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'שמנים צמחיים ושמנים צמחיים מוקשים, מים, מלח, מתחלבים (לציטין סויה, E435, E471), חומרי טעם וריח, חומצת מאכל (חומצת לימון).',
+    ingEn: 'Vegetable oils and hardened vegetable oils, water, salt, emulsifiers (soy lecithin, E435, E471), flavourings, food acid (citric acid).',
+    adds: ['E322', 'E435', 'E471', 'flavor', 'E330'], checked: '2026-12-22', photos: 'gs1',
+  },
+  {
+    // Mazola "מרגרינה בטעם טבעי ללא תוספת מלח לאפייה ובישול" 200 g (Upfield; label frame 21): 28.6% canola oil,
+    // trans fat 0.7 printed (not scored). Red sat-fat label on the front.
+    id: 'mazola-margarine', ing: 'margarine', brand: 'mazola', he: 'מרגרינה בטעם טבעי ללא תוספת מלח', en: 'Natural-taste margarine, no added salt', size: '200 g', code: '8719200998094',
+    n: N(720, 0, 0, 0, 80, 30.8, 11, 0), notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'שמנים צמחיים, שמן קנולה (28.6%), מים, מתחלבים (לציטין סויה, E471, E435), חומצת מאכל (חומצת לימון), חומרי טעם וריח.',
+    ingEn: 'Vegetable oils, canola oil (28.6%), water, emulsifiers (soy lecithin, E471, E435), food acid (citric acid), flavourings.',
+    adds: ['E322', 'E471', 'E435', 'E330', 'flavor'], checked: '2026-12-22', photos: 'gs1',
+  },
+  {
+    // Shimrit "מרגרינה בטעם חמאה לאפייה ובישול" 200 g (made in Denmark for Paka; label frame 21): no sugars or
+    // fiber line; "ללא שומן מוקשה", "ללא חומרים משמרים". No red label anywhere on the pack (all 40 frames).
+    id: 'shimrit-margarine', ing: 'margarine', brand: 'shimrit', he: 'מרגרינה בטעם חמאה', en: 'Butter-flavoured margarine', size: '200 g', code: '7290000453897',
+    n: N(720, 0, 0, 0, 80, 36, 80, 0), notPrinted: ['sugars', 'fiber'], red: [],
+    ingHe: 'שמנים צמחיים, שמן קנולה (34%) מזוכך, מים, מתחלבים (E322, E471), מלח, חומצת מאכל (חומצת לימון), חומרי טעם וריח.',
+    ingEn: 'Vegetable oils, refined canola oil (34%), water, emulsifiers (E322, E471), salt, food acid (citric acid), flavourings.',
+    adds: ['E322', 'E471', 'E330', 'flavor'], checked: '2026-12-22', photos: 'gs1',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -724,6 +755,8 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   labneh: 'jacobs-labneh',
   // Closest to the Ministry of Health coconut milk (230 kcal); nothing added.
   'coconut-milk': 'masterchef-coconut',
+  // The Ministry of Health margarine entry is the "מחמאה" line.
+  margarine: 'blueband-mahmaa',
   feta: 'piraeus-feta-5',
   yogurt: 'tnuva-yogurt-3',
   milk: 'tnuva-milk-1',

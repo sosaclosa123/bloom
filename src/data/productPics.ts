@@ -4460,6 +4460,104 @@ function tasteOfAsiaCoconut() {
   return oliveCan('tac', print, 'silver');
 }
 
+// ---------------------------------------------------------------- margarine bricks (Blue Band "מחמאה", Mazola, Shimrit)
+
+/** The Blue Band bow: a white ribbon across with a knot of two loops at x, y (width w). */
+function blueBandBow(x: number, y: number, w: number, c = '#fff') {
+  const f = (v: number) => +v.toFixed(2);
+  const h = w * 0.16;
+  return `<path d="M${f(x - w / 2)} ${f(y - h * 0.25)}H${f(x - h * 1.3)}M${f(x + h * 1.3)} ${f(y - h * 0.25)}H${f(x + w / 2)}M${f(x - w / 2)} ${f(y + h * 0.25)}H${f(x - h * 1.3)}M${f(x + h * 1.3)} ${f(y + h * 0.25)}H${f(x + w / 2)}" stroke="${c}" stroke-width="${f(h * 0.22)}"/>
+  <path d="M${f(x - h * 1.5)} ${f(y - h)}L${f(x + h * 1.5)} ${f(y + h)}M${f(x - h * 1.5)} ${f(y + h)}L${f(x + h * 1.5)} ${f(y - h)}" stroke="${c}" stroke-width="${f(h * 0.5)}" stroke-linecap="round"/>
+  <path d="M${f(x - h * 1.5)} ${f(y - h)}Q${f(x - h * 2.6)} ${f(y)} ${f(x - h * 1.5)} ${f(y + h)}M${f(x + h * 1.5)} ${f(y - h)}Q${f(x + h * 2.6)} ${f(y)} ${f(x + h * 1.5)} ${f(y + h)}" fill="none" stroke="${c}" stroke-width="${f(h * 0.3)}"/>`;
+}
+
+/** A round shortbread cookie (beige, darker rim) at x, y; `jam` = a red jam window and icing sugar. */
+function cookie(x: number, y: number, r: number, jam = false) {
+  const f = (v: number) => +v.toFixed(2);
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#e2b36c" stroke="#b07a34" stroke-width=".5"/><circle cx="${x}" cy="${y}" r="${f(r * 0.82)}" fill="${jam ? '#faf6ee' : '#ecc584'}"/>${jam
+    ? `<circle cx="${x}" cy="${y}" r="${f(r * 0.3)}" fill="#d0202a" stroke="#8e1018" stroke-width=".4"/><circle cx="${f(x - r * 0.08)}" cy="${f(y - r * 0.1)}" r="${f(r * 0.09)}" fill="#fff" opacity=".7"/>`
+    : `<circle cx="${f(x - r * 0.3)}" cy="${f(y - r * 0.2)}" r="${f(r * 0.08)}" fill="#c48a44"/><circle cx="${f(x + r * 0.25)}" cy="${f(y + r * 0.2)}" r="${f(r * 0.08)}" fill="#c48a44"/>`}`;
+}
+
+/** A cinnamon bun seen from above: a golden round with a brown spiral. */
+function cinnamonBun(x: number, y: number, r: number) {
+  const f = (v: number) => +v.toFixed(2);
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#d99a4a" stroke="#8a5420" stroke-width=".5"/>
+  <path d="M${x} ${y}m${f(r * 0.12)} 0a${f(r * 0.12)} ${f(r * 0.12)} 0 1 0 ${f(-r * 0.24)} 0a${f(r * 0.3)} ${f(r * 0.3)} 0 1 0 ${f(r * 0.5)} 0a${f(r * 0.5)} ${f(r * 0.5)} 0 1 0 ${f(-r * 0.86)} 0a${f(r * 0.72)} ${f(r * 0.72)} 0 1 0 ${f(r * 1.3)} 0" fill="none" stroke="#7a4214" stroke-width="${f(r * 0.1)}"/>`;
+}
+
+/**
+ * Blue Band "מחמאה" 200 g (photos: GS1 spin): a navy top with the white bow
+ * and big white "מחמאה" over "בלו·בנד", a red band with white "מרגרינה בטעם
+ * חמאה / לאפיה, בישול וטיגון", three white badges, "משקל נקי 200 גרם"; on
+ * the right a photo of cookies, the kashrut stamp and the red sat-fat label.
+ */
+function blueBandMahmaa() {
+  const navy = '#1d2f63';
+  const red = '#d42a2c';
+  const front = `<rect x="${BX0}" y="${BYT}" width="88" height="60" fill="${navy}"/>
+  <rect x="${BXf(0.64)}" y="${BYT}" width="${+(88 * 0.36).toFixed(2)}" height="60" fill="#f2e4cf"/>
+  ${cookie(BXf(0.76), BYf(0.42), 6.4)}${cookie(BXf(0.93), BYf(0.32), 5.6)}${cookie(BXf(0.92), BYf(0.56), 5)}
+  <rect x="${BXf(0.66)}" y="${BYf(0.05)}" width="13" height="10" rx="1.4" fill="#fff" stroke="#556" stroke-width=".4"/>${stamp(BXf(0.735), BYf(0.13), 9, 5, '#556')}
+  ${blueBandBow(BXf(0.32), BYf(0.12), 22)}
+  ${T(BXf(0.32), BYf(0.38), 12, '#fff', 'מחמאה', 38, { weight: 900 })}
+  ${T(BXf(0.32), BYf(0.48), 3.8, '#fff', 'בלו·בנד', 14, { weight: 800 })}
+  <rect x="${BX0}" y="${BYf(0.53)}" width="${+(88 * 0.64).toFixed(2)}" height="${+(60 * 0.47).toFixed(2)}" fill="${red}"/>
+  ${T(BXf(0.32), BYf(0.61), 3.8, '#fff', 'מרגרינה בטעם חמאה', 36, { weight: 800 })}${T(BXf(0.32), BYf(0.68), 3.8, '#fff', 'לאפיה, בישול וטיגון', 36, { weight: 800 })}
+  ${[0.12, 0.32, 0.52].map((fx, k) => `<rect x="${BXf(fx) - 7}" y="${BYf(0.72)}" width="14" height="8" rx="1.6" fill="#fff"/>${T(BXf(fx), BYf(0.79), 2, red, ['ללא כולסטרול', 'ללא חומרים משמרים', 'פחות מ-0.5% טראנס'][k], 12, { weight: 800 })}`).join('')}
+  ${T(BXf(0.32), BYf(0.95), 2.8, '#fff', 'משקל נקי 200 גרם', 22, { weight: 800 })}
+  ${redMark(BXf(0.84), BYf(0.8), 7.4, 'sat')}`;
+  return butterBrick('bbm', { front, frontFill: navy, top: '#25386f', side: '#1a2a58', fold: '#0b1430' });
+}
+
+/**
+ * Mazola "מרגרינה בטעם טבעי ללא תוספת מלח" 200 g (photos: GS1 spin): a
+ * yellow box with a photo of cinnamon buns on the left, the white leaf with
+ * green "Mazola", a canola flower, a brown band with yellow script "מרגרינה
+ * בטעם טבעי / ללא תוספת מלח לאפיה ובישול", three green ticks (canola, omega
+ * 3-6, no cholesterol), the kashrut stamps and the red sat-fat label.
+ */
+function mazolaMargarine() {
+  const brown = '#7a4a1c';
+  const green = '#2f7a2a';
+  const front = `<rect x="${BX0}" y="${BYT}" width="88" height="60" fill="#f4cc1c"/>
+  <rect x="${BX0}" y="${BYT}" width="${+(88 * 0.36).toFixed(2)}" height="60" fill="#c98a3a"/>
+  ${cinnamonBun(BXf(0.1), BYf(0.2), 9)}${cinnamonBun(BXf(0.28), BYf(0.3), 8)}${cinnamonBun(BXf(0.18), BYf(0.52), 7)}
+  <path d="M${BX0} ${BYf(0.6)}H${BXf(0.36)}V${BYB}H${BX0}Z" fill="${brown}" opacity=".88"/>
+  ${T(BXf(0.18), BYf(0.71), 3.6, '#f4cc1c', 'מרגרינה בטעם', 26, { weight: 700, font: SCRIPT })}${T(BXf(0.18), BYf(0.82), 3.6, '#f4cc1c', 'טבעי ללא תוספת', 28, { weight: 700, font: SCRIPT })}${T(BXf(0.18), BYf(0.93), 3.6, '#f4cc1c', 'מלח לאפיה ובישול', 28, { weight: 700, font: SCRIPT })}
+  <path d="M${BXf(0.39)} ${BYf(0.52)}Q${BXf(0.35)} ${BYf(0.12)} ${BXf(0.54)} ${BYf(0.05)}Q${BXf(0.7)} ${BYf(0.17)} ${BXf(0.68)} ${BYf(0.4)}Q${BXf(0.6)} ${BYf(0.6)} ${BXf(0.39)} ${BYf(0.52)}Z" fill="#fff" stroke="#9ab83a" stroke-width="1"/>
+  ${T(BXf(0.53), BYf(0.36), 7.6, green, 'Mazola', 21, { weight: 900 })}
+  ${[0.64, 0.73, 0.82].map((fy, k) => `<path d="M${BXf(0.655)} ${BYf(fy) - 1}l.9 1.1l1.8 -2.2" stroke="${green}" stroke-width=".7" fill="none"/>${T(BXf(0.64), BYf(fy), 2.3, '#3a2a0a', ['עשירה בשמן קנולה', 'מקור לאומגה 3-6', 'ללא כולסטרול'][k], 18, { weight: 800, anchor: 'start' })}`).join('')}
+  ${T(BXf(0.55), BYf(0.95), 2.4, '#3a2a0a', '200 גרם', 8, { weight: 800 })}
+  ${stamp(BXf(0.86), BYf(0.13), 9, 5, '#5a4a1a')}${stamp(BXf(0.86), BYf(0.28), 8, 4.4, '#5a4a1a')}
+  ${redMark(BXf(0.82), BYf(0.66), 7, 'sat')}
+  ${canolaSprig(BXf(0.95), BYf(0.94), 0.5, -10)}`;
+  return butterBrick('mzm', { front, frontFill: '#f4cc1c', top: '#f0c419', side: '#e2b414', fold: '#7a5a08' });
+}
+
+/**
+ * Shimrit "מרגרינה בטעם חמאה לאפייה ובישול" 200 g (photos: GS1 spin): red
+ * foil with a white lace band and a gold strip on top, jam cookies dusted
+ * with icing sugar on a white plate, the red "שמרית" logo on white, white
+ * "מרגרינה בטעם חמאה / לאפייה ובישול", the green "ללא שומן מוקשה" box, a
+ * "חדש!" flag and "200 גרם". No red label anywhere on this pack.
+ */
+function shimritMargarine() {
+  const red = '#d6262a';
+  const lace = Array.from({ length: 15 }, (_, k) => `<circle cx="${(BX0 + 3 + k * 6.2).toFixed(1)}" cy="${BYT + 4.6}" r="2.2" fill="#fff"/><circle cx="${(BX0 + 3 + k * 6.2).toFixed(1)}" cy="${BYT + 4.6}" r=".7" fill="#e7d9c8"/>`).join('');
+  const front = `<rect x="${BX0}" y="${BYT}" width="88" height="60" fill="${red}"/>
+  <rect x="${BX0}" y="${BYT}" width="88" height="5" fill="#fff"/>${lace}
+  <rect x="${BX0}" y="${BYT + 7}" width="88" height="2.4" fill="#d8b45a"/>
+  <path d="M${BX0} ${BYf(0.2)}H${BXf(0.4)}Q${BXf(0.46)} ${BYf(0.6)} ${BXf(0.38)} ${BYB}H${BX0}Z" fill="#f6f2ea"/>
+  ${cookie(BXf(0.16), BYf(0.45), 9.6, true)}${cookie(BXf(0.26), BYf(0.8), 9, true)}
+  <path d="M${BX0} ${BYf(0.18)}L${BXf(0.12)} ${BYf(0.18)}L${BXf(0.1)} ${BYf(0.3)}H${BX0}Z" fill="#c21a1e"/>${T(BXf(0.055), BYf(0.27), 2.6, '#fff', 'חדש!', 7, { weight: 900 })}
+  ${T(BXf(0.7), BYf(0.4), 11, red, 'שמרית', 32, { weight: 900, font: SCRIPT }).replace('<text ', '<text stroke="#fff" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke" ')}
+  ${T(BXf(0.7), BYf(0.55), 4.4, '#fff', 'מרגרינה בטעם חמאה', 38, { weight: 800 })}${T(BXf(0.7), BYf(0.64), 3.6, '#fff', 'לאפייה ובישול', 22, { weight: 800 })}
+  <path d="${rbox(BXf(0.56), BYf(0.72), 24, 7, 1.6)}" fill="#3a9a3a" stroke="#fff" stroke-width=".5"/>${T(BXf(0.56) + 12, BYf(0.72) + 5, 3.2, '#fff', 'ללא שומן מוקשה', 19, { weight: 800 })}
+  ${T(BXf(0.93), BYf(0.96), 2.4, '#fff', '200 גרם', 8, { weight: 700 })}`;
+  return butterBrick('smr', { front, frontFill: red, top: '#c92226', side: '#b81e22', fold: '#5a0a0c' });
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -4547,6 +4645,9 @@ const PICS: Record<string, () => string> = {
   'masterchef-coconut': masterChefCoconut,
   'tasteofasia-coconut': tasteOfAsiaCoconut,
   'masterchef-coconut-light': masterChefCoconutLight,
+  'blueband-mahmaa': blueBandMahmaa,
+  'mazola-margarine': mazolaMargarine,
+  'shimrit-margarine': shimritMargarine,
 };
 
 /** True when the product has its own drawing. */

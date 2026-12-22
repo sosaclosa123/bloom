@@ -537,6 +537,23 @@ describe('healthier brand', () => {
     expect(healthierThan(list, li, cc)).toBeNull();
     expect(DEFAULT_PRODUCT['coconut-milk']).toBe('masterchef-coconut');
   });
+  it('margarine: Blue Band "מחמאה" = the default, Mazola = the pick (less saturated fat), red labels as printed', () => {
+    const mg = INGREDIENT.get('margarine')!;
+    const list = productsOf(PRODUCTS, 'margarine');
+    expect(list.map((p) => p.id).sort()).toEqual(['blueband-mahmaa', 'mazola-margarine', 'shimrit-margarine']);
+    for (const p of list) {
+      expect(Math.abs(9 * p.n.fat - p.n.kcal), p.id).toBeLessThanOrEqual(1);
+      expect(p.n.carbs + p.n.protein, p.id).toBe(0);
+    }
+    // Shimrit prints no red label anywhere on its pack (36 g sat fat): shown as printed.
+    expect(redOf(P('shimrit-margarine'), mg)).toEqual([]);
+    expect(redOf(P('blueband-mahmaa'), mg)).toEqual(['satFat']);
+    expect(healthierThan(list, P('blueband-mahmaa'), mg)?.id).toBe('mazola-margarine');
+    expect(whyBetter(P('mazola-margarine'), P('blueband-mahmaa'), mg).map((w) => w.k)).toEqual(['sat']);
+    expect(healthierThan(list, P('shimrit-margarine'), mg)?.id).toBe('mazola-margarine');
+    expect(healthierThan(list, P('mazola-margarine'), mg)).toBeNull();
+    expect(DEFAULT_PRODUCT.margarine).toBe('blueband-mahmaa');
+  });
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');
