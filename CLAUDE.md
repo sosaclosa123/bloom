@@ -601,8 +601,29 @@ cloud container: test APK builds with workflow_dispatch on the work branch. Comm
   `mazolaMargarine` (`cinnamonBun`), `shimritMargarine` (on `butterBrick`).
   QA brands.cjs: "Tahini cookies". SKIPPED Dec 22: canned white beans (no
   GS1 photos).
-  NEXT: parmesan, challah, soy drink, sour cream, puff pastry (2+ GS1
-  brands each?), then 6e QA.
+  SOY DRINK + PARMESAN + PUFF PASTRY DONE (Dec 22): SOY (per 100 ml,
+  `perMl` 1.03): Tnuva Alternative 7290004125578 (46 kcal, sugar 3.8, 5
+  additives), Alternative SIMPLE 7290116936116 (default: the MoH soy drink
+  is unsweetened; water + soybeans + salt) = the pick for both, Alpro
+  Barista 7290119385607 (no fiber line). Calcium carbonate listed as a
+  nutrient is not an additive. GO by Tnuva = protein drink, not added.
+  PARMESAN (all red sat-fat + sodium, protein 32): Euro Parmigiano Reggiano
+  7290108506709 (default = the real one; milk, salt, rennet; no pick),
+  Tnuva "השף הלבן" Geva flakes 7290004122119 (Na 1020, E202/E235/E252),
+  Zanelli "פרמז׳נו" 7290001482094 = printed "רכיבי חלב ושומן צמחי" (8%
+  olive oil): its NAME says so; it is the pick for Tnuva (less salt, no
+  preservatives; "but" sat fat + kcal shown). PUFF PASTRY (parve 1 kg,
+  red sat-fat): Yinon 7290002735007 (default, closest to MoH; Victory
+  typed sat 16.4, the pack says 11.9), Maadanot 7290000238029 = the pick
+  (less kcal + sat fat, fewer additives). `addClass`: E170 calcium
+  carbonate = 'other' (not a colour). Drawings `alternativeSoy`,
+  `alternativeSimpleSoy`, `alproBaristaSoy` (`dripBand`, `kraftFlecks`),
+  `euroParmigiano`, `zanelliParmesano`, `tnuvaGevaParmesan`, `yinonPuff`,
+  `maadanotPuff` (`pastryTri`). QA brands.cjs: "Chia pudding", "Tomato
+  pasta with mozzarella", "Potato bourekas". SKIPPED Dec 22: sour cream
+  (only Yotvata on Victory), challah (only Angel).
+  NEXT: more ingredients with 2+ GS1 brands (ricotta, dark chocolate,
+  halva, phyllo, tofu, kidney beans…), then 6e QA.
   NOT worth brands: single foods that are the same in
   every pack (salt, spices, sugar, almonds, sesame, raisins, dates, nuts).
   Search Victory (categories in web/raw/cats.txt; slugs saved in

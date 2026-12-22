@@ -76,7 +76,7 @@ up to date when something important changes.
   mozzarella, tahini, silan, hummus, peanut butter, cornflakes, white pita,
   flour, tuna, whole wheat bread, olive oil, rice, pasta, crushed tomatoes,
   whole wheat couscous, green olives, canola oil, Dijon mustard, light
-  mayonnaise, breadcrumbs, butter, quinoa, coconut cream, margarine (31 ingredients, 89 products).
+  mayonnaise, breadcrumbs, butter, quinoa, coconut cream, margarine, soy drink, parmesan, puff pastry (34 ingredients, 97 products).
   Numbers = EXACTLY as printed on the pack (read from the label photos on
   Open Food Facts or the official GS1 Israel 360° photos on Victory's
   site, never anyone's typed numbers: they had mistakes); a value

@@ -69,6 +69,10 @@ export const BRANDS: Record<string, { he: string; en: string }> = {
   reinededijon: { he: 'רן דה דיז׳ון', en: 'Reine de Dijon' },
   masterchef: { he: 'מאסטר שף', en: 'Master Chef' },
   euro: { he: 'יורו', en: 'Euro' },
+  alpro: { he: 'אלפרו', en: 'Alpro' },
+  zanelli: { he: 'זנלי', en: 'Zanelli' },
+  yinon: { he: 'ינון', en: 'Yinon' },
+  maadanot: { he: 'מעדנות', en: 'Maadanot' },
   valio: { he: 'ואליו', en: 'Valio' },
   hanamal: { he: 'הנמל', en: 'HaNamal' },
   tasteofasia: { he: 'טעמי אסיה', en: 'Taste of Asia' },
@@ -746,6 +750,76 @@ export const PRODUCTS: Product[] = [
     ingEn: 'Vegetable oils, refined canola oil (34%), water, emulsifiers (E322, E471), salt, food acid (citric acid), flavourings.',
     adds: ['E322', 'E471', 'E330', 'flavor'], checked: '2026-12-22', photos: 'gs1',
   },
+  // ── Soy drink (labels per 100 ml; a soy drink weighs about 1.03 g/ml, like milk). Calcium carbonate is
+  // listed as a nutrient ("תוסף תזונה" / calcium), not counted as an additive. Tnuva's GO is a protein
+  // drink (13 g protein), not a plain soy drink: not added.
+  {
+    // Tnuva "Alternative" soy drink 1 L (label frame 31).
+    id: 'alternative-soy', ing: 'soy-drink', brand: 'tnuva', he: 'אלטרנטיב – משקה סויה', en: 'Alternative soy drink', size: '1 L', code: '7290004125578',
+    n: N(46, 3.3, 4, 3.8, 1.6, 0.3, 50, 1), perMl: 1.03, red: [],
+    ingHe: 'מיצוי פולי סויה (94%) (מים, פולי סויה 6.4%), סוכר, תוסף תזונה: סידן קרבונט, מווסתי חומציות (E500, E452, E450), חומרי טעם, מלח, מייצב: ג׳לאן גאם, ויטמינים B2, B12, D.',
+    ingEn: 'Soybean extract (94%) (water, soybeans 6.4%), sugar, nutrient: calcium carbonate, acidity regulators (E500, E452, E450), flavourings, salt, stabiliser: gellan gum, vitamins B2, B12, D.',
+    adds: ['E500', 'E452', 'E450', 'flavor', 'E418'], checked: '2026-12-22', photos: 'gs1',
+  },
+  {
+    // Tnuva "Alternative SIMPLE" soy drink, no sugars, 1 L (label frame 31): water, soybeans, salt.
+    id: 'alternative-simple-soy', ing: 'soy-drink', brand: 'tnuva', he: 'אלטרנטיב SIMPLE – משקה סויה ללא סוכרים', en: 'Alternative Simple soy drink, no sugars', size: '1 L', code: '7290116936116',
+    n: N(32, 3.3, 0.5, 0, 1.7, 0.3, 30, 0.5), perMl: 1.03, red: [],
+    ingHe: 'מיצוי פולי סויה (מים, פולי סויה 6.4%), מלח.',
+    ingEn: 'Soybean extract (water, soybeans 6.4%), salt.',
+    adds: [], checked: '2026-12-22', photos: 'gs1',
+  },
+  {
+    // Alpro "Barista" soy drink, chilled, 1 L (label frame 21). No fiber line although inulin is listed.
+    id: 'alpro-barista-soy', ing: 'soy-drink', brand: 'alpro', he: 'משקה סויה בריסטה', en: 'Barista soy drink', size: '1 L', code: '7290119385607',
+    n: N(46, 3.3, 2.7, 2.5, 2.1, 0.2, 43, 0), perMl: 1.03, notPrinted: ['fiber'], red: [],
+    ingHe: 'מיצוי סויה (מים, פולי סויה קלופים (8.3%)), סוכר לבן, סיבים תזונתיים (אינולין), סידן (קלציום קרבונט), מווסת חומציות (דיפוטסיום פוספט), מלח, חומרי טעם וריח, מייצב (ג׳לן גאם), ויטמינים (B2, D2, B12).',
+    ingEn: 'Soy base (water, hulled soybeans (8.3%)), sugar, dietary fibre (inulin), calcium (calcium carbonate), acidity regulator (dipotassium phosphate), salt, flavourings, stabiliser (gellan gum), vitamins (B2, D2, B12).',
+    adds: ['E340', 'flavor', 'E418'], checked: '2026-12-22', photos: 'gs1',
+  },
+  // ── Parmesan (per 100 g). All three carry the red sat-fat + sodium labels on the front.
+  {
+    // Euro "Parmigiano Reggiano" 150 g (made by Zanetti, Italy; label sticker frame 21): milk, salt, rennet.
+    id: 'euro-parmigiano', ing: 'parmesan', brand: 'euro', he: 'פרמג׳אנו רג׳אנו – גבינה קשה 30%', en: 'Parmigiano Reggiano, hard cheese 30%', size: '150 g', code: '7290108506709',
+    n: N(402, 32, 0, 0, 30, 20, 650, 0), notPrinted: ['fiber'], red: ['satFat', 'sodium'],
+    ingHe: 'חלב פרה, מלח, מקריש.',
+    ingEn: 'Cow’s milk, salt, rennet.',
+    adds: [], checked: '2026-12-22', photos: 'gs1',
+  },
+  {
+    // Tnuva "השף הלבן" Geva parmesan flakes 100 g (Israeli hard cheese, grated; label frame 21).
+    id: 'tnuva-geva-parmesan', ing: 'parmesan', brand: 'tnuva', he: 'פתיתי גבע פרמזן – גבינה קשה מגוררת 23%', en: 'Geva parmesan flakes, grated hard cheese 23%', size: '100 g', code: '7290004122119',
+    n: N(335, 32, 0, 0, 23, 15, 1020, 0), notPrinted: ['fiber'], red: ['satFat', 'sodium'],
+    ingHe: 'חלב בקר, מלח, מונע התגבשות (תאית), חומרים משמרים (E202, E235, E252).',
+    ingEn: 'Cow’s milk, salt, anti-caking agent (cellulose), preservatives (E202, E235, E252).',
+    adds: ['E460', 'E202', 'E235', 'E252'], checked: '2026-12-22', photos: 'gs1',
+  },
+  {
+    // Zanelli "פרמז׳נו" 200 g (made by Zanetti, Italy; label on the front). Printed under the table:
+    // "רכיבי חלב ושומן צמחי" = a cheese made with vegetable fat (8% olive oil), not a real Parmesan.
+    id: 'zanelli-parmesano', ing: 'parmesan', brand: 'zanelli', he: 'פרמז׳נו – רכיבי חלב ושומן צמחי', en: 'Parmesano (milk and vegetable fat)', size: '200 g', code: '7290001482094',
+    n: N(393, 32, 0, 0, 29, 19, 600, 0), notPrinted: ['fiber'], red: ['satFat', 'sodium'],
+    ingHe: 'חלב פרה מפוסטר, שמן זית 8%, מלח, מקריש.',
+    ingEn: 'Pasteurised cow’s milk, olive oil 8%, salt, rennet.',
+    adds: [], checked: '2026-12-22', photos: 'gs1',
+  },
+  // ── Puff pastry, parve, frozen 1 kg (per 100 g). Red sat-fat label on both fronts; no fiber line.
+  {
+    // Yinon "בצק עלים מרודד" 1 kg (label frames 16-21; Victory's typed sat fat 16.4 is not on the pack: 11.9).
+    id: 'yinon-puff', ing: 'puff-pastry', brand: 'yinon', he: 'בצק עלים מרודד', en: 'Rolled puff pastry', size: '1 kg', code: '7290002735007',
+    n: N(392, 4.9, 35.4, 1.8, 25.7, 11.9, 379, 0), notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'קמח חיטה לבן, מרגרינה (תערובת שמנים ושומנים צמחיים, מים, מתחלבים (E471, E322 לציטין סויה), מלח, סוכר, מווסת חומציות (E330), חומר משמר (E202)), מים, שמן סויה, סוכר, חומץ 5%, מלח, חומר תפיחה (אבקת אפייה (סודיום ביקרבונט, פירופוספט)), קלציום קרבונט (E170), חומר טיפול בקמח (E920).',
+    ingEn: 'White wheat flour, margarine (vegetable oils and fats, water, emulsifiers (E471, E322 soy lecithin), salt, sugar, acidity regulator (E330), preservative (E202)), water, soy oil, sugar, vinegar 5%, salt, raising agent (baking powder (sodium bicarbonate, pyrophosphate)), calcium carbonate (E170), flour treatment agent (E920).',
+    adds: ['E471', 'E322', 'E330', 'E202', 'E500', 'E450', 'E170', 'E920'], checked: '2026-12-22', photos: 'gs1',
+  },
+  {
+    // Maadanot "בצק עלים מרודד" 1 kg (label on the back; its top rows read on frame 27).
+    id: 'maadanot-puff', ing: 'puff-pastry', brand: 'maadanot', he: 'בצק עלים מרודד', en: 'Rolled puff pastry', size: '1 kg', code: '7290000238029',
+    n: N(364, 6.3, 38.9, 2.3, 20.3, 10.8, 375, 0), notPrinted: ['fiber'], red: ['satFat'],
+    ingHe: 'קמח חיטה, מרגרינה (מכיל חומר משמר E200), מים, סוכר, מלח, מווסת חומציות (חומצת לימון), חומר משמר (E202).',
+    ingEn: 'Wheat flour, margarine (contains preservative E200), water, sugar, salt, acidity regulator (citric acid), preservative (E202).',
+    adds: ['E200', 'E330', 'E202'], checked: '2026-12-22', photos: 'gs1',
+  },
 ];
 
 export const DEFAULT_PRODUCT: Record<string, string> = {
@@ -757,6 +831,12 @@ export const DEFAULT_PRODUCT: Record<string, string> = {
   'coconut-milk': 'masterchef-coconut',
   // The Ministry of Health margarine entry is the "מחמאה" line.
   margarine: 'blueband-mahmaa',
+  // The MoH soy drink is an unsweetened one (35 kcal): Alternative Simple is the closest.
+  'soy-drink': 'alternative-simple-soy',
+  // The MoH parmesan is Gad's grated Grana Padano: Euro is the real Parmesan of the three.
+  parmesan: 'euro-parmigiano',
+  // Closest to the MoH puff pastry (377 kcal, fat 24.8, sat 9.7, sodium 353).
+  'puff-pastry': 'yinon-puff',
   feta: 'piraeus-feta-5',
   yogurt: 'tnuva-yogurt-3',
   milk: 'tnuva-milk-1',

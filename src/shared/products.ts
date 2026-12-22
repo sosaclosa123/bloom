@@ -83,6 +83,8 @@ export function addClass(e: string): AddClass {
   const m = /^E(\d{3,4})/i.exec(e);
   if (!m) return 'other';
   const n = +m[1];
+  // E170 calcium carbonate is used in doughs as a mineral / acidity regulator, not to colour them.
+  if (n === 170) return 'other';
   if (n >= 100 && n < 200) return 'color';
   // E260 acetic acid (= vinegar) is used as a food acid: packs that list it say "no preservatives".
   if (n === 260) return 'other';

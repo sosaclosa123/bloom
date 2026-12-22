@@ -554,6 +554,50 @@ describe('healthier brand', () => {
     expect(healthierThan(list, P('mazola-margarine'), mg)).toBeNull();
     expect(DEFAULT_PRODUCT.margarine).toBe('blueband-mahmaa');
   });
+  it('soy drink: Alternative Simple (no sugars, no additives) = the default and the pick for both others', () => {
+    const sd = INGREDIENT.get('soy-drink')!;
+    const list = productsOf(PRODUCTS, 'soy-drink');
+    expect(list.map((p) => p.id).sort()).toEqual(['alpro-barista-soy', 'alternative-simple-soy', 'alternative-soy']);
+    for (const p of list) expect(p.perMl, p.id).toBe(1.03);
+    expect(P('alternative-simple-soy').adds).toEqual([]);
+    expect(healthierThan(list, P('alternative-soy'), sd)?.id).toBe('alternative-simple-soy');
+    expect(healthierThan(list, P('alpro-barista-soy'), sd)?.id).toBe('alternative-simple-soy');
+    expect(healthierThan(list, P('alternative-simple-soy'), sd)).toBeNull();
+    expect(whyBetter(P('alternative-simple-soy'), P('alternative-soy'), sd).map((w) => w.k)).toEqual(['kcal', 'sugar', 'fewerAdds']);
+    expect(DEFAULT_PRODUCT['soy-drink']).toBe('alternative-simple-soy');
+  });
+
+  it('parmesan: Euro (real Parmigiano Reggiano) = the default; Zanelli = milk + vegetable fat, named so; all carry two red labels', () => {
+    const pm = INGREDIENT.get('parmesan')!;
+    const list = productsOf(PRODUCTS, 'parmesan');
+    expect(list.map((p) => p.id).sort()).toEqual(['euro-parmigiano', 'tnuva-geva-parmesan', 'zanelli-parmesano']);
+    for (const p of list) {
+      expect(redOf(p, pm), p.id).toEqual(['satFat', 'sodium']);
+      expect(p.n.protein, p.id).toBe(32);
+    }
+    // The pack prints "רכיבי חלב ושומן צמחי" (8% olive oil): the name says it.
+    expect(P('zanelli-parmesano').he).toContain('שומן צמחי');
+    expect(P('zanelli-parmesano').ingHe).toContain('שמן זית');
+    // Tnuva's flakes: 1020 mg sodium + three preservatives (incl. E252 nitrate).
+    expect(addsOf(P('tnuva-geva-parmesan')).preservatives).toEqual(['E202', 'E235', 'E252']);
+    expect(healthierThan(list, P('tnuva-geva-parmesan'), pm)?.id).toBe('zanelli-parmesano');
+    expect(healthierThan(list, P('euro-parmigiano'), pm)).toBeNull();
+    expect(DEFAULT_PRODUCT.parmesan).toBe('euro-parmigiano');
+  });
+
+  it('puff pastry: Yinon = the default (closest to MoH), Maadanot = the pick (less kcal + sat fat, fewer additives)', () => {
+    const pp = INGREDIENT.get('puff-pastry')!;
+    const list = productsOf(PRODUCTS, 'puff-pastry');
+    expect(list.map((p) => p.id).sort()).toEqual(['maadanot-puff', 'yinon-puff']);
+    for (const p of list) expect(redOf(p, pp), p.id).toEqual(['satFat']);
+    // E170 calcium carbonate in Yinon's dough is not a colour.
+    expect(addsOf(P('yinon-puff')).colors).toEqual([]);
+    expect(healthierThan(list, P('yinon-puff'), pp)?.id).toBe('maadanot-puff');
+    expect(whyBetter(P('maadanot-puff'), P('yinon-puff'), pp).map((w) => w.k)).toEqual(['kcal', 'sat', 'fewerAdds']);
+    expect(healthierThan(list, P('maadanot-puff'), pp)).toBeNull();
+    expect(DEFAULT_PRODUCT['puff-pastry']).toBe('yinon-puff');
+  });
+
   it('a pick needs a real label difference, not a number that crosses a Nutri-Score step', () => {
     const cf = INGREDIENT.get('cornflakes')!;
     const te = P('telma-cornflakes');

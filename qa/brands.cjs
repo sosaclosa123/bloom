@@ -1131,6 +1131,102 @@ const RUNS = [
       await saved('margarine back to Blue Band = the default', (k) => !k.brand?.margarine);
       await p.keyboard.press('Escape');
     }
+
+    // ---- soy drink (3 cartons, per 100 ml): Alternative Simple = the default and the pick for both others.
+    await openRecipe(he ? 'פודינג צ׳יה (פרווה)' : 'Chia pudding (parve)');
+    const sdRow = p.locator('.kt-ing2 > li', { hasText: he ? 'משקה סויה' : 'oy drink' });
+    if ((await sdRow.count()) !== 1) bad(`chia pudding: ${await sdRow.count()} soy drink rows (want 1)`);
+    else {
+      await sdRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`soy drink has ${n} brand tiles (want 3)`);
+      if (await p.locator('.pr-label .hl-red').count()) bad('soy drink: no red label on any carton');
+      const sl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!sl.includes('32') || !sl.includes('1.7') || !sl.includes('30')) bad(`Alternative Simple label: ${sl.slice(0, 260)}`);
+      if (await p.locator('.pr-better').count()) bad('Alternative Simple (the default) shows a "healthier" card (want none)');
+      await shot('soy');
+      await cut('soy');
+      await reachable('soy');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'בריסטה' : 'Barista' }).click();
+      await settle();
+      const al = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!al.includes('46') || !al.includes('2.5') || !al.includes('43')) bad(`Alpro label: ${al.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Alpro', (k) => k.brand?.['soy-drink'] === 'alpro-barista-soy');
+      await p.waitForTimeout(200);
+      const ab = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /SIMPLE/ : /Simple/).test(ab)) bad(`Alpro in use: the healthier card should name Alternative Simple: ${ab.slice(0, 220)}`);
+      await cut('soy-alpro');
+      await p.locator('.pr-better .btn').click();
+      await saved('soy drink back to Alternative Simple = the default', (k) => !k.brand?.['soy-drink']);
+      await p.keyboard.press('Escape');
+    }
+
+    // ---- parmesan (3 packs, two red labels each): Euro Parmigiano Reggiano = the default (no pick);
+    //      Zanelli (milk + vegetable fat, named so) = the pick for Tnuva's flakes (less salt, no preservatives).
+    await openRecipe(he ? 'פסטה עגבניות ומוצרלה' : 'Tomato pasta with mozzarella');
+    const pmRow = p.locator('.kt-ing2 > li', { hasText: he ? 'פרמג' : 'armigiano' });
+    if ((await pmRow.count()) !== 1) bad(`tomato pasta: ${await pmRow.count()} parmesan rows (want 1)`);
+    else {
+      await pmRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 3) bad(`parmesan has ${n} brand tiles (want 3)`);
+      if ((await p.locator('.pr-label .hl-red').count()) !== 2) bad('Euro parmesan: want 2 red labels (sat fat, sodium)');
+      const el = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!el.includes('402') || !el.includes('650') || !el.includes('20')) bad(`Euro parmesan label: ${el.slice(0, 260)}`);
+      if (await p.locator('.pr-better').count()) bad('Euro parmesan (the default): a "healthier" card (want none)');
+      await shot('parmesan');
+      await cut('parmesan');
+      await reachable('parmesan');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'גבע' : 'Geva' }).click();
+      await settle();
+      const tl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!tl.includes('335') || !tl.includes('1,020')) bad(`Tnuva Geva label: ${tl.slice(0, 260)}`);
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('brand = Tnuva Geva', (k) => k.brand?.parmesan === 'tnuva-geva-parmesan');
+      await p.waitForTimeout(200);
+      const zb = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /שומן צמחי/ : /vegetable fat/).test(zb) || !zb.includes('1,020')) bad(`Tnuva flakes: the healthier card should name Zanelli (milk + vegetable fat) and 1020 mg salt: ${zb.slice(0, 260)}`);
+      await cut('parmesan-tnuva');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'רג׳אנו' : 'Reggiano' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('parmesan back to Euro = the default', (k) => !k.brand?.parmesan);
+      await p.keyboard.press('Escape');
+    }
+
+    // ---- puff pastry (2 packs, red sat-fat label): Yinon = the default, Maadanot = the pick.
+    await openRecipe(he ? 'בורקס תפוחי אדמה' : 'Potato bourekas');
+    const ppRow = p.locator('.kt-ing2 > li', { hasText: he ? 'בצק עלים' : 'uff pastry' });
+    if ((await ppRow.count()) !== 1) bad(`potato bourekas: ${await ppRow.count()} puff pastry rows (want 1)`);
+    else {
+      await ppRow.locator('.kt-ing-btn').nth(0).click();
+      await p.waitForSelector('.pr-win .pr-tile');
+      await settle();
+      const n = await p.locator('.pr-win .pr-tile').count();
+      if (n !== 2) bad(`puff pastry has ${n} brand tiles (want 2)`);
+      if ((await p.locator('.pr-label .hl-red').count()) !== 1) bad('Yinon puff pastry: want 1 red label (sat fat)');
+      const yl = (await p.locator('.pr-label').textContent()).replace(/\s+/g, ' ');
+      if (!yl.includes('392') || !yl.includes('11.9') || !yl.includes('379')) bad(`Yinon label: ${yl.slice(0, 260)}`);
+      const mb = (await p.locator('.pr-better').textContent().catch(() => '')).replace(/\s+/g, ' ');
+      if (!(he ? /מעדנות/ : /Maadanot/).test(mb) || !mb.includes('10.8') || !mb.includes('11.9')) bad(`Yinon: the healthier card should name Maadanot (sat fat 10.8 vs 11.9): ${mb.slice(0, 220)}`);
+      await shot('puff');
+      await cut('puff');
+      await reachable('puff');
+      await p.locator('.pr-better .btn').click();
+      await saved('brand = Maadanot (the pick)', (k) => k.brand?.['puff-pastry'] === 'maadanot-puff');
+      await p.waitForTimeout(200);
+      if (await p.locator('.pr-better').count()) bad('Maadanot in use: a "healthier" card (want none)');
+      await p.locator('.pr-win .pr-tile', { hasText: he ? 'ינון' : 'Yinon' }).click();
+      await settle();
+      await p.locator('.pr-win .modal-foot .btn-primary').click();
+      await saved('puff pastry back to Yinon = the default', (k) => !k.brand?.['puff-pastry']);
+      await p.keyboard.press('Escape');
+    }
     await ctx.close();
   }
   await b.close();

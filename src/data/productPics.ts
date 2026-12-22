@@ -4558,6 +4558,262 @@ function shimritMargarine() {
   return butterBrick('smr', { front, frontFill: red, top: '#c92226', side: '#b81e22', fold: '#5a0a0c' });
 }
 
+// ---------------------------------------------------------------- soy drinks (1 L cartons, flat top with a cap)
+
+const KRAFT = '#b39a78';
+/** Kraft-paper flecks over the box x/y/w/h (a fixed pattern, so the drawing stays the same). */
+const kraftFlecks = (x: number, y: number, w: number, h: number) =>
+  `<path d="${Array.from({ length: 26 }, (_, k) => `M${(x + ((k * 37) % 97) / 97 * w).toFixed(1)} ${(y + ((k * 53) % 89) / 89 * h).toFixed(1)}h.9`).join('')}" stroke="#8f7656" stroke-width=".6" opacity=".5"/>`;
+
+/** A drip edge: a band from y0 to y1 with drips hanging at the given [x, length] points. */
+const dripBand = (x0: number, x1: number, y0: number, y1: number, drips: [number, number][], fill: string) =>
+  `<path d="M${x0} ${y0}H${x1}V${y1}${drips
+    .slice()
+    .sort((a, b) => b[0] - a[0])
+    .map(([x, l]) => `H${x + 1.8}V${y1 + l - 1.8}A1.8 1.8 0 0 1 ${x - 1.8} ${y1 + l - 1.8}V${y1}`)
+    .join('')}H${x0}Z" fill="${fill}"/>`;
+
+/**
+ * Tnuva "Alternative" soy drink 1 L: kraft carton with a blue dripping top,
+ * Tnuva logo, "ALTERNATIVE", "SOY DRINK" down the left side, a blue
+ * "משקה סויה" box, a white arrow, the blue "I'm so fresh" heart and a blue
+ * band at the bottom.
+ */
+function alternativeSoy() {
+  const blue = '#3eb2de';
+  const front = `<rect x="26" y="36" width="54" height="86" fill="${KRAFT}"/>${kraftFlecks(26, 52, 54, 58)}
+    ${dripBand(26, 80, 36, 53, [[31.5, 9], [64, 6], [75, 3]], blue)}
+    ${T(51, 61.6, 4.6, '#2c2119', 'תנובה', 12.6, { weight: 900 })}${tnuvaBall(60.4, 60, 2.1, KRAFT)}
+    ${T(53, 70, 8.2, '#2c2119', 'ALTERNATIVE', 46, { weight: 900, font: NARROW })}
+    <text transform="translate(30.4 74) rotate(90)" font-size="11.4" fill="#eee8de" font-weight="900" font-family="${NARROW.replace(/"/g, '')}" textLength="36" lengthAdjust="spacingAndGlyphs">SOY DRINK</text>
+    <rect x="49" y="75" width="25" height="15" fill="${blue}"/>${T(61.5, 81.6, 5.2, '#fff', 'משקה', 16, { weight: 800 })}${T(61.5, 87.8, 5.2, '#fff', 'סויה', 12, { weight: 800 })}
+    <path d="M52 96L56 92.6V94.8H68V97.2H56V99.4Z" fill="#f4f1ea"/>
+    <path d="M61.5 111.2Q51.6 104.4 54 100.4Q56.6 97.2 61.5 100.8Q66.4 97.2 69 100.4Q71.4 104.4 61.5 111.2Z" fill="${blue}"/>
+    ${T(61.5, 103.6, 2.6, '#fff', 'I’m so', 8, { weight: 700 })}${T(61.5, 106.6, 2.6, '#fff', 'fresh', 7.4, { weight: 700 })}
+    <rect x="26" y="112" width="54" height="10" fill="${blue}"/>
+    ${T(53, 116.2, 2.6, '#fff', 'משקה סויה בתוספת סידן', 34, { weight: 700 })}${T(53, 120, 2.6, '#fff', 'וויטמינים, מפוסטר | 1 ליטר', 40, { weight: 700 })}`;
+  const side = `<rect x="80" y="36" width="20" height="86" fill="${KRAFT}"/>${dripBand(80, 100, 36, 53, [[86, 5], [95, 8]], blue)}${sidePrint([84, 87, 90, 93, 96], 62, 112, '#3b2c20')}`;
+  return carton({ b: LITRE, front, side, frontFill: KRAFT, sideFill: KRAFT, topFill: blue });
+}
+
+/**
+ * Tnuva "Alternative SIMPLE" soy drink 1 L: kraft carton, silver top, green
+ * "חדש!" circle, Tnuva logo, "ALTERNATIVE", big chalk "SIMPLE", green
+ * "משקה סויה ללא סוכרים" box, outlined "רכיבים: מים, פולי סויה, מלח", a
+ * chalk soy pod, green band "משקה סויה 1 ליטר".
+ */
+function alternativeSimpleSoy() {
+  const green = '#55a66f';
+  const chalk = '#f1ece3';
+  const front = `<rect x="26" y="36" width="54" height="86" fill="${KRAFT}"/>${kraftFlecks(26, 40, 54, 68)}
+    <rect x="26" y="36" width="54" height="4" fill="#c7c9cb"/>
+    <circle cx="71" cy="51" r="6.2" fill="${green}"/>${T(71, 52.6, 3.6, '#fff', 'חדש!', 8.4, { weight: 900 })}
+    ${T(50, 58.6, 4.4, '#2c2119', 'תנובה', 12, { weight: 900 })}${tnuvaBall(59, 57, 2, KRAFT)}
+    ${T(53, 66.4, 7.4, '#2c2119', 'ALTERNATIVE', 44, { weight: 900, font: NARROW })}
+    ${T(53, 79, 13, '#e4ded4', 'SIMPLE', 42, { weight: 900, font: NARROW })}
+    <rect x="31" y="81.6" width="44" height="4.6" fill="${green}"/>${T(53, 85, 3.4, '#fff', 'משקה סויה ללא סוכרים', 38, { weight: 800 })}
+    <rect x="31" y="87.6" width="44" height="4.6" fill="none" stroke="#2c2119" stroke-width=".5"/>${T(53, 91, 3, '#2c2119', 'רכיבים: מים, פולי סויה, מלח', 40, { weight: 700 })}
+    <path d="M31 107.6Q42 110.6 53 106Q64 101.4 71 95.2Q63 98.4 52.6 100.2Q40.6 102.2 31 107.6Z" fill="#a88d69" stroke="${chalk}" stroke-width=".9" stroke-linejoin="round"/>
+    <g fill="none" stroke="${chalk}" stroke-width=".8"><circle cx="41" cy="104.6" r="2.5"/><circle cx="49" cy="103.2" r="2.6"/><circle cx="57" cy="101" r="2.5"/><path d="M68.6 96.4L71 93.6M66.4 95Q68 93 72.6 93.6Q70.6 97.4 66.4 95ZM71 94Q74.6 92.6 77 95.4Q73.6 97.6 71 94Z"/></g>
+    <rect x="26" y="110" width="54" height="12" fill="${green}"/>
+    ${T(53, 115.4, 4.6, '#e6f1e7', 'משקה סויה', 22, { weight: 700 })}${T(53, 120.6, 4.6, '#e6f1e7', '1 ליטר', 13, { weight: 700 })}`;
+  const side = `<rect x="80" y="36" width="20" height="86" fill="${green}"/><rect x="80" y="36" width="20" height="4" fill="#c7c9cb"/>${sidePrint([84, 87, 90, 93, 96], 54, 112, '#1f3b27')}`;
+  return carton({ b: LITRE, front, side, frontFill: KRAFT, sideFill: green, topFill: '#c7c9cb' });
+}
+
+/**
+ * Alpro "Barista" soy drink 1 L: white carton with a green dripping top,
+ * "להקצפה מושלמת", the blue "alpro" name with a green leaf, black
+ * "BARISTA", green "סויה", a latte seen from above among soy beans on pale
+ * green patches, black "1 ליטר" tag.
+ */
+function alproBaristaSoy() {
+  const green = '#8bc540';
+  const front = `<rect x="26" y="36" width="54" height="86" fill="#fbfcf7"/>
+    <path d="M26 92Q36 86 44 92T62 90T80 88V122H26Z" fill="#d6ebbb"/><path d="M26 104Q34 98 42 104T60 106T80 100V122H26Z" fill="#b6da86" opacity=".8"/>
+    ${dripBand(26, 80, 36, 46, [[30, 4], [41, 2.4], [58, 5], [72, 3]], green)}
+    ${T(53, 53.4, 3.2, '#2a2a2a', 'להקצפה מושלמת', 22, { weight: 800 })}
+    ${T(53, 66, 11.4, '#21408e', 'alpro', 32, { weight: 900 })}<path d="M41.6 56.2Q44.6 52.4 48.6 54Q46 57.6 41.6 56.2Z" fill="#5aae37"/>
+    ${T(53, 75.6, 7, '#1c1c1c', 'BARISTA', 28, { weight: 900, font: NARROW })}<path d="M39 77.4H67" stroke="#1c1c1c" stroke-width=".6"/>
+    ${T(53, 84.6, 7, '#5ea52c', 'סויה', 15, { weight: 900 })}
+    <g fill="#ecdcaa" stroke="#b49a5c" stroke-width=".6"><ellipse cx="35.4" cy="89.4" rx="3.6" ry="2.6" transform="rotate(-20 35.4 89.4)"/><ellipse cx="71" cy="90.4" rx="3.6" ry="2.6" transform="rotate(25 71 90.4)"/><ellipse cx="33.4" cy="104" rx="3.4" ry="2.5"/></g>
+    <path d="M61.6 107.6L65.6 111.2" stroke="#2f2f2f" stroke-width="3.6" stroke-linecap="round"/>
+    <circle cx="53" cy="99" r="12.6" fill="#2f2f2f"/><circle cx="53" cy="99" r="11" fill="#f3f2ee"/><circle cx="53" cy="99" r="9.4" fill="#c6894b"/>
+    <path d="M53 94.2Q47.6 95 47.4 99.6Q49 104.4 53 106Q57 104.4 58.6 99.6Q58.4 95 53 94.2Z" fill="#f6eadb"/><path d="M53 106V108" stroke="#f6eadb" stroke-width="1"/>
+    <path d="M49.2 97.6Q53 99.2 56.8 97.6M48.6 100.6Q53 102.4 57.4 100.6M49.8 103.4Q53 104.8 56.2 103.4" fill="none" stroke="#c6894b" stroke-width=".8"/>
+    <rect x="31" y="112.4" width="12" height="4.6" rx=".8" fill="#1c1c1c"/>${T(37, 116, 3.2, '#fff', '1 ליטר', 9, { weight: 800 })}`;
+  const side = `<rect x="80" y="36" width="20" height="86" fill="#fbfcf7"/>${dripBand(80, 100, 36, 46, [[85, 3], [95, 5]], green)}${sidePrint([84, 87, 90, 93, 96], 54, 112, '#3a5a26')}`;
+  return carton({ b: LITRE, front, side, frontFill: '#fbfcf7', sideFill: '#f2f5ec', topFill: green });
+}
+
+// ---------------------------------------------------------------- parmesan
+
+/**
+ * Euro "Parmigiano Reggiano" 150 g: a vacuum pack that narrows to the bottom, on a blue-grey tray.
+ * Navy top with the two red labels (sat fat, sodium), a white chalet line, white "Euro" over a white
+ * "מחלבות אירופה" bar, the Italian flag and the gold-edged "PARMIGIANO REGGIANO" badge; the cheese
+ * through the clear middle with the navy "פרמג׳אנו רג׳אנו" title on white; the black bottom with the
+ * red-yellow DOP seal, the round cheese emblem, gold "PARMIGIANO REGGIANO" and "תכולה: 150 גרם".
+ */
+function euroParmigiano() {
+  const d = 'M39 14Q39 8 45 8H83Q89 8 89 14L82 115Q81.6 120 77 120H51Q46.4 120 46 115Z';
+  const gold = '#d4b25a';
+  return `<defs><clipPath id="epr"><path d="${d}"/></clipPath>${shade('eprh', 0.1, 0.22)}</defs>
+  <path d="M44 12Q44 6 50 6H88Q94 6 94 12L87 117Q86.6 122 82 122H56Z" fill="#7d8fa8" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+  <g clip-path="url(#epr)">
+    <rect x="30" y="0" width="70" height="130" fill="#ead69c"/>
+    <path d="M40 50L60 44L88 52M44 66L70 58" stroke="#f7ecc6" stroke-width="2.4" opacity=".7"/>
+    <path d="M30 0H100V49L30 42Z" fill="#1c2c6a"/>
+    ${redMark(46.4, 16.4, 4.6, 'sat')}${redMark(46.4, 26.4, 4.6, 'sodium')}
+    <path d="M58 22L64 17.6L70 22M60 22V25H68V22M62.4 25V23.2H64.6V25M71 25L76 21.6L80 25" fill="none" stroke="#fff" stroke-width=".6"/>
+    ${T(67, 32.4, 7.4, '#fff', 'Euro', 19, { weight: 900 })}
+    <rect x="53.6" y="34.2" width="27" height="3.6" rx=".6" fill="#fff"/>${T(67.1, 36.9, 2.6, '#1c2c6a', 'מחלבות אירופה', 18, { weight: 800 })}
+    <rect x="43" y="40" width="1.6" height="3" fill="#2f9a47"/><rect x="44.6" y="40" width="1.6" height="3" fill="#fff"/><rect x="46.2" y="40" width="1.6" height="3" fill="#d6262a"/>
+    <rect x="52.6" y="39" width="27" height="7.4" rx="1" fill="#141414" stroke="${gold}" stroke-width=".6"/>
+    ${T(66.1, 42.3, 2.8, '#e9c96c', 'PARMIGIANO', 21, { weight: 800 })}${T(66.1, 45.4, 2.8, '#e9c96c', 'REGGIANO', 17, { weight: 800 })}
+    <path d="M30 52L100 54V63L30 61Z" fill="#f8f8f6"/>
+    ${T(64.6, 57.6, 5.2, '#1c2c6a', 'פרמג׳אנו רג׳אנו', 38, { weight: 900 })}${T(64.6, 61.6, 3, '#4a4a4a', 'גבינה קשה 30% שומן', 25, { weight: 700 })}
+    <path d="M30 66L100 73V130H30Z" fill="#141414"/>
+    <circle cx="48.4" cy="80" r="3.6" fill="#c8281e" stroke="#f2c230" stroke-width=".9"/><circle cx="48.4" cy="80" r="1.4" fill="#f2c230"/>
+    <path d="M54 79.4H78M54 81.6H74" stroke="#8a8a8a" stroke-width=".5" stroke-dasharray="1.2 .5"/>
+    <circle cx="64" cy="95" r="6.4" fill="#222" stroke="${gold}" stroke-width=".5"/>
+    <ellipse cx="62.6" cy="96" rx="3.8" ry="2.4" fill="#d9b25a"/><path d="M63.6 93.4L68.4 95.6L64.6 98.2Z" fill="#f1d68a" stroke="#a98634" stroke-width=".3"/>
+    ${T(64, 106.4, 3.6, gold, 'PARMIGIANO', 22, { weight: 900 })}${T(64, 110.2, 3.6, gold, 'REGGIANO', 18, { weight: 900 })}
+    ${T(64, 116.2, 2.6, '#fff', 'תכולה: 150 גרם', 17, { weight: 700 })}
+    <path d="M34 4L56 60M72 2L96 40" stroke="#fff" stroke-width="1.4" opacity=".16"/>
+  </g>
+  <path d="${d}" fill="url(#eprh)"/>
+  <path d="${d}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
+/**
+ * Zanelli "פרמז׳נו" 200 g: a cheese wedge (point up) in clear vacuum film, the blue "Zanelli" tag at
+ * the top, a teal label down the wedge with the white title turned sideways, the white "200 גרם" box,
+ * the two red labels (sat fat, sodium), tiny print, the barcode and the Italian flag.
+ */
+function zanelliParmesano() {
+  const wedge = 'M57 16H81L91 116H37Z';
+  const label = 'M58.6 30H80.2L87.6 104H42.4Z';
+  return `<defs><clipPath id="zpw"><path d="${wedge}"/></clipPath>${shade('zph', 0.08, 0.18)}</defs>
+  <path d="M54 12H84L96 120H32Z" fill="#f2f4f6" opacity=".8" stroke="#c9ced3" stroke-width="1"/>
+  <path d="${wedge}" fill="#efe0b2"/>
+  <g clip-path="url(#zpw)">
+    <rect x="30" y="111" width="70" height="6" fill="#d8b866"/>
+    <path d="${label}" fill="#2b8ea2" stroke="#2b8ea2" stroke-width="3" stroke-linejoin="round"/>
+    <g transform="rotate(-90 64 70)">
+      <rect x="83.4" y="62.4" width="10" height="10.4" rx="2" fill="#fff"/>${T(88.4, 66.4, 2.4, '#2b8ea2', 'תכולה:', 6.8, { weight: 800 })}${T(88.4, 70.8, 3.8, '#2b8ea2', '200', 7.2, { weight: 900 })}
+      ${T(64, 68, 9, '#fff', 'פרמז׳נו', 30, { weight: 900 })}
+      ${T(64, 72.6, 2.4, '#fff', 'רכיבים: חלב פרה מפוסטר,', 26, { weight: 700 })}${T(64, 75.6, 2.4, '#fff', 'שמן זית 8%, מלח, מקריש.', 24, { weight: 700 })}
+      <rect x="36" y="63" width="9" height="14" fill="#e4eef2"/><path d="M37.2 65H43.8M37.2 67H43.8M37.2 69H43.8M37.2 71H43.8M37.2 73H43.8M37.2 75H43.8" stroke="#2b8ea2" stroke-width=".5"/>
+    </g>
+    ${redMark(70, 52, 4.8, 'sat')}${redMark(70, 62.4, 4.8, 'sodium')}
+    <rect x="50" y="92" width="26" height="8" fill="#fff"/><path d="M52 93V98.6M53.2 93V98.6M55 93V98.6M56.4 93V98.6M58.6 93V98.6M60 93V98.6M62.2 93V98.6M64 93V98.6M65.6 93V98.6M67.8 93V98.6M69 93V98.6M71.4 93V98.6M73 93V98.6" stroke="#222" stroke-width=".7"/>
+    <rect x="46" y="84" width="2" height="4" fill="#2f9a47"/><rect x="48" y="84" width="2" height="4" fill="#fff"/><rect x="50" y="84" width="2" height="4" fill="#d6262a"/>
+  </g>
+  <path d="${wedge}" fill="url(#zph)"/>
+  <path d="${wedge}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M55 8.6L80 6.6L81.4 17.4L56.4 19.4Z" fill="#1f6db5" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M78.6 6.8L81 6.6L81.6 12Z" fill="#7ac143"/>
+  ${T(68.2, 16, 7, '#fff', 'Zanelli', 22, { weight: 900 }).replace('<text ', '<text transform="rotate(-4.6 68 13)" font-style="italic" ')}`;
+}
+
+/**
+ * Tnuva "השף הלבן" Geva parmesan flakes 100 g: a black pillow bag with a teal top, white "תנובה" logo,
+ * the white outlined "השף הלבן" box, teal "פתיתי גבע פרמזן", white "גבינה קשה מחלב בקר, מגוררת, 23%
+ * שומן", a parmesan chunk and a dark bowl of flakes, two teal icons and the two red labels.
+ */
+function tnuvaGevaParmesan() {
+  const teal = '#35b1c1';
+  const flakes = [[44, 46], [47, 50], [42.6, 53], [46, 56], [49.4, 47.4], [44.6, 59.4], [48, 61]]
+    .map(([x, y], k) => `<rect x="${x}" y="${y}" width="1.6" height=".7" fill="#f3efe2" transform="rotate(${k * 37} ${x} ${y})"/>`).join('');
+  const print = `<rect x="18" y="10" width="92" height="112" fill="#1b1c1e"/>
+  <path d="M18 10H110V30Q64 33 18 30Z" fill="${teal}"/>
+  ${T(31, 42.4, 4.6, '#fff', 'תנובה', 13, { weight: 900 })}${tnuvaBall(40.4, 40.8, 2.2, '#1b1c1e')}
+  <rect x="87.6" y="34.4" width="14.4" height="13" fill="none" stroke="#fff" stroke-width=".7"/>${T(94.8, 40.2, 4.4, '#fff', 'השף', 9, { weight: 800 })}${T(94.8, 45.6, 4.4, '#fff', 'הלבן', 10, { weight: 800 })}
+  ${T(85, 60, 7, teal, 'פתיתי גבע', 30, { weight: 800 })}${T(88.4, 68.4, 7, teal, 'פרמזן', 21, { weight: 800 })}
+  ${T(84, 76, 3, '#fff', 'גבינה קשה מחלב בקר,', 27, { weight: 700 })}${T(85.4, 80, 3, '#fff', 'מגוררת, 23% שומן', 22, { weight: 700 })}${T(91, 84.4, 2.6, '#d9d9d9', '100 גרם', 10, { weight: 700 })}
+  ${flakes}
+  <ellipse cx="47" cy="66" rx="10.6" ry="3.8" fill="#3a3b3e"/><ellipse cx="47" cy="65" rx="8" ry="2.4" fill="#f0e9d2"/>
+  <path d="M23.6 81Q27 70 37 67.4Q45 68 53 71.6Q57.6 82 55.4 94Q43 100.4 28.6 97.6Q22 90.6 23.6 81Z" fill="#e8d39a"/>
+  <path d="M23.6 81Q27 70 37 67.4Q45 68 53 71.6L51 75Q44 71.6 37.6 71.4Q29.6 74 25.6 82.6Z" fill="#c29a55"/>
+  <path d="M33 80Q36 86 33.4 93M43 77Q47.6 84 45 92M50 80Q52 86 51 90" stroke="#f6ebc6" stroke-width="1.3" fill="none"/>
+  <path d="M28 86Q31 84 30 90M38 88L40 94" stroke="#c9ad6c" stroke-width=".7" fill="none"/>
+  <rect x="24" y="100" width="7" height="8" fill="none" stroke="${teal}" stroke-width=".6"/><rect x="33" y="100" width="7" height="8" fill="none" stroke="${teal}" stroke-width=".6"/>
+  <path d="M25.6 106V104.6M27.4 106V103.4M29.2 106V102.2" stroke="#fff" stroke-width=".7"/><circle cx="35" cy="104" r=".6" fill="#fff"/><circle cx="37" cy="103" r=".6" fill="#fff"/><circle cx="38" cy="105" r=".6" fill="#fff"/>
+  ${redMark(80, 103, 7.4, 'sodium')}${redMark(97, 103, 7.4, 'sat')}`;
+  return sealedBag('tgp', { x0: 18, x1: 110, top: 14, bot: 118, waist: 3, seam: '#2a2b2e', fill: '#1b1c1e', print });
+}
+
+// ---------------------------------------------------------------- puff pastry (frozen 1 kg)
+
+/** A golden puff-pastry triangle (borekas) at x, y, size r, turned by a degrees; sesame on top when `sesame`. */
+const pastryTri = (x: number, y: number, r: number, a: number, sesame = true) =>
+  `<g transform="translate(${x} ${y}) rotate(${a}) scale(${r / 10})"><path d="M-10 6Q-9 -2 0 -9Q9 -2 10 6Q0 9 -10 6Z" fill="#d9a04c" stroke="#9a6326" stroke-width="1"/>
+  <path d="M-7 4Q0 6 7 4M-5 1Q0 2.4 5 1" stroke="#f0c77c" stroke-width="1.2" fill="none"/>${
+    sesame ? '<path d="M-3 -3h1.4M1 -4.6h1.4M2.6 -1h1.4M-1.6 .2h1.4M-5 1.6h1.4" stroke="#fbf1d8" stroke-width="1"/>' : ''
+  }</g>`;
+
+/**
+ * Yinon "בצק עלים מרודד" 1 kg: a tall orange roll bag with crimped ends: the navy "ינון" oval with a
+ * yellow edge, "כשר פרווה", the hand-written "בצק עלים מרודד", blue lines, a photo panel (folded
+ * dough sheets, a spinach pastry and a strawberry tart), the vegan heart, the red sat-fat label and
+ * "תכולה: 1 ק״ג".
+ */
+function yinonPuff() {
+  const print = `<rect x="38" y="4" width="52" height="122" fill="#f6a12a"/>
+  <path d="M38 4H90V30Q64 26 38 30Z" fill="#fbc04a" opacity=".7"/>
+  <ellipse cx="64" cy="22" rx="17" ry="6.4" fill="#f7d44a" transform="rotate(-8 64 22)"/><ellipse cx="64" cy="22" rx="15" ry="5" fill="#1f3a93" transform="rotate(-8 64 22)"/>
+  ${T(64, 25, 7, '#f7d44a', 'ינון', 14, { weight: 900 })}
+  ${T(76, 32.4, 2.2, '#5a3510', 'כשר פרווה', 9, { weight: 800 })}
+  ${T(64, 41.4, 6.4, '#8a3d10', 'בצק עלים מרודד', 46, { weight: 700, font: SCRIPT })}
+  <rect x="38" y="45" width="52" height="2" fill="#2b4aa6"/>
+  <rect x="38" y="47" width="52" height="64" fill="#f6dfaa"/>
+  <path d="M42 62Q52 56 64 60Q58 66 44 68Z" fill="#efd08a" stroke="#c99a4c" stroke-width=".7"/><path d="M46 64Q56 60 66 63Q60 69 48 70Z" fill="#f3dca0" stroke="#c99a4c" stroke-width=".7"/>
+  <path d="M63 70L78 66L82 80L67 84Z" fill="#d9a04c" stroke="#9a6326" stroke-width=".8"/><path d="M67 73L77 70.4M68 77L79 74M69 81L80 78" stroke="#4f7a2c" stroke-width="1.4"/>
+  <path d="M44 76Q50 72 58 76L57 84Q50 86 45 84Z" fill="#d9a04c" stroke="#9a6326" stroke-width=".8"/><path d="M48 73L50 70L52 73M50 70V68" stroke="#3f8a2c" stroke-width="1" fill="none"/>
+  <path d="M44 96Q56 90 68 96V106Q56 110 44 106Z" fill="#e7b25c" stroke="#9a6326" stroke-width=".8"/><path d="M45 100Q56 96 67 100M45 103Q56 99.6 67 103" stroke="#f6d48c" stroke-width=".8" fill="none"/>
+  <path d="M50 93Q51 86 56 87Q61 88 59 94Q55 97 50 93Z" fill="#d8262b"/><path d="M53 87L55 84.6L57 87" stroke="#3f8a2c" stroke-width="1" fill="none"/><path d="M52.6 90h.6M56 91h.6M54 93h.6" stroke="#fbe9a8" stroke-width=".7"/>
+  <path d="M84.6 56.6Q80.6 53.6 81.6 51.6Q82.8 50.2 84.6 51.8Q86.4 50.2 87.6 51.6Q88.6 53.6 84.6 56.6Z" fill="#d8262b"/>
+  ${redMark(83.4, 104, 5.2, 'sat')}
+  <rect x="38" y="111" width="52" height="2" fill="#2b4aa6"/>
+  ${T(62, 117.6, 3.4, '#fff', 'תכולה: 1 ק״ג', 18, { weight: 800 })}`;
+  return sealedBag('yip', { x0: 40, x1: 88, top: 6, bot: 124, waist: 2, seam: '#f08c1c', fill: '#f6a12a', print });
+}
+
+/**
+ * Maadanot "בצק עלים מרודד" 1 kg: a flat pillow pack lying down, crimped at both ends: pastries on
+ * baking paper on the left with the red sat-fat label, the brown "בצק עלים מרודד" box with three small
+ * icons, the yellow right part with the red "מעדנות" logo and "1 ק״ג | מוקפא".
+ */
+function maadanotPuff() {
+  const d = 'M14 44H114Q112.6 64 114 84H14Q15.4 64 14 44Z';
+  const zig = (x: number) => {
+    let p = `M${x} 44`;
+    for (let y = 44, k = 0; y < 84; y += 2, k++) p += `L${x + (k % 2 ? 0 : -2.6)} ${y + 2}`;
+    return p;
+  };
+  return `<defs><clipPath id="mdp"><path d="${d}"/></clipPath>${shade('mdph', 0.06, 0.1)}<linearGradient id="mdpv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>
+  <path d="${zig(14)}L14 84L18 84L18 44Z" fill="#d9d4cb" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>
+  <path d="${zig(116.6)}L116.6 84L112 84L112 44Z" fill="#f2c230" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/>
+  <g clip-path="url(#mdp)">
+    <rect x="10" y="40" width="110" height="50" fill="#ebe6de"/>
+    <path d="M20 50L44 46L52 58L30 62Z" fill="#f6f3ee" opacity=".8"/><path d="M30 70L58 66L62 82L34 84Z" fill="#f6f3ee" opacity=".6"/>
+    ${pastryTri(28, 54, 7, -30)}${pastryTri(44, 52, 6.4, 20, false)}${pastryTri(52, 76, 7.6, -10)}${pastryTri(22, 74, 5.6, 40, false)}
+    <rect x="70" y="40" width="50" height="50" fill="#f2c230"/>
+    <rect x="52" y="49" width="26" height="25" fill="#7a5132"/><rect x="53.4" y="50.4" width="23.2" height="22.2" fill="none" stroke="#c9ab86" stroke-width=".5"/>
+    ${T(65, 57.2, 4.8, '#f6ead8', 'בצק עלים', 18, { weight: 800 })}${T(65, 63, 4.8, '#f6ead8', 'מרודד', 13, { weight: 800 })}
+    ${T(65, 66.4, 1.7, '#f6ead8', '*למגוון מאפים מלוחים ומתוקים', 20, { weight: 700 })}
+    <path d="M55 67.6H61V71.6H55ZM62 67.6H68V71.6H62ZM69 67.6H75V71.6H69Z" fill="none" stroke="#f6ead8" stroke-width=".4"/>
+    <path d="M58 70.8L58 69L60 70.8ZM63 70.4H67M71 71L72 68.4L73 71" fill="none" stroke="#f6ead8" stroke-width=".4"/>
+    <path d="M84 49.6L106 48L105 57.6L83 59Z" fill="#d6262a"/>${T(94.4, 56.2, 6, '#fff', 'מעדנות', 20, { weight: 900 }).replace('<text ', '<text transform="rotate(-4 94 54)" ')}
+    <ellipse cx="94.6" cy="61" rx="8" ry="2.2" fill="#1c1c1c"/>${T(94.6, 62, 2, '#fff', 'מוגש בחום', 11, { weight: 700 })}
+    ${T(94.6, 68.6, 2.6, '#3a2a1a', '1 ק״ג | מוקפא', 15, { weight: 800 })}
+    <circle cx="91" cy="76.4" r="3" fill="none" stroke="#3a2a1a" stroke-width=".4"/><circle cx="100" cy="76.4" r="3" fill="none" stroke="#3a2a1a" stroke-width=".4"/>
+    ${redMark(40, 68, 5.6, 'sat')}
+  </g>
+  <path d="${d}" fill="url(#mdpv)"/>
+  <path d="${d}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+
 const PICS: Record<string, () => string> = {
   'tnuva-cottage-5': () => tnuvaCottage('5', BLUE5, '#1d4da1'),
   'tnuva-cottage-3': () => tnuvaCottage('3', SKY3, '#36a9dc'),
@@ -4648,6 +4904,14 @@ const PICS: Record<string, () => string> = {
   'blueband-mahmaa': blueBandMahmaa,
   'mazola-margarine': mazolaMargarine,
   'shimrit-margarine': shimritMargarine,
+  'alternative-soy': alternativeSoy,
+  'alternative-simple-soy': alternativeSimpleSoy,
+  'alpro-barista-soy': alproBaristaSoy,
+  'euro-parmigiano': euroParmigiano,
+  'zanelli-parmesano': zanelliParmesano,
+  'tnuva-geva-parmesan': tnuvaGevaParmesan,
+  'yinon-puff': yinonPuff,
+  'maadanot-puff': maadanotPuff,
 };
 
 /** True when the product has its own drawing. */
